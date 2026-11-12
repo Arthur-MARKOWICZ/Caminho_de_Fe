@@ -1,0 +1,54 @@
+openapi: 3.0.3
+info:
+  title: Caminhos da Fé API
+  version: 0.1.0
+  description: "Contrato HTTP local do MVP. Recorte atual: obter uma lição pelo identificador."
+paths:
+  /api/v1/lessons/{id}:
+    get:
+      operationId: getLesson
+      summary: Obtém uma lição pelo identificador
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Lição encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Lesson"
+        "404":
+          description: Lição não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: lesson_not_found
+components:
+  schemas:
+    Lesson:
+      type: object
+      required:
+        - id
+        - title
+        - bodyMarkdown
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        bodyMarkdown:
+          type: string
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          example: lesson_not_found
