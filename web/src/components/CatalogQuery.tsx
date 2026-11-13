@@ -1,10 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
-import { fetchCatalog, type Catalog } from '@/lib/api'
+import {
+  fetchCatalog,
+  fetchProgress,
+  type Catalog,
+  type Progress,
+} from '@/lib/api'
 
 type CatalogQueryProps = {
-  children: (catalog: Catalog) => ReactNode
+  children: (catalog: Catalog, progress: Progress) => ReactNode
 }
 
 export function CatalogQuery({ children }: CatalogQueryProps) {
@@ -12,12 +17,16 @@ export function CatalogQuery({ children }: CatalogQueryProps) {
     queryKey: ['catalog'],
     queryFn: fetchCatalog,
   })
+  const progressQuery = useQuery({
+    queryKey: ['progress'],
+    queryFn: fetchProgress,
+  })
 
-  if (catalogQuery.isPending) {
+  if (catalogQuery.isPending || progressQuery.isPending) {
     return <p className="text-muted-foreground">Carregando o catálogo…</p>
   }
 
-  if (catalogQuery.isError) {
+  if (catalogQuery.isError || progressQuery.isError) {
     return (
       <p className="text-destructive">
         Não foi possível carregar o catálogo. Confirme que a API local está no
@@ -26,9 +35,9 @@ export function CatalogQuery({ children }: CatalogQueryProps) {
     )
   }
 
-  if (!catalogQuery.data) {
+  if (!catalogQuery.data || !progressQuery.data) {
     return null
   }
 
-  return children(catalogQuery.data)
+  return children(catalogQuery.data, progressQuery.data)
 }

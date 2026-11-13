@@ -2,14 +2,14 @@ import { useParams } from 'react-router'
 
 import { CatalogList } from '@/components/CatalogList'
 import { CatalogQuery } from '@/components/CatalogQuery'
-import { coursePath, findTrail } from '@/lib/catalog'
+import { courseFraction, coursePath, findTrail } from '@/lib/catalog'
 
 export function TrailPage() {
   const { trailId = '' } = useParams()
 
   return (
     <CatalogQuery>
-      {(catalog) => {
+      {(catalog, progress) => {
         const trail = findTrail(catalog, trailId)
         if (!trail) {
           return (
@@ -22,6 +22,9 @@ export function TrailPage() {
             heading={trail.title}
             items={trail.courses}
             itemTo={(courseId) => coursePath(trail.id, courseId)}
+            fractionOf={(courseId) =>
+              courseFraction(progress, trail.id, courseId)
+            }
           />
         )
       }}

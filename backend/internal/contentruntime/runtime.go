@@ -2,17 +2,23 @@ package contentruntime
 
 import (
 	"bytes"
+	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
+
+	"caminho-de-fe/backend/internal/db"
 
 	"gopkg.in/yaml.v3"
 )
 
 var ErrNotFound = errors.New("lesson not found")
 var ErrInvalidCatalog = errors.New("invalid catalog")
+var ErrInvalidActivity = errors.New("invalid activity path")
 
 type Lesson struct {
 	ID           string
@@ -47,9 +53,44 @@ type Catalog struct {
 	Trails []Trail
 }
 
+type ActivityPath struct {
+	TrailID  string
+	CourseID string
+	ModuleID string
+	LessonID string
+}
+
+type ProgressNode struct {
+	ID        string
+	Completed int
+	Total     int
+}
+
+type ProgressModule struct {
+	ProgressNode
+}
+
+type ProgressCourse struct {
+	ProgressNode
+	Modules []ProgressModule
+}
+
+type ProgressTrail struct {
+	ProgressNode
+	Courses []ProgressCourse
+}
+
+type Progress struct {
+	CompletedLessonIDs []string
+	LastActivity       *ActivityPath
+	Trails             []ProgressTrail
+}
+
 type Runtime struct {
 	lessons map[string]Lesson
 	catalog Catalog
+	sqlDB   *sql.DB
+	queries *db.Queries
 }
 
 type frontmatter struct {
@@ -79,7 +120,7 @@ type moduleFile struct {
 	Lessons []string `yaml:"lessons"`
 }
 
-func Load(contentDir string) (*Runtime, error) {
+func Load(contentDir, dbPath string) (*Runtime, error) {
 	lessonsDir := filepath.Join(contentDir, "lessons")
 	if _, err := os.Stat(lessonsDir); err != nil {
 		return nil, fmt.Errorf("content lessons dir %s: %w", lessonsDir, err)
@@ -105,7 +146,21 @@ func Load(contentDir string) (*Runtime, error) {
 		return nil, err
 	}
 	rt.catalog = catalog
+
+	sqlDB, err := db.Open(dbPath)
+	if err != nil {
+		return nil, err
+	}
+	rt.sqlDB = sqlDB
+	rt.queries = db.New(sqlDB)
 	return rt, nil
+}
+
+func (r *Runtime) Close() error {
+	if r == nil || r.sqlDB == nil {
+		return nil
+	}
+	return r.sqlDB.Close()
 }
 
 func loadCatalog(contentDir string, lessons map[string]Lesson) (Catalog, error) {
@@ -186,6 +241,150 @@ func (r *Runtime) GetLesson(id string) (Lesson, error) {
 
 func (r *Runtime) GetCatalog() (Catalog, error) {
 	return r.catalog, nil
+}
+
+func (r *Runtime) CompleteLesson(id string) error {
+	if _, err := r.GetLesson(id); err != nil {
+		return err
+	}
+	return r.queries.InsertLessonCompletion(context.Background(), db.InsertLessonCompletionParams{
+		LessonID:    id,
+		CompletedAt: time.Now().UTC().Format(time.RFC3339),
+	})
+}
+
+func (r *Runtime) RecordActivity(trailID, courseID, moduleID, lessonID string) error {
+	if !r.listsLesson(trailID, courseID, moduleID, lessonID) {
+		return ErrInvalidActivity
+	}
+	return r.queries.UpsertLastActivity(context.Background(), db.UpsertLastActivityParams{
+		TrailID:   trailID,
+		CourseID:  courseID,
+		ModuleID:  moduleID,
+		LessonID:  lessonID,
+		UpdatedAt: time.Now().UTC().Format(time.RFC3339),
+	})
+}
+
+func (r *Runtime) listsLesson(trailID, courseID, moduleID, lessonID string) bool {
+	for _, trail := range r.catalog.Trails {
+		if trail.ID != trailID {
+			continue
+		}
+		for _, course := range trail.Courses {
+			if course.ID != courseID {
+				continue
+			}
+			for _, mod := range course.Modules {
+				if mod.ID != moduleID {
+					continue
+				}
+				for _, lesson := range mod.Lessons {
+					if lesson.ID == lessonID {
+						return true
+					}
+				}
+			}
+		}
+	}
+	return false
+}
+
+func (r *Runtime) Progress() (Progress, error) {
+	ctx := context.Background()
+	rows, err := r.queries.ListLessonCompletions(ctx)
+	if err != nil {
+		return Progress{}, err
+	}
+	ids := make([]string, 0, len(rows))
+	completed := make(map[string]struct{}, len(rows))
+	for _, row := range rows {
+		ids = append(ids, row.LessonID)
+		completed[row.LessonID] = struct{}{}
+	}
+
+	last, err := r.lastActivity(ctx)
+	if err != nil {
+		return Progress{}, err
+	}
+
+	return Progress{
+		CompletedLessonIDs: ids,
+		LastActivity:       last,
+		Trails:             progressTrails(r.catalog, completed),
+	}, nil
+}
+
+func (r *Runtime) lastActivity(ctx context.Context) (*ActivityPath, error) {
+	row, err := r.queries.GetLastActivity(ctx)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &ActivityPath{
+		TrailID:  row.TrailID,
+		CourseID: row.CourseID,
+		ModuleID: row.ModuleID,
+		LessonID: row.LessonID,
+	}, nil
+}
+
+func progressTrails(catalog Catalog, completed map[string]struct{}) []ProgressTrail {
+	trails := make([]ProgressTrail, 0, len(catalog.Trails))
+	for _, trail := range catalog.Trails {
+		courses := make([]ProgressCourse, 0, len(trail.Courses))
+		for _, course := range trail.Courses {
+			modules := make([]ProgressModule, 0, len(course.Modules))
+			for _, mod := range course.Modules {
+				done, total := uniqueCompletion(mod.Lessons, completed)
+				modules = append(modules, ProgressModule{ProgressNode: ProgressNode{ID: mod.ID, Completed: done, Total: total}})
+			}
+			done, total := uniqueCompletion(flattenCourseLessons(course), completed)
+			courses = append(courses, ProgressCourse{
+				ProgressNode: ProgressNode{ID: course.ID, Completed: done, Total: total},
+				Modules:      modules,
+			})
+		}
+		done, total := uniqueCompletion(flattenTrailLessons(trail), completed)
+		trails = append(trails, ProgressTrail{
+			ProgressNode: ProgressNode{ID: trail.ID, Completed: done, Total: total},
+			Courses:      courses,
+		})
+	}
+	return trails
+}
+
+func flattenCourseLessons(course Course) []CatalogLesson {
+	var lessons []CatalogLesson
+	for _, mod := range course.Modules {
+		lessons = append(lessons, mod.Lessons...)
+	}
+	return lessons
+}
+
+func flattenTrailLessons(trail Trail) []CatalogLesson {
+	var lessons []CatalogLesson
+	for _, course := range trail.Courses {
+		lessons = append(lessons, flattenCourseLessons(course)...)
+	}
+	return lessons
+}
+
+func uniqueCompletion(lessons []CatalogLesson, completed map[string]struct{}) (done, total int) {
+	seen := make(map[string]struct{}, len(lessons))
+	for _, lesson := range lessons {
+		if _, ok := seen[lesson.ID]; ok {
+			continue
+		}
+		seen[lesson.ID] = struct{}{}
+		total++
+		if _, ok := completed[lesson.ID]; ok {
+			done++
+		}
+	}
+	return done, total
 }
 
 func parseLessonFile(path string) (Lesson, error) {

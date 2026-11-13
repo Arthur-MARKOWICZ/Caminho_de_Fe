@@ -3,3 +3,4 @@ web/dist/
 *.exe
 *.test
 /backend/server
+data/*.sqlite*

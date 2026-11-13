@@ -81,6 +81,132 @@ func TestGetLessonFixtureReturns200(t *testing.T) {
 	}
 }
 
+func TestGetProgressEmptyReturns200(t *testing.T) {
+	handler := newTestHandler(t)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/progress", nil)
+	rec := httptest.NewRecorder()
+
+	handler.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body = %s", rec.Code, rec.Body.String())
+	}
+	var got Progress
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("decode body: %v", err)
+	}
+	if got.LastActivity != nil {
+		t.Errorf("lastActivity = %+v, want null", got.LastActivity)
+	}
+	if got.CompletedLessonIds == nil {
+		t.Fatal("completedLessonIds is null, want empty array")
+	}
+	if len(got.CompletedLessonIds) != 0 {
+		t.Errorf("completedLessonIds = %v, want empty", got.CompletedLessonIds)
+	}
+}
+
+func TestCompleteLessonReturns204AndUnknown404(t *testing.T) {
+	handler := newTestHandler(t)
+
+	ok := httptest.NewRecorder()
+	handler.ServeHTTP(ok, httptest.NewRequest(http.MethodPost, "/api/v1/lessons/primeira-licao/complete", nil))
+	if ok.Code != http.StatusNoContent {
+		t.Fatalf("complete status = %d, want 204; body = %s", ok.Code, ok.Body.String())
+	}
+
+	missing := httptest.NewRecorder()
+	handler.ServeHTTP(missing, httptest.NewRequest(http.MethodPost, "/api/v1/lessons/unknown-lesson/complete", nil))
+	if missing.Code != http.StatusNotFound {
+		t.Fatalf("unknown complete status = %d, want 404; body = %s", missing.Code, missing.Body.String())
+	}
+	var got Error
+	if err := json.Unmarshal(missing.Body.Bytes(), &got); err != nil {
+		t.Fatalf("decode body: %v", err)
+	}
+	if got.Error != lessonNotFound {
+		t.Errorf("error = %q, want %s", got.Error, lessonNotFound)
+	}
+}
+
+func TestPutActivityReturns204AndUnknownPath404(t *testing.T) {
+	handler := newTestHandler(t)
+
+	body, err := json.Marshal(ActivityPath{
+		TrailId:  "esboco",
+		CourseId: "primeiros-passos",
+		ModuleId: "bem-vindo",
+		LessonId: "primeira-licao",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ok := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPut, "/api/v1/activity", strings.NewReader(string(body)))
+	req.Header.Set("Content-Type", "application/json")
+	handler.ServeHTTP(ok, req)
+	if ok.Code != http.StatusNoContent {
+		t.Fatalf("activity status = %d, want 204; body = %s", ok.Code, ok.Body.String())
+	}
+
+	bad, err := json.Marshal(ActivityPath{
+		TrailId:  "navegacao",
+		CourseId: "catalogo",
+		ModuleId: "exploracao",
+		LessonId: "primeira-licao",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	missing := httptest.NewRecorder()
+	badReq := httptest.NewRequest(http.MethodPut, "/api/v1/activity", strings.NewReader(string(bad)))
+	badReq.Header.Set("Content-Type", "application/json")
+	handler.ServeHTTP(missing, badReq)
+	if missing.Code != http.StatusNotFound {
+		t.Fatalf("bad activity status = %d, want 404; body = %s", missing.Code, missing.Body.String())
+	}
+	var got Error
+	if err := json.Unmarshal(missing.Body.Bytes(), &got); err != nil {
+		t.Fatalf("decode body: %v", err)
+	}
+	if got.Error != activityPathNotFound {
+		t.Errorf("error = %q, want %s", got.Error, activityPathNotFound)
+	}
+}
+
+func TestCatalogAfterCompleteRemainsContentOnly(t *testing.T) {
+	handler := newTestHandler(t)
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/api/v1/lessons/explorar-o-catalogo/complete", nil))
+
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/catalog", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body = %s", rec.Code, rec.Body.String())
+	}
+
+	var raw map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &raw); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if _, ok := raw["completedLessonIds"]; ok {
+		t.Fatal("catalog payload includes completedLessonIds")
+	}
+	if _, ok := raw["lastActivity"]; ok {
+		t.Fatal("catalog payload includes lastActivity")
+	}
+	var got Catalog
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("decode catalog: %v", err)
+	}
+	if len(got.Trails) == 0 || got.Trails[0].Title == "" {
+		t.Fatalf("catalog missing titles: %+v", got)
+	}
+	lesson := got.Trails[0].Courses[0].Modules[0].Lessons[0]
+	if lesson.Id == "" || lesson.Title == "" {
+		t.Errorf("catalog lesson missing id/title: %+v", lesson)
+	}
+}
+
 func TestGetLessonUnknownReturns404(t *testing.T) {
 	handler := newTestHandler(t)
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/lessons/unknown-lesson", nil)
@@ -103,10 +229,11 @@ func TestGetLessonUnknownReturns404(t *testing.T) {
 
 func newTestHandler(t *testing.T) http.Handler {
 	t.Helper()
-	rt, err := contentruntime.Load(repoContentDir(t))
+	rt, err := contentruntime.Load(repoContentDir(t), filepath.Join(t.TempDir(), "progress.sqlite"))
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
+	t.Cleanup(func() { _ = rt.Close() })
 	return NewRouter(rt, "")
 }
 
@@ -117,10 +244,11 @@ func TestSingleProcessServesSPAAndLesson(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rt, err := contentruntime.Load(repoContentDir(t))
+	rt, err := contentruntime.Load(repoContentDir(t), filepath.Join(t.TempDir(), "progress.sqlite"))
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
+	t.Cleanup(func() { _ = rt.Close() })
 	handler := NewRouter(rt, webDir)
 
 	home := httptest.NewRecorder()

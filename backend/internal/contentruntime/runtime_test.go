@@ -111,7 +111,7 @@ func TestLoadRejectsCatalogWithUnknownLesson(t *testing.T) {
 	writeLessonFile(t, dir, "existente", "Existe", "", "Corpo.")
 	writeCatalogListing(t, dir, "unknown-lesson")
 
-	rt, err := Load(dir)
+	rt, err := Load(dir, filepath.Join(t.TempDir(), "progress.sqlite"))
 	if err == nil {
 		t.Fatal("Load succeeded, want distinguishable catalog error")
 	}
@@ -179,6 +179,277 @@ func TestGetLessonUnknownIdentifierReturnsNotFound(t *testing.T) {
 	}
 }
 
+func TestCompleteLessonSurvivesReload(t *testing.T) {
+	dir := t.TempDir()
+	dbPath := filepath.Join(t.TempDir(), "progress.sqlite")
+	writeLessonFile(t, dir, "alpha", "Alfa", "", "Corpo alfa.")
+	writeCatalogListing(t, dir, "alpha")
+
+	rt, err := Load(dir, dbPath)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if err := rt.CompleteLesson("alpha"); err != nil {
+		t.Fatalf("CompleteLesson(alpha): %v", err)
+	}
+	if err := rt.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+
+	rt2, err := Load(dir, dbPath)
+	if err != nil {
+		t.Fatalf("reload Load: %v", err)
+	}
+	t.Cleanup(func() { _ = rt2.Close() })
+
+	progress, err := rt2.Progress()
+	if err != nil {
+		t.Fatalf("Progress: %v", err)
+	}
+	if !containsID(progress.CompletedLessonIDs, "alpha") {
+		t.Errorf("CompletedLessonIDs = %v, want alpha", progress.CompletedLessonIDs)
+	}
+}
+
+func TestCompleteLessonUnknownReturnsNotFound(t *testing.T) {
+	rt := mustLoad(t, repoContentDir(t))
+
+	err := rt.CompleteLesson("unknown-lesson")
+	if err == nil {
+		t.Fatal("CompleteLesson(unknown-lesson) succeeded, want distinguishable error")
+	}
+	if !errors.Is(err, ErrNotFound) {
+		t.Fatalf("CompleteLesson(unknown-lesson) error = %v, want ErrNotFound", err)
+	}
+
+	progress, err := rt.Progress()
+	if err != nil {
+		t.Fatalf("Progress: %v", err)
+	}
+	if containsID(progress.CompletedLessonIDs, "unknown-lesson") {
+		t.Errorf("CompletedLessonIDs = %v, unknown-lesson must not be recorded", progress.CompletedLessonIDs)
+	}
+}
+
+func TestCompleteLessonIsIdempotent(t *testing.T) {
+	rt := mustLoad(t, repoContentDir(t))
+
+	if err := rt.CompleteLesson("primeira-licao"); err != nil {
+		t.Fatalf("first CompleteLesson: %v", err)
+	}
+	if err := rt.CompleteLesson("primeira-licao"); err != nil {
+		t.Fatalf("second CompleteLesson: %v", err)
+	}
+
+	progress, err := rt.Progress()
+	if err != nil {
+		t.Fatalf("Progress: %v", err)
+	}
+	count := 0
+	for _, id := range progress.CompletedLessonIDs {
+		if id == "primeira-licao" {
+			count++
+		}
+	}
+	if count != 1 {
+		t.Errorf("primeira-licao completions = %d, want 1; ids = %v", count, progress.CompletedLessonIDs)
+	}
+}
+
+func TestRecordActivitySurvivesReload(t *testing.T) {
+	rtDir := repoContentDir(t)
+	dbPath := filepath.Join(t.TempDir(), "progress.sqlite")
+
+	rt, err := Load(rtDir, dbPath)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	want := ActivityPath{
+		TrailID:  "esboco",
+		CourseID: "primeiros-passos",
+		ModuleID: "bem-vindo",
+		LessonID: "explorar-o-catalogo",
+	}
+	if err := rt.RecordActivity(want.TrailID, want.CourseID, want.ModuleID, want.LessonID); err != nil {
+		t.Fatalf("RecordActivity: %v", err)
+	}
+	if err := rt.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+
+	rt2, err := Load(rtDir, dbPath)
+	if err != nil {
+		t.Fatalf("reload Load: %v", err)
+	}
+	t.Cleanup(func() { _ = rt2.Close() })
+
+	progress, err := rt2.Progress()
+	if err != nil {
+		t.Fatalf("Progress: %v", err)
+	}
+	if progress.LastActivity == nil {
+		t.Fatal("LastActivity is nil after reload")
+	}
+	if *progress.LastActivity != want {
+		t.Errorf("LastActivity = %+v, want %+v", *progress.LastActivity, want)
+	}
+}
+
+func TestRecordActivityRejectsPathThatDoesNotListLesson(t *testing.T) {
+	rt := mustLoad(t, repoContentDir(t))
+	listed := ActivityPath{
+		TrailID:  "esboco",
+		CourseID: "primeiros-passos",
+		ModuleID: "bem-vindo",
+		LessonID: "primeira-licao",
+	}
+	if err := rt.RecordActivity(listed.TrailID, listed.CourseID, listed.ModuleID, listed.LessonID); err != nil {
+		t.Fatalf("RecordActivity listed: %v", err)
+	}
+
+	err := rt.RecordActivity("navegacao", "catalogo", "exploracao", "primeira-licao")
+	if err == nil {
+		t.Fatal("RecordActivity(unlisted path) succeeded, want distinguishable error")
+	}
+	if !errors.Is(err, ErrInvalidActivity) {
+		t.Fatalf("RecordActivity error = %v, want ErrInvalidActivity", err)
+	}
+
+	progress, err := rt.Progress()
+	if err != nil {
+		t.Fatalf("Progress: %v", err)
+	}
+	if progress.LastActivity == nil {
+		t.Fatal("LastActivity was cleared")
+	}
+	if *progress.LastActivity != listed {
+		t.Errorf("LastActivity = %+v, want previous %+v", *progress.LastActivity, listed)
+	}
+}
+
+func TestProgressEmptyStoreHasNoActivityOrCompletions(t *testing.T) {
+	rt := mustLoad(t, repoContentDir(t))
+
+	progress, err := rt.Progress()
+	if err != nil {
+		t.Fatalf("Progress: %v", err)
+	}
+	if progress.LastActivity != nil {
+		t.Errorf("LastActivity = %+v, want nil", progress.LastActivity)
+	}
+	if len(progress.CompletedLessonIDs) != 0 {
+		t.Errorf("CompletedLessonIDs = %v, want empty", progress.CompletedLessonIDs)
+	}
+	esboco := progressTrail(t, progress, "esboco")
+	if esboco.Completed != 0 || esboco.Total != 2 {
+		t.Errorf("esboco = %d/%d, want 0/2", esboco.Completed, esboco.Total)
+	}
+	navegacao := progressTrail(t, progress, "navegacao")
+	if navegacao.Completed != 0 || navegacao.Total != 1 {
+		t.Errorf("navegacao = %d/%d, want 0/1", navegacao.Completed, navegacao.Total)
+	}
+}
+
+func TestProgressFractionsCountSharedLessonOncePerTrail(t *testing.T) {
+	contentDir := repoContentDir(t)
+	before := readContentFiles(t, contentDir)
+
+	rt := mustLoad(t, contentDir)
+	if err := rt.CompleteLesson("explorar-o-catalogo"); err != nil {
+		t.Fatalf("CompleteLesson: %v", err)
+	}
+
+	progress, err := rt.Progress()
+	if err != nil {
+		t.Fatalf("Progress: %v", err)
+	}
+	esboco := progressTrail(t, progress, "esboco")
+	if esboco.Completed != 1 || esboco.Total != 2 {
+		t.Errorf("esboco = %d/%d, want 1/2", esboco.Completed, esboco.Total)
+	}
+	navegacao := progressTrail(t, progress, "navegacao")
+	if navegacao.Completed != 1 || navegacao.Total != 1 {
+		t.Errorf("navegacao = %d/%d, want 1/1", navegacao.Completed, navegacao.Total)
+	}
+
+	after := readContentFiles(t, contentDir)
+	if len(after) != len(before) {
+		t.Fatalf("content file count changed: before %d after %d", len(before), len(after))
+	}
+	for path, body := range before {
+		if string(after[path]) != string(body) {
+			t.Errorf("content file changed: %s", path)
+		}
+	}
+}
+
+func progressTrail(t *testing.T, progress Progress, id string) ProgressTrail {
+	t.Helper()
+	for _, trail := range progress.Trails {
+		if trail.ID == id {
+			return trail
+		}
+	}
+	t.Fatalf("trail %q not in progress", id)
+	return ProgressTrail{}
+}
+
+func readContentFiles(t *testing.T, contentDir string) map[string][]byte {
+	t.Helper()
+	files := map[string][]byte{}
+	err := filepath.Walk(contentDir, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		if info.IsDir() {
+			return nil
+		}
+		body, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		files[path] = body
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("walk content: %v", err)
+	}
+	return files
+}
+
+func TestCompleteLessonDoesNotReplaceLastActivity(t *testing.T) {
+	rt := mustLoad(t, repoContentDir(t))
+	want := ActivityPath{
+		TrailID:  "esboco",
+		CourseID: "primeiros-passos",
+		ModuleID: "bem-vindo",
+		LessonID: "explorar-o-catalogo",
+	}
+	if err := rt.RecordActivity(want.TrailID, want.CourseID, want.ModuleID, want.LessonID); err != nil {
+		t.Fatalf("RecordActivity: %v", err)
+	}
+	if err := rt.CompleteLesson("primeira-licao"); err != nil {
+		t.Fatalf("CompleteLesson: %v", err)
+	}
+
+	progress, err := rt.Progress()
+	if err != nil {
+		t.Fatalf("Progress: %v", err)
+	}
+	if progress.LastActivity == nil || *progress.LastActivity != want {
+		t.Errorf("LastActivity = %+v, want %+v", progress.LastActivity, want)
+	}
+}
+
+func containsID(ids []string, want string) bool {
+	for _, id := range ids {
+		if id == want {
+			return true
+		}
+	}
+	return false
+}
+
 func writeLessonFile(t *testing.T, dir, id, title, extraYAML, body string) {
 	t.Helper()
 	lessonsDir := filepath.Join(dir, "lessons")
@@ -215,10 +486,11 @@ func writeCatalogListing(t *testing.T, dir string, lessonIDs ...string) {
 
 func mustLoad(t *testing.T, contentDir string) *Runtime {
 	t.Helper()
-	rt, err := Load(contentDir)
+	rt, err := Load(contentDir, filepath.Join(t.TempDir(), "progress.sqlite"))
 	if err != nil {
 		t.Fatalf("Load(%s): %v", contentDir, err)
 	}
+	t.Cleanup(func() { _ = rt.Close() })
 	return rt
 }
 

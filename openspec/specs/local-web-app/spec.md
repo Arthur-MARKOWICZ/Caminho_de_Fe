@@ -1,0 +1,64 @@
+# local-web-app Specification
+
+## Purpose
+
+TBD - Update Purpose after archive.
+
+## Requirements
+
+### Requirement: Learner marks a lesson completed with an explicit control
+The local web app SHALL provide an explicit control on the lesson screen that marks that lesson completed. Opening the lesson MUST NOT mark it completed.
+
+#### Scenario: Button completes, opening does not
+- **GIVEN** a listed lesson that is not completed
+- **WHEN** the learner opens that lesson
+- **THEN** the lesson is not completed
+- **AND** when the learner uses the complete control
+- **THEN** the lesson is completed
+
+### Requirement: Opening a lesson records last activity
+When the learner opens a listed lesson from the catalog, the local web app SHALL record last activity as that catalog path.
+
+#### Scenario: Opening a lesson stores the path
+- **GIVEN** a lesson listed under a catalog path
+- **WHEN** the learner opens that lesson from that path
+- **THEN** last activity is that catalog path
+
+### Requirement: Home offers resume without redirecting
+When last activity exists, the home screen SHALL show a continue control that opens that catalog path. Opening the application MUST still show the trail list and MUST NOT redirect to last activity.
+
+#### Scenario: Continue on home, trails remain
+- **GIVEN** last activity is a listed lesson path
+- **WHEN** the learner opens the application on the home screen
+- **THEN** a continue control that leads to that path is visible
+- **AND** trail titles remain visible
+- **AND** the app does not navigate away from home by itself
+
+### Requirement: Continue is absent when there is no last activity
+When there is no last activity, the home screen MUST NOT show a continue control.
+
+#### Scenario: Fresh visit has no continue
+- **GIVEN** there is no last activity
+- **WHEN** the learner opens the application on the home screen
+- **THEN** no continue control is shown
+- **AND** trail titles remain visible
+
+### Requirement: Trail, course, and module lists show completion fractions
+The local web app SHALL show, on each trail, course, and module listing, the completed-of-total fraction of unique lessons in that subtree, obtained from progress through the Content Runtime.
+
+#### Scenario: Fractions appear on catalog cards
+- **GIVEN** a trail that lists two lessons, one of which is completed
+- **WHEN** the learner views the home screen
+- **THEN** that trail shows 1 of 2
+- **AND** when the learner views a module that lists those two lessons
+- **THEN** that module shows 1 of 2
+
+### Requirement: Completed lessons show a mark in the module list
+The local web app SHALL mark a completed lesson in the module's lesson list and MUST NOT mark a lesson that is not completed.
+
+#### Scenario: Check only on completed lesson
+- **GIVEN** a module that lists two lessons
+- **AND** only the second listed lesson is completed
+- **WHEN** the learner views that module
+- **THEN** the second lesson is shown as completed
+- **AND** the first lesson is not shown as completed

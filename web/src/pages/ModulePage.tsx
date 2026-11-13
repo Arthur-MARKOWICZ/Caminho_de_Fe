@@ -2,14 +2,20 @@ import { useParams } from 'react-router'
 
 import { CatalogList } from '@/components/CatalogList'
 import { CatalogQuery } from '@/components/CatalogQuery'
-import { findCourse, findModule, findTrail, lessonPath } from '@/lib/catalog'
+import {
+  completedLessonSet,
+  findCourse,
+  findModule,
+  findTrail,
+  lessonPath,
+} from '@/lib/catalog'
 
 export function ModulePage() {
   const { trailId = '', courseId = '', moduleId = '' } = useParams()
 
   return (
     <CatalogQuery>
-      {(catalog) => {
+      {(catalog, progress) => {
         const trail = findTrail(catalog, trailId)
         const course = trail ? findCourse(trail, courseId) : undefined
         const mod = course ? findModule(course, moduleId) : undefined
@@ -26,6 +32,7 @@ export function ModulePage() {
             itemTo={(lessonId) =>
               lessonPath(trail.id, course.id, mod.id, lessonId)
             }
+            completedIds={completedLessonSet(progress)}
           />
         )
       }}

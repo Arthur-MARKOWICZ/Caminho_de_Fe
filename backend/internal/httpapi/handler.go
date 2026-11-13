@@ -14,11 +14,15 @@ import (
 )
 
 const lessonNotFound = "lesson_not_found"
+const activityPathNotFound = "activity_path_not_found"
 
 func NewRouter(rt *contentruntime.Runtime, webDir string) http.Handler {
 	r := chi.NewRouter()
 	r.Get("/api/v1/catalog", getCatalog(rt))
+	r.Get("/api/v1/progress", getProgress(rt))
 	r.Get("/api/v1/lessons/{id}", getLesson(rt))
+	r.Post("/api/v1/lessons/{id}/complete", completeLesson(rt))
+	r.Put("/api/v1/activity", putActivity(rt))
 	if webDir != "" {
 		r.NotFound(spaHandler(webDir))
 	}
@@ -84,6 +88,108 @@ func toAPIModule(mod contentruntime.Module) CatalogModule {
 		lessons = append(lessons, CatalogLesson{Id: lesson.ID, Title: lesson.Title})
 	}
 	return CatalogModule{Id: mod.ID, Title: mod.Title, Lessons: lessons}
+}
+
+func getProgress(rt *contentruntime.Runtime) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		progress, err := rt.Progress()
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, Error{Error: "internal_error"})
+			return
+		}
+		writeJSON(w, http.StatusOK, toAPIProgress(progress))
+	}
+}
+
+func completeLesson(rt *contentruntime.Runtime) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := chi.URLParam(r, "id")
+		err := rt.CompleteLesson(id)
+		if errors.Is(err, contentruntime.ErrNotFound) {
+			writeJSON(w, http.StatusNotFound, Error{Error: lessonNotFound})
+			return
+		}
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, Error{Error: "internal_error"})
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func putActivity(rt *contentruntime.Runtime) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var body ActivityPath
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeJSON(w, http.StatusBadRequest, Error{Error: "invalid_body"})
+			return
+		}
+		err := rt.RecordActivity(body.TrailId, body.CourseId, body.ModuleId, body.LessonId)
+		if errors.Is(err, contentruntime.ErrInvalidActivity) {
+			writeJSON(w, http.StatusNotFound, Error{Error: activityPathNotFound})
+			return
+		}
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, Error{Error: "internal_error"})
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func toAPIProgress(progress contentruntime.Progress) Progress {
+	ids := progress.CompletedLessonIDs
+	if ids == nil {
+		ids = []string{}
+	}
+	var last *ActivityPath
+	if progress.LastActivity != nil {
+		last = &ActivityPath{
+			TrailId:  progress.LastActivity.TrailID,
+			CourseId: progress.LastActivity.CourseID,
+			ModuleId: progress.LastActivity.ModuleID,
+			LessonId: progress.LastActivity.LessonID,
+		}
+	}
+	trails := make([]ProgressTrail, 0, len(progress.Trails))
+	for _, trail := range progress.Trails {
+		trails = append(trails, toAPIProgressTrail(trail))
+	}
+	return Progress{
+		CompletedLessonIds: ids,
+		LastActivity:       last,
+		Trails:             trails,
+	}
+}
+
+func toAPIProgressTrail(trail contentruntime.ProgressTrail) ProgressTrail {
+	courses := make([]ProgressCourse, 0, len(trail.Courses))
+	for _, course := range trail.Courses {
+		courses = append(courses, toAPIProgressCourse(course))
+	}
+	return ProgressTrail{
+		Id:        trail.ID,
+		Completed: trail.Completed,
+		Total:     trail.Total,
+		Courses:   courses,
+	}
+}
+
+func toAPIProgressCourse(course contentruntime.ProgressCourse) ProgressCourse {
+	modules := make([]ProgressModule, 0, len(course.Modules))
+	for _, mod := range course.Modules {
+		modules = append(modules, ProgressModule{
+			Id:        mod.ID,
+			Completed: mod.Completed,
+			Total:     mod.Total,
+		})
+	}
+	return ProgressCourse{
+		Id:        course.ID,
+		Completed: course.Completed,
+		Total:     course.Total,
+		Modules:   modules,
+	}
 }
 
 func getLesson(rt *contentruntime.Runtime) http.HandlerFunc {

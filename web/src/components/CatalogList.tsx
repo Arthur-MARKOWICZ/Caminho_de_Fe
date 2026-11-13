@@ -1,7 +1,9 @@
+import { Check } from 'lucide-react'
 import { Link } from 'react-router'
 
 import {
   Card,
+  CardAction,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
@@ -11,35 +13,67 @@ type CatalogListItem = {
   title: string
 }
 
+type Fraction = {
+  completed: number
+  total: number
+}
+
 type CatalogListProps = {
   heading: string
   items: readonly CatalogListItem[]
   itemTo: (id: string) => string
+  fractionOf?: (id: string) => Fraction | undefined
+  completedIds?: ReadonlySet<string>
 }
 
-export function CatalogList({ heading, items, itemTo }: CatalogListProps) {
+export function CatalogList({
+  heading,
+  items,
+  itemTo,
+  fractionOf,
+  completedIds,
+}: CatalogListProps) {
   return (
     <section className="space-y-6">
       <h1 className="font-heading text-3xl font-semibold tracking-tight">
         {heading}
       </h1>
       <ul className="space-y-3">
-        {items.map((item) => (
-          <li key={item.id}>
-            <Link
-              to={itemTo(item.id)}
-              className="block text-inherit no-underline"
-            >
-              <Card className="transition-colors hover:bg-accent/50">
-                <CardHeader>
-                  <CardTitle className="font-heading text-lg">
-                    {item.title}
-                  </CardTitle>
-                </CardHeader>
-              </Card>
-            </Link>
-          </li>
-        ))}
+        {items.map((item) => {
+          const fraction = fractionOf?.(item.id)
+          const completed = completedIds?.has(item.id) ?? false
+          return (
+            <li key={item.id}>
+              <Link
+                to={itemTo(item.id)}
+                className="block text-inherit no-underline"
+              >
+                <Card className="transition-colors hover:bg-accent/50">
+                  <CardHeader>
+                    <CardTitle className="font-heading text-lg">
+                      {item.title}
+                    </CardTitle>
+                    {fraction || completed ? (
+                      <CardAction>
+                        {fraction ? (
+                          <span className="text-sm text-muted-foreground">
+                            {fraction.completed}/{fraction.total}
+                          </span>
+                        ) : null}
+                        {completed ? (
+                          <span className="inline-flex items-center text-muted-foreground">
+                            <Check aria-hidden className="size-4" />
+                            <span className="sr-only">Concluída</span>
+                          </span>
+                        ) : null}
+                      </CardAction>
+                    ) : null}
+                  </CardHeader>
+                </Card>
+              </Link>
+            </li>
+          )
+        })}
       </ul>
     </section>
   )

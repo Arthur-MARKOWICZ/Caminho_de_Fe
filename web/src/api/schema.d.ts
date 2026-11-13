@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtém conclusões, última atividade e frações de progresso */
+        get: operations["getProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lessons/{id}": {
         parameters: {
             query?: never;
@@ -31,6 +48,40 @@ export interface paths {
         /** Obtém uma lição pelo identificador */
         get: operations["getLesson"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lessons/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marca uma lição como concluída */
+        post: operations["completeLesson"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Grava a última atividade como um caminho do catálogo */
+        put: operations["putActivity"];
         post?: never;
         delete?: never;
         options?: never;
@@ -69,6 +120,34 @@ export interface components {
             title: string;
             bodyMarkdown: string;
         };
+        ActivityPath: {
+            trailId: string;
+            courseId: string;
+            moduleId: string;
+            lessonId: string;
+        };
+        Progress: {
+            completedLessonIds: string[];
+            lastActivity: components["schemas"]["ActivityPath"] | null;
+            trails: components["schemas"]["ProgressTrail"][];
+        };
+        ProgressTrail: {
+            id: string;
+            completed: number;
+            total: number;
+            courses: components["schemas"]["ProgressCourse"][];
+        };
+        ProgressCourse: {
+            id: string;
+            completed: number;
+            total: number;
+            modules: components["schemas"]["ProgressModule"][];
+        };
+        ProgressModule: {
+            id: string;
+            completed: number;
+            total: number;
+        };
         Error: {
             /** @example lesson_not_found */
             error: string;
@@ -102,6 +181,26 @@ export interface operations {
             };
         };
     };
+    getProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Progresso local do aprendiz */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Progress"];
+                };
+            };
+        };
+    };
     getLesson: {
         parameters: {
             query?: never;
@@ -131,6 +230,76 @@ export interface operations {
                     /**
                      * @example {
                      *       "error": "lesson_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    completeLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lição marcada como concluída */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Lição não encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "lesson_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    putActivity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivityPath"];
+            };
+        };
+        responses: {
+            /** @description Última atividade gravada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Caminho não lista a lição no catálogo */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "activity_path_not_found"
                      *     }
                      */
                     "application/json": components["schemas"]["Error"];

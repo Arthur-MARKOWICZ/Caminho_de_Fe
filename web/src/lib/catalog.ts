@@ -1,4 +1,11 @@
-import type { Catalog, CatalogCourse, CatalogModule, CatalogTrail } from '@/lib/api'
+import type {
+  ActivityPath,
+  Catalog,
+  CatalogCourse,
+  CatalogModule,
+  CatalogTrail,
+  Progress,
+} from '@/lib/api'
 
 export function findTrail(
   catalog: Catalog,
@@ -43,6 +50,51 @@ export function isLessonListed(
     return false
   }
   return mod.lessons.some((lesson) => lesson.id === path.lessonId)
+}
+
+export function lessonTitle(
+  catalog: Catalog,
+  path: ActivityPath,
+): string | undefined {
+  const trail = findTrail(catalog, path.trailId)
+  if (!trail) {
+    return undefined
+  }
+  const course = findCourse(trail, path.courseId)
+  if (!course) {
+    return undefined
+  }
+  const mod = findModule(course, path.moduleId)
+  return mod?.lessons.find((lesson) => lesson.id === path.lessonId)?.title
+}
+
+export function completedLessonSet(progress: Progress): Set<string> {
+  return new Set(progress.completedLessonIds)
+}
+
+export function trailFraction(progress: Progress, trailId: string) {
+  return progress.trails.find((trail) => trail.id === trailId)
+}
+
+export function courseFraction(
+  progress: Progress,
+  trailId: string,
+  courseId: string,
+) {
+  return trailFraction(progress, trailId)?.courses.find(
+    (course) => course.id === courseId,
+  )
+}
+
+export function moduleFraction(
+  progress: Progress,
+  trailId: string,
+  courseId: string,
+  moduleId: string,
+) {
+  return courseFraction(progress, trailId, courseId)?.modules.find(
+    (mod) => mod.id === moduleId,
+  )
 }
 
 export function trailPath(trailId: string): string {

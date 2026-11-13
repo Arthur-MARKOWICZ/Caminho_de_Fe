@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Caminhos da Fé API
   version: 0.1.0
-  description: "Contrato HTTP local do MVP. Recorte atual: catálogo educacional e lição pelo identificador."
+  description: "Contrato HTTP local do MVP. Recorte atual: catálogo educacional, lição pelo identificador e progresso local."
 paths:
   /api/v1/catalog:
     get:
@@ -15,6 +15,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Catalog"
+  /api/v1/progress:
+    get:
+      operationId: getProgress
+      summary: Obtém conclusões, última atividade e frações de progresso
+      responses:
+        "200":
+          description: Progresso local do aprendiz
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Progress"
   /api/v1/lessons/{id}:
     get:
       operationId: getLesson
@@ -40,6 +51,48 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: lesson_not_found
+  /api/v1/lessons/{id}/complete:
+    post:
+      operationId: completeLesson
+      summary: Marca uma lição como concluída
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Lição marcada como concluída
+        "404":
+          description: Lição não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: lesson_not_found
+  /api/v1/activity:
+    put:
+      operationId: putActivity
+      summary: Grava a última atividade como um caminho do catálogo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActivityPath"
+      responses:
+        "204":
+          description: Última atividade gravada
+        "404":
+          description: Caminho não lista a lição no catálogo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: activity_path_not_found
 components:
   schemas:
     Catalog:
@@ -119,6 +172,90 @@ components:
           type: string
         bodyMarkdown:
           type: string
+    ActivityPath:
+      type: object
+      required:
+        - trailId
+        - courseId
+        - moduleId
+        - lessonId
+      properties:
+        trailId:
+          type: string
+        courseId:
+          type: string
+        moduleId:
+          type: string
+        lessonId:
+          type: string
+    Progress:
+      type: object
+      required:
+        - completedLessonIds
+        - lastActivity
+        - trails
+      properties:
+        completedLessonIds:
+          type: array
+          items:
+            type: string
+        lastActivity:
+          allOf:
+            - $ref: "#/components/schemas/ActivityPath"
+          nullable: true
+        trails:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProgressTrail"
+    ProgressTrail:
+      type: object
+      required:
+        - id
+        - completed
+        - total
+        - courses
+      properties:
+        id:
+          type: string
+        completed:
+          type: integer
+        total:
+          type: integer
+        courses:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProgressCourse"
+    ProgressCourse:
+      type: object
+      required:
+        - id
+        - completed
+        - total
+        - modules
+      properties:
+        id:
+          type: string
+        completed:
+          type: integer
+        total:
+          type: integer
+        modules:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProgressModule"
+    ProgressModule:
+      type: object
+      required:
+        - id
+        - completed
+        - total
+      properties:
+        id:
+          type: string
+        completed:
+          type: integer
+        total:
+          type: integer
     Error:
       type: object
       required:

@@ -2,7 +2,7 @@
 
 MVP local: um aplicativo web que abre no navegador da sua máquina, **sem backend remoto**. A API e o Content Runtime estão em **Go**; a interface é uma SPA **Vite + React + TypeScript**.
 
-O conteúdo editorial vive em `content/` (`catalog.yaml` e `lessons/*.md`) e só o processo Go o lê. A home lista as trilhas do catálogo; o React consome `GET /api/v1/catalog` e `GET /api/v1/lessons/{id}` e não acessa o filesystem editorial.
+O conteúdo editorial vive em `content/` (`catalog.yaml` e `lessons/*.md`) e só o processo Go o lê. O progresso do aprendiz (conclusões e última atividade) fica num SQLite local. A home lista as trilhas do catálogo e pode mostrar **Continuar**; o React consome `GET /api/v1/catalog`, `GET /api/v1/lessons/{id}` e `GET /api/v1/progress` e não acessa o filesystem editorial nem o arquivo SQLite.
 
 ## Requisitos
 
@@ -27,6 +27,7 @@ Caminhos (relativos ao diretório de onde o comando roda):
 | Flag        | Default     | Função                          |
 |-------------|-------------|---------------------------------|
 | `-content`  | `content`   | Pacote editorial                |
+| `-db`       | `data/caminho-de-fe.sqlite` | SQLite do progresso local |
 | `-web`      | `web/dist`  | Build estático da SPA           |
 | `-addr`     | `127.0.0.1:8080` | Endereço HTTP              |
 
