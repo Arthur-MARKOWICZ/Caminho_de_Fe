@@ -12,6 +12,7 @@ import (
 )
 
 var ErrNotFound = errors.New("lesson not found")
+var ErrInvalidCatalog = errors.New("invalid catalog")
 
 type Lesson struct {
 	ID           string
@@ -19,13 +20,63 @@ type Lesson struct {
 	BodyMarkdown string
 }
 
+type CatalogLesson struct {
+	ID    string
+	Title string
+}
+
+type Module struct {
+	ID      string
+	Title   string
+	Lessons []CatalogLesson
+}
+
+type Course struct {
+	ID      string
+	Title   string
+	Modules []Module
+}
+
+type Trail struct {
+	ID      string
+	Title   string
+	Courses []Course
+}
+
+type Catalog struct {
+	Trails []Trail
+}
+
 type Runtime struct {
 	lessons map[string]Lesson
+	catalog Catalog
 }
 
 type frontmatter struct {
 	ID    string `yaml:"id"`
 	Title string `yaml:"title"`
+}
+
+type catalogFile struct {
+	Trails []trailFile `yaml:"trails"`
+}
+
+type trailFile struct {
+	ID      string       `yaml:"id"`
+	Title   string       `yaml:"title"`
+	Courses []courseFile `yaml:"courses"`
+}
+
+type courseFile struct {
+	ID      string       `yaml:"id"`
+	Title   string       `yaml:"title"`
+	Modules []moduleFile `yaml:"modules"`
+}
+
+type moduleFile struct {
+	ID      string   `yaml:"id"`
+	Title   string   `yaml:"title"`
+	Lessons []string `yaml:"lessons"`
 }
 
 func Load(contentDir string) (*Runtime, error) {
@@ -48,7 +99,81 @@ func Load(contentDir string) (*Runtime, error) {
 		}
 		rt.lessons[lesson.ID] = lesson
 	}
+
+	catalog, err := loadCatalog(contentDir, rt.lessons)
+	if err != nil {
+		return nil, err
+	}
+	rt.catalog = catalog
 	return rt, nil
+}
+
+func loadCatalog(contentDir string, lessons map[string]Lesson) (Catalog, error) {
+	path := filepath.Join(contentDir, "catalog.yaml")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return Catalog{}, fmt.Errorf("%w: read %s: %v", ErrInvalidCatalog, path, err)
+	}
+
+	var file catalogFile
+	if err := yaml.Unmarshal(raw, &file); err != nil {
+		return Catalog{}, fmt.Errorf("%w: parse %s: %w", ErrInvalidCatalog, path, err)
+	}
+
+	catalog := Catalog{Trails: make([]Trail, 0, len(file.Trails))}
+	for _, t := range file.Trails {
+		trail, err := resolveTrail(t, lessons)
+		if err != nil {
+			return Catalog{}, err
+		}
+		catalog.Trails = append(catalog.Trails, trail)
+	}
+	return catalog, nil
+}
+
+func resolveTrail(t trailFile, lessons map[string]Lesson) (Trail, error) {
+	if t.ID == "" || t.Title == "" {
+		return Trail{}, fmt.Errorf("%w: trail missing id or title", ErrInvalidCatalog)
+	}
+	trail := Trail{ID: t.ID, Title: t.Title, Courses: make([]Course, 0, len(t.Courses))}
+	for _, c := range t.Courses {
+		course, err := resolveCourse(c, lessons)
+		if err != nil {
+			return Trail{}, err
+		}
+		trail.Courses = append(trail.Courses, course)
+	}
+	return trail, nil
+}
+
+func resolveCourse(c courseFile, lessons map[string]Lesson) (Course, error) {
+	if c.ID == "" || c.Title == "" {
+		return Course{}, fmt.Errorf("%w: course missing id or title", ErrInvalidCatalog)
+	}
+	course := Course{ID: c.ID, Title: c.Title, Modules: make([]Module, 0, len(c.Modules))}
+	for _, m := range c.Modules {
+		mod, err := resolveModule(m, lessons)
+		if err != nil {
+			return Course{}, err
+		}
+		course.Modules = append(course.Modules, mod)
+	}
+	return course, nil
+}
+
+func resolveModule(m moduleFile, lessons map[string]Lesson) (Module, error) {
+	if m.ID == "" || m.Title == "" {
+		return Module{}, fmt.Errorf("%w: module missing id or title", ErrInvalidCatalog)
+	}
+	mod := Module{ID: m.ID, Title: m.Title, Lessons: make([]CatalogLesson, 0, len(m.Lessons))}
+	for _, lessonID := range m.Lessons {
+		lesson, ok := lessons[lessonID]
+		if !ok {
+			return Module{}, fmt.Errorf("%w: lesson %q not in package", ErrInvalidCatalog, lessonID)
+		}
+		mod.Lessons = append(mod.Lessons, CatalogLesson{ID: lesson.ID, Title: lesson.Title})
+	}
+	return mod, nil
 }
 
 func (r *Runtime) GetLesson(id string) (Lesson, error) {
@@ -57,6 +182,10 @@ func (r *Runtime) GetLesson(id string) (Lesson, error) {
 		return Lesson{}, ErrNotFound
 	}
 	return lesson, nil
+}
+
+func (r *Runtime) GetCatalog() (Catalog, error) {
+	return r.catalog, nil
 }
 
 func parseLessonFile(path string) (Lesson, error) {

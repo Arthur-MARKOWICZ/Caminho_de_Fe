@@ -2,7 +2,7 @@
 
 MVP local: um aplicativo web que abre no navegador da sua máquina, **sem backend remoto**. A API e o Content Runtime estão em **Go**; a interface é uma SPA **Vite + React + TypeScript**.
 
-O conteúdo editorial vive em `content/` e só o processo Go o lê. O React consome `GET /api/v1/lessons/{id}`.
+O conteúdo editorial vive em `content/` (`catalog.yaml` e `lessons/*.md`) e só o processo Go o lê. A home lista as trilhas do catálogo; o React consome `GET /api/v1/catalog` e `GET /api/v1/lessons/{id}` e não acessa o filesystem editorial.
 
 ## Requisitos
 

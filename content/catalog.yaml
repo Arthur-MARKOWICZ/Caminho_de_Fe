@@ -1,0 +1,22 @@
+trails:
+  - id: esboco
+    title: Esboço do aplicativo
+    courses:
+      - id: primeiros-passos
+        title: Primeiros passos
+        modules:
+          - id: bem-vindo
+            title: Bem-vindo
+            lessons:
+              - primeira-licao
+              - explorar-o-catalogo
+  - id: navegacao
+    title: Navegação livre
+    courses:
+      - id: catalogo
+        title: O catálogo
+        modules:
+          - id: exploracao
+            title: Exploração
+            lessons:
+              - explorar-o-catalogo

@@ -2,8 +2,19 @@ openapi: 3.0.3
 info:
   title: Caminhos da Fé API
   version: 0.1.0
-  description: "Contrato HTTP local do MVP. Recorte atual: obter uma lição pelo identificador."
+  description: "Contrato HTTP local do MVP. Recorte atual: catálogo educacional e lição pelo identificador."
 paths:
+  /api/v1/catalog:
+    get:
+      operationId: getCatalog
+      summary: Obtém o catálogo de trilhas, cursos, módulos e lições
+      responses:
+        "200":
+          description: Catálogo carregado do pacote de conteúdo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Catalog"
   /api/v1/lessons/{id}:
     get:
       operationId: getLesson
@@ -31,6 +42,70 @@ paths:
                 error: lesson_not_found
 components:
   schemas:
+    Catalog:
+      type: object
+      required:
+        - trails
+      properties:
+        trails:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogTrail"
+    CatalogTrail:
+      type: object
+      required:
+        - id
+        - title
+        - courses
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        courses:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogCourse"
+    CatalogCourse:
+      type: object
+      required:
+        - id
+        - title
+        - modules
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        modules:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogModule"
+    CatalogModule:
+      type: object
+      required:
+        - id
+        - title
+        - lessons
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        lessons:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogLesson"
+    CatalogLesson:
+      type: object
+      required:
+        - id
+        - title
+      properties:
+        id:
+          type: string
+        title:
+          type: string
     Lesson:
       type: object
       required:

@@ -13,6 +13,48 @@ import (
 	"caminho-de-fe/backend/internal/contentruntime"
 )
 
+func TestGetCatalogFixtureReturns200(t *testing.T) {
+	handler := newTestHandler(t)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/catalog", nil)
+	rec := httptest.NewRecorder()
+
+	handler.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body = %s", rec.Code, rec.Body.String())
+	}
+
+	var got Catalog
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("decode body: %v", err)
+	}
+	if len(got.Trails) != 2 {
+		t.Fatalf("trails = %d, want 2", len(got.Trails))
+	}
+	if got.Trails[0].Id != "esboco" {
+		t.Errorf("trail[0].id = %q, want esboco", got.Trails[0].Id)
+	}
+	if got.Trails[1].Id != "navegacao" {
+		t.Errorf("trail[1].id = %q, want navegacao", got.Trails[1].Id)
+	}
+	if len(got.Trails[0].Courses) == 0 || len(got.Trails[0].Courses[0].Modules) == 0 {
+		t.Fatalf("esboco missing course/module: %+v", got.Trails[0])
+	}
+	lessons := got.Trails[0].Courses[0].Modules[0].Lessons
+	if len(lessons) != 2 {
+		t.Fatalf("esboco lessons = %d, want 2", len(lessons))
+	}
+	if lessons[0].Id != "primeira-licao" {
+		t.Errorf("lesson[0].id = %q, want primeira-licao", lessons[0].Id)
+	}
+	if lessons[1].Id != "explorar-o-catalogo" {
+		t.Errorf("lesson[1].id = %q, want explorar-o-catalogo", lessons[1].Id)
+	}
+	if lessons[0].Title == "" || lessons[1].Title == "" {
+		t.Error("catalog lesson titles are empty")
+	}
+}
+
 func TestGetLessonFixtureReturns200(t *testing.T) {
 	handler := newTestHandler(t)
 	req := httptest.NewRequest(http.MethodGet, "/api/v1/lessons/primeira-licao", nil)
