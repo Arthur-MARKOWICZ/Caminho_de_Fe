@@ -110,7 +110,7 @@ func TestCompleteLessonReturns204AndUnknown404(t *testing.T) {
 	handler := newTestHandler(t)
 
 	ok := httptest.NewRecorder()
-	handler.ServeHTTP(ok, httptest.NewRequest(http.MethodPost, "/api/v1/lessons/primeira-licao/complete", nil))
+	handler.ServeHTTP(ok, httptest.NewRequest(http.MethodPost, "/api/v1/lessons/explorar-o-catalogo/complete", nil))
 	if ok.Code != http.StatusNoContent {
 		t.Fatalf("complete status = %d, want 204; body = %s", ok.Code, ok.Body.String())
 	}

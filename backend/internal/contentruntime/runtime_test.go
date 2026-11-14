@@ -234,10 +234,10 @@ func TestCompleteLessonUnknownReturnsNotFound(t *testing.T) {
 func TestCompleteLessonIsIdempotent(t *testing.T) {
 	rt := mustLoad(t, repoContentDir(t))
 
-	if err := rt.CompleteLesson("primeira-licao"); err != nil {
+	if err := rt.CompleteLesson("explorar-o-catalogo"); err != nil {
 		t.Fatalf("first CompleteLesson: %v", err)
 	}
-	if err := rt.CompleteLesson("primeira-licao"); err != nil {
+	if err := rt.CompleteLesson("explorar-o-catalogo"); err != nil {
 		t.Fatalf("second CompleteLesson: %v", err)
 	}
 
@@ -247,12 +247,12 @@ func TestCompleteLessonIsIdempotent(t *testing.T) {
 	}
 	count := 0
 	for _, id := range progress.CompletedLessonIDs {
-		if id == "primeira-licao" {
+		if id == "explorar-o-catalogo" {
 			count++
 		}
 	}
 	if count != 1 {
-		t.Errorf("primeira-licao completions = %d, want 1; ids = %v", count, progress.CompletedLessonIDs)
+		t.Errorf("explorar-o-catalogo completions = %d, want 1; ids = %v", count, progress.CompletedLessonIDs)
 	}
 }
 
@@ -423,12 +423,12 @@ func TestCompleteLessonDoesNotReplaceLastActivity(t *testing.T) {
 		TrailID:  "esboco",
 		CourseID: "primeiros-passos",
 		ModuleID: "bem-vindo",
-		LessonID: "explorar-o-catalogo",
+		LessonID: "primeira-licao",
 	}
 	if err := rt.RecordActivity(want.TrailID, want.CourseID, want.ModuleID, want.LessonID); err != nil {
 		t.Fatalf("RecordActivity: %v", err)
 	}
-	if err := rt.CompleteLesson("primeira-licao"); err != nil {
+	if err := rt.CompleteLesson("explorar-o-catalogo"); err != nil {
 		t.Fatalf("CompleteLesson: %v", err)
 	}
 

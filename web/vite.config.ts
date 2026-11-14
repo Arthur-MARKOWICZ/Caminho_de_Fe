@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -13,6 +14,10 @@ export default defineConfig({
     alias: {
       '@': path.resolve(rootDir, './src'),
     },
+  },
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.{ts,tsx}'],
   },
   server: {
     proxy: {

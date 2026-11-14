@@ -2,6 +2,7 @@
 id: primeira-licao
 title: Bem-vindo ao Caminhos da Fé
 natureza: interpretativa
+quiz: primeira-licao
 ---
 
 # Bem-vindo

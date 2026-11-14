@@ -72,6 +72,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quizzes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtém um quiz sem gabarito nem explicações */
+        get: operations["getQuiz"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quizzes/{id}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista as tentativas do quiz, da mais nova para a mais antiga */
+        get: operations["listQuizAttempts"];
+        put?: never;
+        /** Envia uma tentativa com uma resposta por pergunta e devolve a correção */
+        post: operations["submitQuizAttempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activity": {
         parameters: {
             query?: never;
@@ -119,6 +154,7 @@ export interface components {
             id: string;
             title: string;
             bodyMarkdown: string;
+            quizId: string | null;
         };
         ActivityPath: {
             trailId: string;
@@ -130,6 +166,7 @@ export interface components {
             completedLessonIds: string[];
             lastActivity: components["schemas"]["ActivityPath"] | null;
             trails: components["schemas"]["ProgressTrail"][];
+            quizzes: components["schemas"]["QuizProgress"][];
         };
         ProgressTrail: {
             id: string;
@@ -147,6 +184,80 @@ export interface components {
             id: string;
             completed: number;
             total: number;
+        };
+        QuizProgress: {
+            quizId: string;
+            lessonId: string;
+            state: components["schemas"]["QuizState"];
+            bestCorrect: number;
+            bestTotal: number;
+        };
+        /** @enum {string} */
+        QuizState: "failed" | "passed_with_errors" | "perfect";
+        QuizOption: {
+            id: string;
+            text: string;
+        };
+        QuizQuestion: {
+            id: string;
+            /** @enum {string} */
+            type: "multiple_choice" | "true_false";
+            prompt: string;
+            options: components["schemas"]["QuizOption"][];
+        };
+        Quiz: {
+            id: string;
+            lessonId: string;
+            pass: number;
+            questions: components["schemas"]["QuizQuestion"][];
+        };
+        QuizAnswer: {
+            questionId: string;
+            optionId: string;
+        };
+        QuizAttemptSubmission: {
+            answers: components["schemas"]["QuizAnswer"][];
+        };
+        QuizQuestionResult: {
+            questionId: string;
+            chosenOptionId: string;
+            correctOptionId: string;
+            isCorrect: boolean;
+            explanation: string;
+        };
+        QuizAttemptResult: {
+            /** Format: int64 */
+            id: number;
+            submittedAt: string;
+            correct: number;
+            total: number;
+            pass: number;
+            passed: boolean;
+            lessonCompleted: boolean;
+            results: components["schemas"]["QuizQuestionResult"][];
+        };
+        QuizAttemptAnswer: {
+            questionId: string;
+            prompt: string | null;
+            chosenOptionId: string;
+            chosenText: string | null;
+            correctOptionId: string;
+            correctText: string | null;
+            isCorrect: boolean;
+            removed: boolean;
+        };
+        QuizAttempt: {
+            /** Format: int64 */
+            id: number;
+            submittedAt: string;
+            correct: number;
+            total: number;
+            pass: number;
+            passed: boolean;
+            answers: components["schemas"]["QuizAttemptAnswer"][];
+        };
+        QuizAttemptHistory: {
+            attempts: components["schemas"]["QuizAttempt"][];
         };
         Error: {
             /** @example lesson_not_found */
@@ -264,6 +375,146 @@ export interface operations {
                     /**
                      * @example {
                      *       "error": "lesson_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description A lição tem quiz e só é concluída pela aprovação nele */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "quiz_required"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getQuiz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Quiz encontrado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Quiz"];
+                };
+            };
+            /** @description Quiz não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "quiz_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listQuizAttempts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Histórico de tentativas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuizAttemptHistory"];
+                };
+            };
+            /** @description Quiz não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "quiz_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    submitQuizAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuizAttemptSubmission"];
+            };
+        };
+        responses: {
+            /** @description Tentativa corrigida e gravada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuizAttemptResult"];
+                };
+            };
+            /** @description Envio inválido (pergunta faltando, repetida, desconhecida ou opção estranha) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_attempt"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Quiz não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "quiz_not_found"
                      *     }
                      */
                     "application/json": components["schemas"]["Error"];

@@ -24,6 +24,7 @@ type Lesson struct {
 	ID           string
 	Title        string
 	BodyMarkdown string
+	QuizID       string
 }
 
 type CatalogLesson struct {
@@ -84,10 +85,12 @@ type Progress struct {
 	CompletedLessonIDs []string
 	LastActivity       *ActivityPath
 	Trails             []ProgressTrail
+	Quizzes            []QuizProgress
 }
 
 type Runtime struct {
 	lessons map[string]Lesson
+	quizzes map[string]Quiz
 	catalog Catalog
 	sqlDB   *sql.DB
 	queries *db.Queries
@@ -96,6 +99,7 @@ type Runtime struct {
 type frontmatter struct {
 	ID    string `yaml:"id"`
 	Title string `yaml:"title"`
+	Quiz  string `yaml:"quiz"`
 }
 
 type catalogFile struct {
@@ -140,6 +144,12 @@ func Load(contentDir, dbPath string) (*Runtime, error) {
 		}
 		rt.lessons[lesson.ID] = lesson
 	}
+
+	quizzes, err := loadQuizzes(contentDir, rt.lessons)
+	if err != nil {
+		return nil, err
+	}
+	rt.quizzes = quizzes
 
 	catalog, err := loadCatalog(contentDir, rt.lessons)
 	if err != nil {
@@ -244,8 +254,12 @@ func (r *Runtime) GetCatalog() (Catalog, error) {
 }
 
 func (r *Runtime) CompleteLesson(id string) error {
-	if _, err := r.GetLesson(id); err != nil {
+	lesson, err := r.GetLesson(id)
+	if err != nil {
 		return err
+	}
+	if lesson.QuizID != "" {
+		return ErrQuizRequired
 	}
 	return r.queries.InsertLessonCompletion(context.Background(), db.InsertLessonCompletionParams{
 		LessonID:    id,
@@ -308,10 +322,16 @@ func (r *Runtime) Progress() (Progress, error) {
 		return Progress{}, err
 	}
 
+	quizzes, err := r.quizProgress(ctx)
+	if err != nil {
+		return Progress{}, err
+	}
+
 	return Progress{
 		CompletedLessonIDs: ids,
 		LastActivity:       last,
 		Trails:             progressTrails(r.catalog, completed),
+		Quizzes:            quizzes,
 	}, nil
 }
 
@@ -416,6 +436,7 @@ func parseLessonFile(path string) (Lesson, error) {
 		ID:           meta.ID,
 		Title:        meta.Title,
 		BodyMarkdown: body,
+		QuizID:       meta.Quiz,
 	}, nil
 }
 

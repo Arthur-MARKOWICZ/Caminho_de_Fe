@@ -15,6 +15,7 @@ import (
 
 const lessonNotFound = "lesson_not_found"
 const activityPathNotFound = "activity_path_not_found"
+const quizRequired = "quiz_required"
 
 func NewRouter(rt *contentruntime.Runtime, webDir string) http.Handler {
 	r := chi.NewRouter()
@@ -23,6 +24,9 @@ func NewRouter(rt *contentruntime.Runtime, webDir string) http.Handler {
 	r.Get("/api/v1/lessons/{id}", getLesson(rt))
 	r.Post("/api/v1/lessons/{id}/complete", completeLesson(rt))
 	r.Put("/api/v1/activity", putActivity(rt))
+	r.Get("/api/v1/quizzes/{id}", getQuiz(rt))
+	r.Get("/api/v1/quizzes/{id}/attempts", listQuizAttempts(rt))
+	r.Post("/api/v1/quizzes/{id}/attempts", submitQuizAttempt(rt))
 	if webDir != "" {
 		r.NotFound(spaHandler(webDir))
 	}
@@ -109,6 +113,10 @@ func completeLesson(rt *contentruntime.Runtime) http.HandlerFunc {
 			writeJSON(w, http.StatusNotFound, Error{Error: lessonNotFound})
 			return
 		}
+		if errors.Is(err, contentruntime.ErrQuizRequired) {
+			writeJSON(w, http.StatusConflict, Error{Error: quizRequired})
+			return
+		}
 		if err != nil {
 			writeJSON(w, http.StatusInternalServerError, Error{Error: "internal_error"})
 			return
@@ -155,10 +163,21 @@ func toAPIProgress(progress contentruntime.Progress) Progress {
 	for _, trail := range progress.Trails {
 		trails = append(trails, toAPIProgressTrail(trail))
 	}
+	quizzes := make([]QuizProgress, 0, len(progress.Quizzes))
+	for _, qp := range progress.Quizzes {
+		quizzes = append(quizzes, QuizProgress{
+			QuizId:      qp.QuizID,
+			LessonId:    qp.LessonID,
+			State:       QuizState(qp.State),
+			BestCorrect: qp.BestCorrect,
+			BestTotal:   qp.BestTotal,
+		})
+	}
 	return Progress{
 		CompletedLessonIds: ids,
 		LastActivity:       last,
 		Trails:             trails,
+		Quizzes:            quizzes,
 	}
 }
 
@@ -208,6 +227,7 @@ func getLesson(rt *contentruntime.Runtime) http.HandlerFunc {
 			BodyMarkdown: lesson.BodyMarkdown,
 			Id:           lesson.ID,
 			Title:        lesson.Title,
+			QuizId:       optionalString(lesson.QuizID),
 		})
 	}
 }

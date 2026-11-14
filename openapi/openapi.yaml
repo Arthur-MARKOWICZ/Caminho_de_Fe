@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Caminhos da Fé API
   version: 0.1.0
-  description: "Contrato HTTP local do MVP. Recorte atual: catálogo educacional, lição pelo identificador e progresso local."
+  description: "Contrato HTTP local do MVP. Recorte atual: catálogo educacional, lição pelo identificador, quizzes com tentativas e progresso local."
 paths:
   /api/v1/catalog:
     get:
@@ -72,6 +72,102 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: lesson_not_found
+        "409":
+          description: A lição tem quiz e só é concluída pela aprovação nele
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: quiz_required
+  /api/v1/quizzes/{id}:
+    get:
+      operationId: getQuiz
+      summary: Obtém um quiz sem gabarito nem explicações
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Quiz encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quiz"
+        "404":
+          description: Quiz não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: quiz_not_found
+  /api/v1/quizzes/{id}/attempts:
+    get:
+      operationId: listQuizAttempts
+      summary: Lista as tentativas do quiz, da mais nova para a mais antiga
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Histórico de tentativas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizAttemptHistory"
+        "404":
+          description: Quiz não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: quiz_not_found
+    post:
+      operationId: submitQuizAttempt
+      summary: Envia uma tentativa com uma resposta por pergunta e devolve a correção
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuizAttemptSubmission"
+      responses:
+        "201":
+          description: Tentativa corrigida e gravada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizAttemptResult"
+        "400":
+          description: Envio inválido (pergunta faltando, repetida, desconhecida ou opção estranha)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_attempt
+        "404":
+          description: Quiz não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: quiz_not_found
   /api/v1/activity:
     put:
       operationId: putActivity
@@ -165,6 +261,7 @@ components:
         - id
         - title
         - bodyMarkdown
+        - quizId
       properties:
         id:
           type: string
@@ -172,6 +269,9 @@ components:
           type: string
         bodyMarkdown:
           type: string
+        quizId:
+          type: string
+          nullable: true
     ActivityPath:
       type: object
       required:
@@ -194,6 +294,7 @@ components:
         - completedLessonIds
         - lastActivity
         - trails
+        - quizzes
       properties:
         completedLessonIds:
           type: array
@@ -207,6 +308,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ProgressTrail"
+        quizzes:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizProgress"
     ProgressTrail:
       type: object
       required:
@@ -256,6 +361,217 @@ components:
           type: integer
         total:
           type: integer
+    QuizProgress:
+      type: object
+      required:
+        - quizId
+        - lessonId
+        - state
+        - bestCorrect
+        - bestTotal
+      properties:
+        quizId:
+          type: string
+        lessonId:
+          type: string
+        state:
+          $ref: "#/components/schemas/QuizState"
+        bestCorrect:
+          type: integer
+        bestTotal:
+          type: integer
+    QuizState:
+      type: string
+      enum:
+        - failed
+        - passed_with_errors
+        - perfect
+    QuizOption:
+      type: object
+      required:
+        - id
+        - text
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+    QuizQuestion:
+      type: object
+      required:
+        - id
+        - type
+        - prompt
+        - options
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - multiple_choice
+            - true_false
+        prompt:
+          type: string
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizOption"
+    Quiz:
+      type: object
+      required:
+        - id
+        - lessonId
+        - pass
+        - questions
+      properties:
+        id:
+          type: string
+        lessonId:
+          type: string
+        pass:
+          type: integer
+        questions:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizQuestion"
+    QuizAnswer:
+      type: object
+      required:
+        - questionId
+        - optionId
+      properties:
+        questionId:
+          type: string
+        optionId:
+          type: string
+    QuizAttemptSubmission:
+      type: object
+      required:
+        - answers
+      properties:
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizAnswer"
+    QuizQuestionResult:
+      type: object
+      required:
+        - questionId
+        - chosenOptionId
+        - correctOptionId
+        - isCorrect
+        - explanation
+      properties:
+        questionId:
+          type: string
+        chosenOptionId:
+          type: string
+        correctOptionId:
+          type: string
+        isCorrect:
+          type: boolean
+        explanation:
+          type: string
+    QuizAttemptResult:
+      type: object
+      required:
+        - id
+        - submittedAt
+        - correct
+        - total
+        - pass
+        - passed
+        - lessonCompleted
+        - results
+      properties:
+        id:
+          type: integer
+          format: int64
+        submittedAt:
+          type: string
+        correct:
+          type: integer
+        total:
+          type: integer
+        pass:
+          type: integer
+        passed:
+          type: boolean
+        lessonCompleted:
+          type: boolean
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizQuestionResult"
+    QuizAttemptAnswer:
+      type: object
+      required:
+        - questionId
+        - prompt
+        - chosenOptionId
+        - chosenText
+        - correctOptionId
+        - correctText
+        - isCorrect
+        - removed
+      properties:
+        questionId:
+          type: string
+        prompt:
+          type: string
+          nullable: true
+        chosenOptionId:
+          type: string
+        chosenText:
+          type: string
+          nullable: true
+        correctOptionId:
+          type: string
+        correctText:
+          type: string
+          nullable: true
+        isCorrect:
+          type: boolean
+        removed:
+          type: boolean
+    QuizAttempt:
+      type: object
+      required:
+        - id
+        - submittedAt
+        - correct
+        - total
+        - pass
+        - passed
+        - answers
+      properties:
+        id:
+          type: integer
+          format: int64
+        submittedAt:
+          type: string
+        correct:
+          type: integer
+        total:
+          type: integer
+        pass:
+          type: integer
+        passed:
+          type: boolean
+        answers:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizAttemptAnswer"
+    QuizAttemptHistory:
+      type: object
+      required:
+        - attempts
+      properties:
+        attempts:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuizAttempt"
     Error:
       type: object
       required:

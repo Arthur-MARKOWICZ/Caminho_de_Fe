@@ -17,3 +17,22 @@ type LessonCompletion struct {
 	LessonID    string
 	CompletedAt string
 }
+
+type QuizAttempt struct {
+	ID          int64
+	QuizID      string
+	LessonID    string
+	Correct     int64
+	Total       int64
+	Pass        int64
+	Passed      int64
+	SubmittedAt string
+}
+
+type QuizAttemptAnswer struct {
+	AttemptID       int64
+	QuestionID      string
+	ChosenOptionID  string
+	CorrectOptionID string
+	IsCorrect       int64
+}

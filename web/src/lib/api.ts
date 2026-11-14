@@ -11,6 +11,12 @@ export type Progress = components['schemas']['Progress']
 export type ProgressCourse = components['schemas']['ProgressCourse']
 export type ProgressModule = components['schemas']['ProgressModule']
 export type ProgressTrail = components['schemas']['ProgressTrail']
+export type Quiz = components['schemas']['Quiz']
+export type QuizAnswer = components['schemas']['QuizAnswer']
+export type QuizAttempt = components['schemas']['QuizAttempt']
+export type QuizAttemptHistory = components['schemas']['QuizAttemptHistory']
+export type QuizAttemptResult = components['schemas']['QuizAttemptResult']
+export type QuizProgress = components['schemas']['QuizProgress']
 
 export class HttpError extends Error {
   readonly status: number
@@ -24,6 +30,10 @@ export class HttpError extends Error {
 
 export function isNotFoundError(error: unknown): boolean {
   return error instanceof HttpError && error.status === 404
+}
+
+export function isQuizRequiredError(error: unknown): boolean {
+  return error instanceof HttpError && error.status === 409
 }
 
 export async function fetchCatalog(): Promise<Catalog> {
@@ -68,4 +78,35 @@ export async function putActivity(path: ActivityPath): Promise<void> {
   if (!response.ok) {
     throw new HttpError(response.status, `failed to record activity: ${response.status}`)
   }
+}
+
+export async function fetchQuiz(id: string): Promise<Quiz> {
+  const response = await fetch(`/api/v1/quizzes/${encodeURIComponent(id)}`)
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to load quiz ${id}: ${response.status}`)
+  }
+  return (await response.json()) as Quiz
+}
+
+export async function submitQuizAttempt(
+  id: string,
+  answers: QuizAnswer[],
+): Promise<QuizAttemptResult> {
+  const response = await fetch(`/api/v1/quizzes/${encodeURIComponent(id)}/attempts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ answers }),
+  })
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to submit quiz ${id}: ${response.status}`)
+  }
+  return (await response.json()) as QuizAttemptResult
+}
+
+export async function fetchQuizAttempts(id: string): Promise<QuizAttemptHistory> {
+  const response = await fetch(`/api/v1/quizzes/${encodeURIComponent(id)}/attempts`)
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to load attempts of quiz ${id}: ${response.status}`)
+  }
+  return (await response.json()) as QuizAttemptHistory
 }

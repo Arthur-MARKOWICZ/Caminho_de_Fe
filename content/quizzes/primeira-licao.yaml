@@ -1,0 +1,22 @@
+# Quiz de fixação da lição primeira-licao. Natureza: interpretativa (sobre o
+# próprio aplicativo, sem ensino de doutrina). Metadados editoriais completos
+# entram com a issue 07.
+id: primeira-licao
+questions:
+  - id: onde-ficam-as-licoes
+    type: multiple_choice
+    prompt: Segundo esta lição, onde ficam as lições do Caminhos da Fé?
+    options:
+      - id: arquivos
+        text: Em arquivos editáveis no repositório
+      - id: cms
+        text: Num sistema de publicação online
+      - id: navegador
+        text: Guardadas apenas no navegador
+    answer: arquivos
+    explanation: A lição explica que o conteúdo editorial vem de arquivos como ela própria, editáveis no repositório.
+  - id: ensina-doutrina
+    type: true_false
+    prompt: Esta lição já ensina doutrina da Igreja.
+    answer: false
+    explanation: A própria lição avisa que ainda não há ensino de doutrina nesta página; ela só confirma que o conteúdo chega até a tela.

@@ -5,6 +5,7 @@ import type {
   CatalogModule,
   CatalogTrail,
   Progress,
+  QuizProgress,
 } from '@/lib/api'
 
 export function findTrail(
@@ -120,4 +121,67 @@ export function lessonPath(
   lessonId: string,
 ): string {
   return `${modulePath(trailId, courseId, moduleId)}/licoes/${encodeURIComponent(lessonId)}`
+}
+
+export function quizPath(
+  trailId: string,
+  courseId: string,
+  moduleId: string,
+  lessonId: string,
+): string {
+  return `${lessonPath(trailId, courseId, moduleId, lessonId)}/quiz`
+}
+
+export function quizProgressFor(
+  progress: Progress,
+  lessonId: string,
+): QuizProgress | undefined {
+  return progress.quizzes.find((quiz) => quiz.lessonId === lessonId)
+}
+
+export function needsReview(quiz: QuizProgress): boolean {
+  return quiz.state === 'failed' || quiz.state === 'passed_with_errors'
+}
+
+export function reviewLessonSet(progress: Progress): Set<string> {
+  return new Set(
+    progress.quizzes.filter(needsReview).map((quiz) => quiz.lessonId),
+  )
+}
+
+export function quizStateLabel(quiz: QuizProgress): string {
+  switch (quiz.state) {
+    case 'failed':
+      return 'Reprovado'
+    case 'passed_with_errors':
+      return 'Aprovado com erros'
+    case 'perfect':
+      return 'Acertou tudo'
+  }
+}
+
+export type LessonLocation = ActivityPath & { title: string }
+
+// firstLessonLocation returns the first catalog path that lists the lesson.
+export function firstLessonLocation(
+  catalog: Catalog,
+  lessonId: string,
+): LessonLocation | undefined {
+  for (const trail of catalog.trails) {
+    for (const course of trail.courses) {
+      for (const mod of course.modules) {
+        const lesson = mod.lessons.find((item) => item.id === lessonId)
+        if (lesson) {
+          return {
+            trailId: trail.id,
+            courseId: course.id,
+            moduleId: mod.id,
+            lessonId,
+            title: lesson.title,
+          }
+        }
+      }
+    }
+  }
+  return undefined
 }

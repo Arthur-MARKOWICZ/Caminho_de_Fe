@@ -8,6 +8,7 @@ import {
   findModule,
   findTrail,
   lessonPath,
+  reviewLessonSet,
 } from '@/lib/catalog'
 
 export function ModulePage() {
@@ -33,6 +34,7 @@ export function ModulePage() {
               lessonPath(trail.id, course.id, mod.id, lessonId)
             }
             completedIds={completedLessonSet(progress)}
+            reviewIds={reviewLessonSet(progress)}
           />
         )
       }}
