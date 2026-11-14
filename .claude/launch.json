@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "caminhos-quiz-check",
+      "runtimeExecutable": "go",
+      "runtimeArgs": [
+        "run",
+        "./backend/cmd/server",
+        "-addr",
+        "127.0.0.1:8091",
+        "-db",
+        "/tmp/claude-1000/-home-arthurmarkowiczlopes--claude-spares-spare-B7moNB/984c6dbc-91cc-42f9-9d78-36d5cde4c5f2/scratchpad/quiz-check.sqlite"
+      ],
+      "port": 8091
+    }
+  ]
+}
