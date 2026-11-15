@@ -9,6 +9,8 @@ import { LibraryPage } from '@/pages/LibraryPage'
 import { ModulePage } from '@/pages/ModulePage'
 import { QuizPage } from '@/pages/QuizPage'
 import { ReviewPage } from '@/pages/ReviewPage'
+import { TimelineEventPage } from '@/pages/TimelineEventPage'
+import { TimelinePage } from '@/pages/TimelinePage'
 import { TrailPage } from '@/pages/TrailPage'
 
 const navLinkClass =
@@ -32,6 +34,9 @@ function App() {
             <Link to="/glossario" className={navLinkClass}>
               Glossário
             </Link>
+            <Link to="/linha-do-tempo" className={navLinkClass}>
+              Linha do tempo
+            </Link>
             <Link to="/revisar" className={navLinkClass}>
               Para revisar
             </Link>
@@ -45,6 +50,8 @@ function App() {
           <Route path="biblioteca" element={<LibraryPage />} />
           <Route path="biblioteca/:entryId" element={<LibraryEntryPage />} />
           <Route path="glossario" element={<GlossaryPage />} />
+          <Route path="linha-do-tempo" element={<TimelinePage />} />
+          <Route path="linha-do-tempo/:eventId" element={<TimelineEventPage />} />
           <Route path="trilhas/:trailId">
             <Route index element={<TrailPage />} />
             <Route path="cursos/:courseId">

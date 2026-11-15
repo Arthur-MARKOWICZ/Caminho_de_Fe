@@ -1,0 +1,200 @@
+package contentruntime
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+
+	"gopkg.in/yaml.v3"
+)
+
+var ErrInvalidTimeline = errors.New("invalid timeline")
+var ErrTimelineEventNotFound = errors.New("timeline event not found")
+
+// TimelineEventSummary is a timeline event without its explanation.
+// Negative years are years before Christ; there is no year zero.
+type TimelineEventSummary struct {
+	ID          string
+	Title       string
+	Summary     string
+	Year        int
+	EndYear     *int
+	Approximate bool
+	DateLabel   string
+}
+
+// TimelineEvent is a timeline event with its Markdown explanation.
+type TimelineEvent struct {
+	TimelineEventSummary
+	BodyMarkdown string
+}
+
+type timeline struct {
+	events []TimelineEvent // chronological
+	byID   map[string]TimelineEvent
+}
+
+type timelineFrontmatter struct {
+	ID         string `yaml:"id"`
+	Title      string `yaml:"title"`
+	Resumo     string `yaml:"resumo"`
+	Ano        *int   `yaml:"ano"`
+	AnoFim     *int   `yaml:"anoFim"`
+	Aproximado bool   `yaml:"aproximado"`
+}
+
+// loadTimeline reads content/timeline/*.md (optional directory) and returns
+// the events in chronological order.
+func loadTimeline(contentDir string) (timeline, error) {
+	dir := filepath.Join(contentDir, "timeline")
+	tl := timeline{events: []TimelineEvent{}, byID: map[string]TimelineEvent{}}
+	if _, err := os.Stat(dir); errors.Is(err, fs.ErrNotExist) {
+		return tl, nil
+	} else if err != nil {
+		return timeline{}, fmt.Errorf("%w: stat %s: %v", ErrInvalidTimeline, dir, err)
+	}
+
+	files, err := filepath.Glob(filepath.Join(dir, "*.md"))
+	if err != nil {
+		return timeline{}, fmt.Errorf("%w: list %s: %v", ErrInvalidTimeline, dir, err)
+	}
+	sort.Strings(files)
+
+	pathByID := make(map[string]string, len(files))
+	for _, file := range files {
+		event, err := parseTimelineFile(file)
+		if err != nil {
+			return timeline{}, fmt.Errorf("%w: %s: %v", ErrInvalidTimeline, file, err)
+		}
+		if prev, dup := pathByID[event.ID]; dup {
+			return timeline{}, fmt.Errorf("%w: event id %q repeated in %s and %s", ErrInvalidTimeline, event.ID, prev, file)
+		}
+		pathByID[event.ID] = file
+		tl.events = append(tl.events, event)
+		tl.byID[event.ID] = event
+	}
+
+	sort.SliceStable(tl.events, func(i, j int) bool {
+		return lessChronological(tl.events[i].TimelineEventSummary, tl.events[j].TimelineEventSummary)
+	})
+	return tl, nil
+}
+
+// lessChronological orders by start year, then single-year events before
+// ranges, then by end year, then by identifier.
+func lessChronological(a, b TimelineEventSummary) bool {
+	if a.Year != b.Year {
+		return a.Year < b.Year
+	}
+	if (a.EndYear == nil) != (b.EndYear == nil) {
+		return a.EndYear == nil
+	}
+	if a.EndYear != nil && *a.EndYear != *b.EndYear {
+		return *a.EndYear < *b.EndYear
+	}
+	return a.ID < b.ID
+}
+
+func parseTimelineFile(path string) (TimelineEvent, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return TimelineEvent{}, err
+	}
+	fm, body, err := splitFrontmatter(raw)
+	if err != nil {
+		return TimelineEvent{}, err
+	}
+	var meta timelineFrontmatter
+	if err := yaml.Unmarshal(fm, &meta); err != nil {
+		return TimelineEvent{}, fmt.Errorf("frontmatter: %w", err)
+	}
+
+	switch {
+	case meta.ID == "":
+		return TimelineEvent{}, errors.New("frontmatter id is empty")
+	case strings.TrimSpace(meta.Title) == "":
+		return TimelineEvent{}, errors.New("frontmatter title is empty")
+	case strings.TrimSpace(meta.Resumo) == "":
+		return TimelineEvent{}, errors.New("frontmatter resumo is empty")
+	case meta.Ano == nil:
+		return TimelineEvent{}, errors.New("frontmatter ano is required")
+	case *meta.Ano == 0:
+		return TimelineEvent{}, errors.New("frontmatter ano must not be 0 (there is no year zero)")
+	case meta.AnoFim != nil && *meta.AnoFim == 0:
+		return TimelineEvent{}, errors.New("frontmatter anoFim must not be 0 (there is no year zero)")
+	case meta.AnoFim != nil && *meta.AnoFim < *meta.Ano:
+		return TimelineEvent{}, fmt.Errorf("frontmatter anoFim %d is before ano %d", *meta.AnoFim, *meta.Ano)
+	case body == "":
+		return TimelineEvent{}, errors.New("explanation body is empty")
+	}
+	if name := strings.TrimSuffix(filepath.Base(path), ".md"); name != meta.ID {
+		return TimelineEvent{}, fmt.Errorf("file name %q differs from id %q", name, meta.ID)
+	}
+
+	return TimelineEvent{
+		TimelineEventSummary: TimelineEventSummary{
+			ID:          meta.ID,
+			Title:       strings.TrimSpace(meta.Title),
+			Summary:     strings.TrimSpace(meta.Resumo),
+			Year:        *meta.Ano,
+			EndYear:     meta.AnoFim,
+			Approximate: meta.Aproximado,
+			DateLabel:   dateLabel(*meta.Ano, meta.AnoFim, meta.Aproximado),
+		},
+		BodyMarkdown: body,
+	}, nil
+}
+
+// dateLabel renders the display date: "313", "c. 30", "1545–1563",
+// "63–37 a.C.", "4 a.C.–30 d.C.". Ranges use an en dash (U+2013).
+func dateLabel(year int, endYear *int, approximate bool) string {
+	var label string
+	switch {
+	case endYear == nil:
+		label = yearText(year)
+		if year < 0 {
+			label += " a.C."
+		}
+	case year < 0 && *endYear > 0:
+		label = yearText(year) + " a.C.–" + yearText(*endYear) + " d.C."
+	default:
+		label = yearText(year) + "–" + yearText(*endYear)
+		if year < 0 {
+			label += " a.C."
+		}
+	}
+	if approximate {
+		label = "c. " + label
+	}
+	return label
+}
+
+func yearText(year int) string {
+	if year < 0 {
+		year = -year
+	}
+	return strconv.Itoa(year)
+}
+
+// ListTimeline returns every event summary in chronological order.
+func (r *Runtime) ListTimeline() []TimelineEventSummary {
+	out := make([]TimelineEventSummary, 0, len(r.timeline.events))
+	for _, e := range r.timeline.events {
+		out = append(out, e.TimelineEventSummary)
+	}
+	return out
+}
+
+// GetTimelineEvent returns one event with its explanation.
+func (r *Runtime) GetTimelineEvent(id string) (TimelineEvent, error) {
+	event, ok := r.timeline.byID[id]
+	if !ok {
+		return TimelineEvent{}, fmt.Errorf("get timeline event %s: %w", id, ErrTimelineEventNotFound)
+	}
+	return event, nil
+}

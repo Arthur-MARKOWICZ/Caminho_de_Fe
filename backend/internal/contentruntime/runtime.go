@@ -94,6 +94,7 @@ type Runtime struct {
 	catalog  Catalog
 	library  library
 	glossary []GlossaryTerm
+	timeline timeline
 	sqlDB    *sql.DB
 	queries  *db.Queries
 }
@@ -170,6 +171,12 @@ func Load(contentDir, dbPath string) (*Runtime, error) {
 		return nil, err
 	}
 	rt.glossary = glossary
+
+	tl, err := loadTimeline(contentDir)
+	if err != nil {
+		return nil, err
+	}
+	rt.timeline = tl
 
 	sqlDB, err := db.Open(dbPath)
 	if err != nil {

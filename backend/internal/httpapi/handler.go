@@ -30,6 +30,8 @@ func NewRouter(rt *contentruntime.Runtime, webDir string) http.Handler {
 	r.Get("/api/v1/library", getLibrary(rt))
 	r.Get("/api/v1/library/{id}", getLibraryEntry(rt))
 	r.Get("/api/v1/glossary", getGlossary(rt))
+	r.Get("/api/v1/timeline", getTimeline(rt))
+	r.Get("/api/v1/timeline/{id}", getTimelineEvent(rt))
 	if webDir != "" {
 		r.NotFound(spaHandler(webDir))
 	}

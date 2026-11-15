@@ -158,6 +158,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista os acontecimentos da linha do tempo em ordem cronológica */
+        get: operations["getTimeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/timeline/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtém um acontecimento da linha do tempo pelo identificador */
+        get: operations["getTimelineEvent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activity": {
         parameters: {
             query?: never;
@@ -341,6 +375,35 @@ export interface components {
         Glossary: {
             /** @description Termos em ordem alfabética, ignorando acento e maiúscula */
             terms: components["schemas"]["GlossaryTerm"][];
+        };
+        TimelineEventSummary: {
+            id: string;
+            title: string;
+            summary: string;
+            /** @description Ano de início; negativo significa antes de Cristo, e não existe ano 0 */
+            year: number;
+            /** @description Ano de fim, presente só em intervalos */
+            endYear?: number;
+            approximate: boolean;
+            /** @description Data exibida, derivada dos campos de data (ex. "c. 4 a.C.", "1545–1563") */
+            dateLabel: string;
+        };
+        TimelineEvent: {
+            id: string;
+            title: string;
+            summary: string;
+            /** @description Ano de início; negativo significa antes de Cristo, e não existe ano 0 */
+            year: number;
+            /** @description Ano de fim, presente só em intervalos */
+            endYear?: number;
+            approximate: boolean;
+            /** @description Data exibida, derivada dos campos de data (ex. "c. 4 a.C.", "1545–1563") */
+            dateLabel: string;
+            bodyMarkdown: string;
+        };
+        Timeline: {
+            /** @description Acontecimentos em ordem cronológica */
+            events: components["schemas"]["TimelineEventSummary"][];
         };
         Error: {
             /** @example lesson_not_found */
@@ -677,6 +740,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Glossary"];
+                };
+            };
+        };
+    };
+    getTimeline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Linha do tempo carregada do pacote de conteúdo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Timeline"];
+                };
+            };
+        };
+    };
+    getTimelineEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Acontecimento encontrado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineEvent"];
+                };
+            };
+            /** @description Acontecimento não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "timeline_event_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
                 };
             };
         };

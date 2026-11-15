@@ -242,6 +242,47 @@ type QuizQuestionResult struct {
 // QuizState defines model for QuizState.
 type QuizState string
 
+// Timeline defines model for Timeline.
+type Timeline struct {
+	// Events Acontecimentos em ordem cronológica
+	Events []TimelineEventSummary `json:"events"`
+}
+
+// TimelineEvent defines model for TimelineEvent.
+type TimelineEvent struct {
+	Approximate  bool   `json:"approximate"`
+	BodyMarkdown string `json:"bodyMarkdown"`
+
+	// DateLabel Data exibida, derivada dos campos de data (ex. "c. 4 a.C.", "1545–1563")
+	DateLabel string `json:"dateLabel"`
+
+	// EndYear Ano de fim, presente só em intervalos
+	EndYear *int   `json:"endYear,omitempty"`
+	Id      string `json:"id"`
+	Summary string `json:"summary"`
+	Title   string `json:"title"`
+
+	// Year Ano de início; negativo significa antes de Cristo, e não existe ano 0
+	Year int `json:"year"`
+}
+
+// TimelineEventSummary defines model for TimelineEventSummary.
+type TimelineEventSummary struct {
+	Approximate bool `json:"approximate"`
+
+	// DateLabel Data exibida, derivada dos campos de data (ex. "c. 4 a.C.", "1545–1563")
+	DateLabel string `json:"dateLabel"`
+
+	// EndYear Ano de fim, presente só em intervalos
+	EndYear *int   `json:"endYear,omitempty"`
+	Id      string `json:"id"`
+	Summary string `json:"summary"`
+	Title   string `json:"title"`
+
+	// Year Ano de início; negativo significa antes de Cristo, e não existe ano 0
+	Year int `json:"year"`
+}
+
 // PutActivityJSONRequestBody defines body for PutActivity for application/json ContentType.
 type PutActivityJSONRequestBody = ActivityPath
 

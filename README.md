@@ -114,6 +114,50 @@ O processo **não sobe** se:
 
 Rotas: `GET /api/v1/library`, `GET /api/v1/library/{id}` e `GET /api/v1/glossary`. O glossário já vem ordenado por termo, ignorando acento e maiúscula. A busca e o filtro de categoria acontecem na SPA.
 
+## Linha do tempo
+
+Acontecimentos em ordem cronológica, fora das trilhas: não têm quiz e não contam como progresso. O diretório é opcional; sem ele, a linha do tempo fica vazia.
+
+Cada evento é um markdown em `content/timeline/<id>.md` (pasta plana, sem subpastas), com a explicação no corpo:
+
+```markdown
+---
+id: concilio-de-trento
+title: Concílio de Trento
+ano: 1545
+anoFim: 1563
+aproximado: false
+resumo: Concílio convocado durante a Reforma.
+---
+
+Explicação em markdown.
+```
+
+- `ano` é um inteiro, e um número negativo significa antes de Cristo (`-4` é 4 a.C.). Não existe ano 0.
+- `anoFim` é opcional e marca um intervalo. Ele precisa ser maior ou igual a `ano`.
+- `aproximado` é opcional e vale `false` por padrão.
+
+A data exibida é gerada a partir desses campos. Não escreva a data em texto:
+
+| Frontmatter | Data exibida |
+|---|---|
+| `ano: 313` | 313 |
+| `ano: 30`, `aproximado: true` | c. 30 |
+| `ano: 1545`, `anoFim: 1563` | 1545–1563 |
+| `ano: -4`, `aproximado: true` | c. 4 a.C. |
+| `ano: -63`, `anoFim: -37` | 63–37 a.C. |
+| `ano: -4`, `anoFim: 30` | 4 a.C.–30 d.C. |
+
+A ordem é por `ano`, depois evento pontual antes de intervalo, depois `anoFim`, e por fim pelo `id`. Na tela, os eventos ficam agrupados pelo século do `ano`. Um intervalo aparece no século em que começa.
+
+O processo **não sobe** se:
+- o nome do arquivo (sem `.md`) for diferente do `id`;
+- `ano` estiver ausente, for 0 ou não for um inteiro;
+- `anoFim` for 0 ou menor que `ano`;
+- `title`, `resumo` ou o corpo estiver vazio.
+
+Rotas: `GET /api/v1/timeline` (lista ordenada, sem o corpo) e `GET /api/v1/timeline/{id}` (com o corpo, ou 404 `timeline_event_not_found`).
+
 ## Modo de desenvolvimento (Vite + proxy)
 
 Terminal 1, na raiz:

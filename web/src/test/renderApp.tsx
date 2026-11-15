@@ -12,6 +12,8 @@ import type {
   LibraryEntry,
   Progress,
   QuizProgress,
+  Timeline,
+  TimelineEvent,
 } from '@/lib/api'
 
 // Fixture: one module listing three lessons.
@@ -79,6 +81,8 @@ export function renderApp(
     library?: Library
     libraryEntries?: LibraryEntry[]
     glossary?: Glossary
+    timeline?: Timeline
+    timelineEvents?: TimelineEvent[]
   } = {},
 ) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -104,6 +108,14 @@ export function renderApp(
     }
     if (url === '/api/v1/glossary') {
       return json(content.glossary ?? { terms: [] })
+    }
+    if (url === '/api/v1/timeline') {
+      return json(content.timeline ?? { events: [] })
+    }
+    const eventMatch = url.match(/^\/api\/v1\/timeline\/([^/]+)$/)
+    if (eventMatch) {
+      const found = content.timelineEvents?.find((item) => item.id === eventMatch[1])
+      return found ? json(found) : json({ error: 'timeline_event_not_found' }, 404)
     }
     const entryMatch = url.match(/^\/api\/v1\/library\/([^/]+)$/)
     if (entryMatch) {

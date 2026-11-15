@@ -215,6 +215,42 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Glossary"
+  /api/v1/timeline:
+    get:
+      operationId: getTimeline
+      summary: Lista os acontecimentos da linha do tempo em ordem cronológica
+      responses:
+        "200":
+          description: Linha do tempo carregada do pacote de conteúdo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Timeline"
+  /api/v1/timeline/{id}:
+    get:
+      operationId: getTimelineEvent
+      summary: Obtém um acontecimento da linha do tempo pelo identificador
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Acontecimento encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimelineEvent"
+        "404":
+          description: Acontecimento não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: timeline_event_not_found
   /api/v1/activity:
     put:
       operationId: putActivity
@@ -703,6 +739,73 @@ components:
           description: Termos em ordem alfabética, ignorando acento e maiúscula
           items:
             $ref: "#/components/schemas/GlossaryTerm"
+    TimelineEventSummary:
+      type: object
+      required:
+        - id
+        - title
+        - summary
+        - year
+        - approximate
+        - dateLabel
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        year:
+          type: integer
+          description: Ano de início; negativo significa antes de Cristo, e não existe ano 0
+        endYear:
+          type: integer
+          description: Ano de fim, presente só em intervalos
+        approximate:
+          type: boolean
+        dateLabel:
+          type: string
+          description: Data exibida, derivada dos campos de data (ex. "c. 4 a.C.", "1545–1563")
+    TimelineEvent:
+      type: object
+      required:
+        - id
+        - title
+        - summary
+        - year
+        - approximate
+        - dateLabel
+        - bodyMarkdown
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        year:
+          type: integer
+          description: Ano de início; negativo significa antes de Cristo, e não existe ano 0
+        endYear:
+          type: integer
+          description: Ano de fim, presente só em intervalos
+        approximate:
+          type: boolean
+        dateLabel:
+          type: string
+          description: Data exibida, derivada dos campos de data (ex. "c. 4 a.C.", "1545–1563")
+        bodyMarkdown:
+          type: string
+    Timeline:
+      type: object
+      required:
+        - events
+      properties:
+        events:
+          type: array
+          description: Acontecimentos em ordem cronológica
+          items:
+            $ref: "#/components/schemas/TimelineEventSummary"
     Error:
       type: object
       required:

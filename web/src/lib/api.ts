@@ -23,6 +23,9 @@ export type LibraryEntry = components['schemas']['LibraryEntry']
 export type LibraryEntrySummary = components['schemas']['LibraryEntrySummary']
 export type Glossary = components['schemas']['Glossary']
 export type GlossaryTerm = components['schemas']['GlossaryTerm']
+export type Timeline = components['schemas']['Timeline']
+export type TimelineEvent = components['schemas']['TimelineEvent']
+export type TimelineEventSummary = components['schemas']['TimelineEventSummary']
 
 export class HttpError extends Error {
   readonly status: number
@@ -139,4 +142,20 @@ export async function fetchGlossary(): Promise<Glossary> {
     throw new HttpError(response.status, `failed to load glossary: ${response.status}`)
   }
   return (await response.json()) as Glossary
+}
+
+export async function fetchTimeline(): Promise<Timeline> {
+  const response = await fetch('/api/v1/timeline')
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to load timeline: ${response.status}`)
+  }
+  return (await response.json()) as Timeline
+}
+
+export async function fetchTimelineEvent(id: string): Promise<TimelineEvent> {
+  const response = await fetch(`/api/v1/timeline/${encodeURIComponent(id)}`)
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to load timeline event ${id}: ${response.status}`)
+  }
+  return (await response.json()) as TimelineEvent
 }
