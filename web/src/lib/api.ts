@@ -17,6 +17,12 @@ export type QuizAttempt = components['schemas']['QuizAttempt']
 export type QuizAttemptHistory = components['schemas']['QuizAttemptHistory']
 export type QuizAttemptResult = components['schemas']['QuizAttemptResult']
 export type QuizProgress = components['schemas']['QuizProgress']
+export type Library = components['schemas']['Library']
+export type LibraryCategory = components['schemas']['LibraryCategory']
+export type LibraryEntry = components['schemas']['LibraryEntry']
+export type LibraryEntrySummary = components['schemas']['LibraryEntrySummary']
+export type Glossary = components['schemas']['Glossary']
+export type GlossaryTerm = components['schemas']['GlossaryTerm']
 
 export class HttpError extends Error {
   readonly status: number
@@ -109,4 +115,28 @@ export async function fetchQuizAttempts(id: string): Promise<QuizAttemptHistory>
     throw new HttpError(response.status, `failed to load attempts of quiz ${id}: ${response.status}`)
   }
   return (await response.json()) as QuizAttemptHistory
+}
+
+export async function fetchLibrary(): Promise<Library> {
+  const response = await fetch('/api/v1/library')
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to load library: ${response.status}`)
+  }
+  return (await response.json()) as Library
+}
+
+export async function fetchLibraryEntry(id: string): Promise<LibraryEntry> {
+  const response = await fetch(`/api/v1/library/${encodeURIComponent(id)}`)
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to load library entry ${id}: ${response.status}`)
+  }
+  return (await response.json()) as LibraryEntry
+}
+
+export async function fetchGlossary(): Promise<Glossary> {
+  const response = await fetch('/api/v1/glossary')
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to load glossary: ${response.status}`)
+  }
+  return (await response.json()) as Glossary
 }

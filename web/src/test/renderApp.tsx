@@ -4,7 +4,15 @@ import { MemoryRouter } from 'react-router'
 import { vi } from 'vitest'
 
 import App from '@/App'
-import type { Catalog, Lesson, Progress, QuizProgress } from '@/lib/api'
+import type {
+  Catalog,
+  Glossary,
+  Lesson,
+  Library,
+  LibraryEntry,
+  Progress,
+  QuizProgress,
+} from '@/lib/api'
 
 // Fixture: one module listing three lessons.
 // - com-erros: quiz passed with errors (completed, to review)
@@ -67,6 +75,11 @@ export function renderApp(
   path: string,
   progress: Progress,
   lessons: Lesson[] = [],
+  content: {
+    library?: Library
+    libraryEntries?: LibraryEntry[]
+    glossary?: Glossary
+  } = {},
 ) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
@@ -85,6 +98,17 @@ export function renderApp(
     }
     if (url === '/api/v1/progress') {
       return json(progress)
+    }
+    if (url === '/api/v1/library') {
+      return json(content.library ?? { categories: [], entries: [] })
+    }
+    if (url === '/api/v1/glossary') {
+      return json(content.glossary ?? { terms: [] })
+    }
+    const entryMatch = url.match(/^\/api\/v1\/library\/([^/]+)$/)
+    if (entryMatch) {
+      const found = content.libraryEntries?.find((item) => item.id === entryMatch[1])
+      return found ? json(found) : json({ error: 'library_entry_not_found' }, 404)
     }
     const lessonMatch = url.match(/^\/api\/v1\/lessons\/([^/]+)$/)
     if (lessonMatch) {

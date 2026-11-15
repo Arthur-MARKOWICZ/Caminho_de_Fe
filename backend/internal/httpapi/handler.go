@@ -27,6 +27,9 @@ func NewRouter(rt *contentruntime.Runtime, webDir string) http.Handler {
 	r.Get("/api/v1/quizzes/{id}", getQuiz(rt))
 	r.Get("/api/v1/quizzes/{id}/attempts", listQuizAttempts(rt))
 	r.Post("/api/v1/quizzes/{id}/attempts", submitQuizAttempt(rt))
+	r.Get("/api/v1/library", getLibrary(rt))
+	r.Get("/api/v1/library/{id}", getLibraryEntry(rt))
+	r.Get("/api/v1/glossary", getGlossary(rt))
 	if webDir != "" {
 		r.NotFound(spaHandler(webDir))
 	}

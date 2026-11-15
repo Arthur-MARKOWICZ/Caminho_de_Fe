@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Caminhos da Fé API
   version: 0.1.0
-  description: "Contrato HTTP local do MVP. Recorte atual: catálogo educacional, lição pelo identificador, quizzes com tentativas e progresso local."
+  description: "Contrato HTTP local do MVP. Recorte atual: catálogo educacional, lição pelo identificador, quizzes com tentativas, biblioteca, glossário e progresso local."
 paths:
   /api/v1/catalog:
     get:
@@ -168,6 +168,53 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: quiz_not_found
+  /api/v1/library:
+    get:
+      operationId: getLibrary
+      summary: Lista as categorias e o resumo das entradas da biblioteca
+      responses:
+        "200":
+          description: Biblioteca carregada do pacote de conteúdo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Library"
+  /api/v1/library/{id}:
+    get:
+      operationId: getLibraryEntry
+      summary: Obtém uma entrada da biblioteca pelo identificador
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Entrada encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LibraryEntry"
+        "404":
+          description: Entrada não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: library_entry_not_found
+  /api/v1/glossary:
+    get:
+      operationId: getGlossary
+      summary: Lista todos os termos do glossário com a definição, em ordem alfabética
+      responses:
+        "200":
+          description: Glossário carregado do pacote de conteúdo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Glossary"
   /api/v1/activity:
     put:
       operationId: putActivity
@@ -572,6 +619,90 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/QuizAttempt"
+    LibraryCategory:
+      type: object
+      required:
+        - id
+        - title
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+    LibraryEntrySummary:
+      type: object
+      required:
+        - id
+        - title
+        - categoryId
+        - summary
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        categoryId:
+          type: string
+        summary:
+          type: string
+    Library:
+      type: object
+      required:
+        - categories
+        - entries
+      properties:
+        categories:
+          type: array
+          description: Categorias na ordem declarada no pacote
+          items:
+            $ref: "#/components/schemas/LibraryCategory"
+        entries:
+          type: array
+          description: Entradas ordenadas pela ordem da categoria e depois pelo título
+          items:
+            $ref: "#/components/schemas/LibraryEntrySummary"
+    LibraryEntry:
+      type: object
+      required:
+        - id
+        - title
+        - categoryId
+        - summary
+        - bodyMarkdown
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        categoryId:
+          type: string
+        summary:
+          type: string
+        bodyMarkdown:
+          type: string
+    GlossaryTerm:
+      type: object
+      required:
+        - id
+        - term
+        - definitionMarkdown
+      properties:
+        id:
+          type: string
+        term:
+          type: string
+        definitionMarkdown:
+          type: string
+    Glossary:
+      type: object
+      required:
+        - terms
+      properties:
+        terms:
+          type: array
+          description: Termos em ordem alfabética, ignorando acento e maiúscula
+          items:
+            $ref: "#/components/schemas/GlossaryTerm"
     Error:
       type: object
       required:

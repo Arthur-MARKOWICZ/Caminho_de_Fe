@@ -66,6 +66,54 @@ Regras de uso:
 - A página **Para revisar** lista os quizzes reprovados ou aprovados com erros (pela melhor tentativa).
 - Regra editorial: o histórico mostra o texto **atual** da pergunta. Se o sentido de uma pergunta mudar, troque o `id` dela em vez de só editar o texto.
 
+## Biblioteca e glossário
+
+Material de consulta fora das trilhas: não tem quiz e não conta como progresso. Os dois diretórios são opcionais; sem eles, a biblioteca e o glossário ficam vazios.
+
+**Biblioteca** — `content/library/categorias.yaml` declara as categorias (a ordem do arquivo é a ordem na tela) e cada entrada é um markdown em `content/library/**/*.md`:
+
+```yaml
+# content/library/categorias.yaml
+- id: simbolos
+  title: Símbolos
+```
+
+```markdown
+<!-- content/library/simbolos/cruz.md -->
+---
+id: cruz
+title: Cruz
+categoria: simbolos
+resumo: Sinal central da fé cristã.
+---
+
+## Significado
+
+Texto da entrada em markdown. O título já vem de `title:`; não o repita como `#` no corpo.
+```
+
+As subpastas só organizam os arquivos e não têm significado: a categoria vem sempre de `categoria:`. Cada entrada tem exatamente uma categoria.
+
+**Glossário** — um arquivo por termo em `content/glossary/<id>.md`, com a definição em markdown no corpo:
+
+```markdown
+---
+id: eucaristia
+termo: Eucaristia
+---
+Definição em markdown.
+```
+
+O processo **não sobe** se:
+- o nome do arquivo (sem `.md`) for diferente do `id`;
+- um id se repetir na biblioteca (mesmo em subpastas diferentes) ou no glossário;
+- uma categoria se repetir;
+- alguma entrada usar uma categoria não declarada;
+- houver entradas sem `categorias.yaml`;
+- algum campo obrigatório ou o corpo estiver vazio.
+
+Rotas: `GET /api/v1/library`, `GET /api/v1/library/{id}` e `GET /api/v1/glossary`. O glossário já vem ordenado por termo, ignorando acento e maiúscula. A busca e o filtro de categoria acontecem na SPA.
+
 ## Modo de desenvolvimento (Vite + proxy)
 
 Terminal 1, na raiz:

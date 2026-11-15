@@ -1,12 +1,18 @@
 import { Link, Route, Routes } from 'react-router'
 
 import { CoursePage } from '@/pages/CoursePage'
+import { GlossaryPage } from '@/pages/GlossaryPage'
 import { HomePage } from '@/pages/HomePage'
 import { LessonPage } from '@/pages/LessonPage'
+import { LibraryEntryPage } from '@/pages/LibraryEntryPage'
+import { LibraryPage } from '@/pages/LibraryPage'
 import { ModulePage } from '@/pages/ModulePage'
 import { QuizPage } from '@/pages/QuizPage'
 import { ReviewPage } from '@/pages/ReviewPage'
 import { TrailPage } from '@/pages/TrailPage'
+
+const navLinkClass =
+  'text-sm font-medium text-muted-foreground hover:text-foreground'
 
 function App() {
   return (
@@ -19,18 +25,26 @@ function App() {
           >
             Caminhos da Fé
           </Link>
-          <Link
-            to="/revisar"
-            className="text-sm font-medium text-muted-foreground hover:text-foreground"
-          >
-            Para revisar
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link to="/biblioteca" className={navLinkClass}>
+              Biblioteca
+            </Link>
+            <Link to="/glossario" className={navLinkClass}>
+              Glossário
+            </Link>
+            <Link to="/revisar" className={navLinkClass}>
+              Para revisar
+            </Link>
+          </div>
         </nav>
       </header>
       <main className="mx-auto max-w-3xl px-6 py-10">
         <Routes>
           <Route index element={<HomePage />} />
           <Route path="revisar" element={<ReviewPage />} />
+          <Route path="biblioteca" element={<LibraryPage />} />
+          <Route path="biblioteca/:entryId" element={<LibraryEntryPage />} />
+          <Route path="glossario" element={<GlossaryPage />} />
           <Route path="trilhas/:trailId">
             <Route index element={<TrailPage />} />
             <Route path="cursos/:courseId">

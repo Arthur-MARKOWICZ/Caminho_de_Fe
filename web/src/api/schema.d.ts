@@ -107,6 +107,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista as categorias e o resumo das entradas da biblioteca */
+        get: operations["getLibrary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtém uma entrada da biblioteca pelo identificador */
+        get: operations["getLibraryEntry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/glossary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista todos os termos do glossário com a definição, em ordem alfabética */
+        get: operations["getGlossary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/activity": {
         parameters: {
             query?: never;
@@ -258,6 +309,38 @@ export interface components {
         };
         QuizAttemptHistory: {
             attempts: components["schemas"]["QuizAttempt"][];
+        };
+        LibraryCategory: {
+            id: string;
+            title: string;
+        };
+        LibraryEntrySummary: {
+            id: string;
+            title: string;
+            categoryId: string;
+            summary: string;
+        };
+        Library: {
+            /** @description Categorias na ordem declarada no pacote */
+            categories: components["schemas"]["LibraryCategory"][];
+            /** @description Entradas ordenadas pela ordem da categoria e depois pelo título */
+            entries: components["schemas"]["LibraryEntrySummary"][];
+        };
+        LibraryEntry: {
+            id: string;
+            title: string;
+            categoryId: string;
+            summary: string;
+            bodyMarkdown: string;
+        };
+        GlossaryTerm: {
+            id: string;
+            term: string;
+            definitionMarkdown: string;
+        };
+        Glossary: {
+            /** @description Termos em ordem alfabética, ignorando acento e maiúscula */
+            terms: components["schemas"]["GlossaryTerm"][];
         };
         Error: {
             /** @example lesson_not_found */
@@ -518,6 +601,82 @@ export interface operations {
                      *     }
                      */
                     "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getLibrary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Biblioteca carregada do pacote de conteúdo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Library"];
+                };
+            };
+        };
+    };
+    getLibraryEntry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Entrada encontrada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryEntry"];
+                };
+            };
+            /** @description Entrada não encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "library_entry_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getGlossary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Glossário carregado do pacote de conteúdo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Glossary"];
                 };
             };
         };

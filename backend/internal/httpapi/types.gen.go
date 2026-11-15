@@ -61,12 +61,57 @@ type Error struct {
 	Error string `json:"error"`
 }
 
+// Glossary defines model for Glossary.
+type Glossary struct {
+	// Terms Termos em ordem alfabética, ignorando acento e maiúscula
+	Terms []GlossaryTerm `json:"terms"`
+}
+
+// GlossaryTerm defines model for GlossaryTerm.
+type GlossaryTerm struct {
+	DefinitionMarkdown string `json:"definitionMarkdown"`
+	Id                 string `json:"id"`
+	Term               string `json:"term"`
+}
+
 // Lesson defines model for Lesson.
 type Lesson struct {
 	BodyMarkdown string  `json:"bodyMarkdown"`
 	Id           string  `json:"id"`
 	QuizId       *string `json:"quizId"`
 	Title        string  `json:"title"`
+}
+
+// Library defines model for Library.
+type Library struct {
+	// Categories Categorias na ordem declarada no pacote
+	Categories []LibraryCategory `json:"categories"`
+
+	// Entries Entradas ordenadas pela ordem da categoria e depois pelo título
+	Entries []LibraryEntrySummary `json:"entries"`
+}
+
+// LibraryCategory defines model for LibraryCategory.
+type LibraryCategory struct {
+	Id    string `json:"id"`
+	Title string `json:"title"`
+}
+
+// LibraryEntry defines model for LibraryEntry.
+type LibraryEntry struct {
+	BodyMarkdown string `json:"bodyMarkdown"`
+	CategoryId   string `json:"categoryId"`
+	Id           string `json:"id"`
+	Summary      string `json:"summary"`
+	Title        string `json:"title"`
+}
+
+// LibraryEntrySummary defines model for LibraryEntrySummary.
+type LibraryEntrySummary struct {
+	CategoryId string `json:"categoryId"`
+	Id         string `json:"id"`
+	Summary    string `json:"summary"`
+	Title      string `json:"title"`
 }
 
 // Progress defines model for Progress.

@@ -89,11 +89,13 @@ type Progress struct {
 }
 
 type Runtime struct {
-	lessons map[string]Lesson
-	quizzes map[string]Quiz
-	catalog Catalog
-	sqlDB   *sql.DB
-	queries *db.Queries
+	lessons  map[string]Lesson
+	quizzes  map[string]Quiz
+	catalog  Catalog
+	library  library
+	glossary []GlossaryTerm
+	sqlDB    *sql.DB
+	queries  *db.Queries
 }
 
 type frontmatter struct {
@@ -156,6 +158,18 @@ func Load(contentDir, dbPath string) (*Runtime, error) {
 		return nil, err
 	}
 	rt.catalog = catalog
+
+	lib, err := loadLibrary(contentDir)
+	if err != nil {
+		return nil, err
+	}
+	rt.library = lib
+
+	glossary, err := loadGlossary(contentDir)
+	if err != nil {
+		return nil, err
+	}
+	rt.glossary = glossary
 
 	sqlDB, err := db.Open(dbPath)
 	if err != nil {
