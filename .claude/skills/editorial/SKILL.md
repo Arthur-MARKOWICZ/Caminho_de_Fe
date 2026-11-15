@@ -29,6 +29,8 @@ Official references to prefer when linking:
 
 If a claim cannot be grounded in the hierarchy above, mark it as **interpretativa** or omit it until a source is found.
 
+When a claim needs a source from outside the repository, research it with the `pesquisa-fontes` skill first: it limits web research to the approved list in `.claude/skills/pesquisa-fontes/fontes-aprovadas.md` (or to the sources the user sent) and produces a verified source log to build `referencias` from.
+
 ## Nature labels (required on every content unit)
 
 Every lesson, glossary term, timeline event, quiz explanation, or media caption must declare one primary nature:
