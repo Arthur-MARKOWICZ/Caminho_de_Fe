@@ -13,6 +13,62 @@
         "/tmp/claude-1000/-home-arthurmarkowiczlopes--claude-spares-spare-B7moNB/984c6dbc-91cc-42f9-9d78-36d5cde4c5f2/scratchpad/quiz-check.sqlite"
       ],
       "port": 8091
+    },
+    {
+      "name": "caminhos-biblioteca-check",
+      "runtimeExecutable": "go",
+      "runtimeArgs": [
+        "run",
+        "./backend/cmd/server",
+        "-addr",
+        "127.0.0.1:8092",
+        "-db",
+        "/tmp/claude-1000/-home-arthurmarkowiczlopes-Documents-projeto-pessoal-Caminho-de-fe/0a3ffcde-2280-44c7-a2a7-aec7ccc655fc/scratchpad/biblioteca-check.sqlite"
+      ],
+      "port": 8092
+    },
+    {
+      "name": "caminhos-biblioteca-vazia",
+      "runtimeExecutable": "go",
+      "runtimeArgs": [
+        "run",
+        "./backend/cmd/server",
+        "-addr",
+        "127.0.0.1:8093",
+        "-content",
+        "/tmp/claude-1000/-home-arthurmarkowiczlopes-Documents-projeto-pessoal-Caminho-de-fe/0a3ffcde-2280-44c7-a2a7-aec7ccc655fc/scratchpad/empty-pkg",
+        "-db",
+        "/tmp/claude-1000/-home-arthurmarkowiczlopes-Documents-projeto-pessoal-Caminho-de-fe/0a3ffcde-2280-44c7-a2a7-aec7ccc655fc/scratchpad/biblioteca-vazia.sqlite"
+      ],
+      "port": 8093
+    },
+    {
+      "name": "caminhos-timeline-check",
+      "runtimeExecutable": "go",
+      "runtimeArgs": [
+        "run",
+        "./backend/cmd/server",
+        "-addr",
+        "127.0.0.1:8094",
+        "-db",
+        "/tmp/claude-1000/-home-arthurmarkowiczlopes--claude-spares-spare-nKVNva/4f55e650-a28e-4847-9859-a3aab704e003/scratchpad/timeline-check.sqlite"
+      ],
+      "port": 8094
+    },
+    {
+      "name": "caminhos-timeline-vazia",
+      "runtimeExecutable": "go",
+      "runtimeArgs": [
+        "run",
+        "./backend/cmd/server",
+        "-addr",
+        "127.0.0.1:8095",
+        "-content",
+        "/tmp/claude-1000/-home-arthurmarkowiczlopes--claude-spares-spare-nKVNva/4f55e650-a28e-4847-9859-a3aab704e003/scratchpad/no-timeline-pkg",
+        "-db",
+        "/tmp/claude-1000/-home-arthurmarkowiczlopes--claude-spares-spare-nKVNva/4f55e650-a28e-4847-9859-a3aab704e003/scratchpad/timeline-vazia.sqlite"
+      ],
+      "port": 8095
     }
   ]
 }
