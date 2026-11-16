@@ -6,11 +6,13 @@ import { vi } from 'vitest'
 import App from '@/App'
 import type {
   Catalog,
+  Editorial,
   Glossary,
   Lesson,
   Library,
   LibraryEntry,
   Progress,
+  Quiz,
   QuizProgress,
   Timeline,
   TimelineEvent,
@@ -67,8 +69,12 @@ export function progressWith(
   }
 }
 
+export function draftEditorial(nature: Editorial['nature'] = 'interpretativa'): Editorial {
+  return { nature, references: [], status: 'draft' }
+}
+
 export function lesson(id: string, quizId: string | null): Lesson {
-  return { id, title: id, bodyMarkdown: 'Corpo.', quizId }
+  return { id, title: id, bodyMarkdown: 'Corpo.', quizId, editorial: draftEditorial() }
 }
 
 // renderApp renders the real routes at `path` with fetch answering the
@@ -83,6 +89,7 @@ export function renderApp(
     glossary?: Glossary
     timeline?: Timeline
     timelineEvents?: TimelineEvent[]
+    quizzes?: Quiz[]
   } = {},
 ) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -116,6 +123,15 @@ export function renderApp(
     if (eventMatch) {
       const found = content.timelineEvents?.find((item) => item.id === eventMatch[1])
       return found ? json(found) : json({ error: 'timeline_event_not_found' }, 404)
+    }
+    const attemptsMatch = url.match(/^\/api\/v1\/quizzes\/([^/]+)\/attempts$/)
+    if (attemptsMatch) {
+      return json({ attempts: [] })
+    }
+    const quizMatch = url.match(/^\/api\/v1\/quizzes\/([^/]+)$/)
+    if (quizMatch) {
+      const found = content.quizzes?.find((item) => item.id === quizMatch[1])
+      return found ? json(found) : json({ error: 'quiz_not_found' }, 404)
     }
     const entryMatch = url.match(/^\/api\/v1\/library\/([^/]+)$/)
     if (entryMatch) {

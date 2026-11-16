@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -42,6 +43,9 @@ func writeQuizFile(t *testing.T, dir, name, content string) {
 	quizDir := filepath.Join(dir, "quizzes")
 	if err := os.MkdirAll(quizDir, 0o755); err != nil {
 		t.Fatal(err)
+	}
+	if !strings.Contains(content, "natureza:") {
+		content = "natureza: interpretativa\n" + content
 	}
 	if err := os.WriteFile(filepath.Join(quizDir, name+".yaml"), []byte(content), 0o644); err != nil {
 		t.Fatal(err)

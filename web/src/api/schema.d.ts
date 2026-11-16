@@ -240,6 +240,7 @@ export interface components {
             title: string;
             bodyMarkdown: string;
             quizId: string | null;
+            editorial: components["schemas"]["Editorial"];
         };
         ActivityPath: {
             trailId: string;
@@ -295,6 +296,7 @@ export interface components {
             lessonId: string;
             pass: number;
             questions: components["schemas"]["QuizQuestion"][];
+            editorial: components["schemas"]["Editorial"];
         };
         QuizAnswer: {
             questionId: string;
@@ -366,11 +368,13 @@ export interface components {
             categoryId: string;
             summary: string;
             bodyMarkdown: string;
+            editorial: components["schemas"]["Editorial"];
         };
         GlossaryTerm: {
             id: string;
             term: string;
             definitionMarkdown: string;
+            editorial: components["schemas"]["Editorial"];
         };
         Glossary: {
             /** @description Termos em ordem alfabética, ignorando acento e maiúscula */
@@ -400,10 +404,38 @@ export interface components {
             /** @description Data exibida, derivada dos campos de data (ex. "c. 4 a.C.", "1545–1563") */
             dateLabel: string;
             bodyMarkdown: string;
+            editorial: components["schemas"]["Editorial"];
         };
         Timeline: {
             /** @description Acontecimentos em ordem cronológica */
             events: components["schemas"]["TimelineEventSummary"][];
+        };
+        /** @description Metadados editoriais de um conteúdo do pacote */
+        Editorial: {
+            /** @enum {string} */
+            nature: "doutrinaria" | "historica" | "interpretativa";
+            /** @description Referências na ordem do pacote */
+            references: components["schemas"]["Reference"][];
+            /** @description Responsável editorial, ausente quando não informado */
+            editor?: string;
+            /** @description Classificação temática, ausente quando não informada */
+            theme?: string;
+            /** @description Data de publicação (AAAA-MM-DD) */
+            publishedOn?: string;
+            /** @description Data da última revisão (AAAA-MM-DD) */
+            lastReviewedOn?: string;
+            /**
+             * @description published quando há responsável, classificação, as duas datas e ao menos uma referência
+             * @enum {string}
+             */
+            status: "draft" | "published";
+        };
+        Reference: {
+            /** @enum {string} */
+            kind: "catecismo" | "biblia" | "concilio" | "magisterio" | "outra";
+            citation: string;
+            /** @description URL absoluta http(s), ausente quando não informada */
+            url?: string;
         };
         Error: {
             /** @example lesson_not_found */

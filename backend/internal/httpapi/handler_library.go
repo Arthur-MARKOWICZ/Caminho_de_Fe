@@ -34,6 +34,7 @@ func getLibraryEntry(rt *contentruntime.Runtime) http.HandlerFunc {
 			CategoryId:   entry.CategoryID,
 			Summary:      entry.Summary,
 			BodyMarkdown: entry.BodyMarkdown,
+			Editorial:    toAPIEditorial(entry.Editorial),
 		})
 	}
 }
@@ -47,6 +48,7 @@ func getGlossary(rt *contentruntime.Runtime) http.HandlerFunc {
 				Id:                 t.ID,
 				Term:               t.Term,
 				DefinitionMarkdown: t.DefinitionMarkdown,
+				Editorial:          toAPIEditorial(t.Editorial),
 			})
 		}
 		writeJSON(w, http.StatusOK, out)

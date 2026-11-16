@@ -32,6 +32,7 @@ type TimelineEventSummary struct {
 type TimelineEvent struct {
 	TimelineEventSummary
 	BodyMarkdown string
+	Editorial    Editorial
 }
 
 type timeline struct {
@@ -40,12 +41,13 @@ type timeline struct {
 }
 
 type timelineFrontmatter struct {
-	ID         string `yaml:"id"`
-	Title      string `yaml:"title"`
-	Resumo     string `yaml:"resumo"`
-	Ano        *int   `yaml:"ano"`
-	AnoFim     *int   `yaml:"anoFim"`
-	Aproximado bool   `yaml:"aproximado"`
+	editorialFrontmatter `yaml:",inline"`
+	ID                   string `yaml:"id"`
+	Title                string `yaml:"title"`
+	Resumo               string `yaml:"resumo"`
+	Ano                  *int   `yaml:"ano"`
+	AnoFim               *int   `yaml:"anoFim"`
+	Aproximado           bool   `yaml:"aproximado"`
 }
 
 // loadTimeline reads content/timeline/*.md (optional directory) and returns
@@ -69,7 +71,7 @@ func loadTimeline(contentDir string) (timeline, error) {
 	for _, file := range files {
 		event, err := parseTimelineFile(file)
 		if err != nil {
-			return timeline{}, fmt.Errorf("%w: %s: %v", ErrInvalidTimeline, file, err)
+			return timeline{}, fmt.Errorf("%w: %s: %w", ErrInvalidTimeline, file, err)
 		}
 		if prev, dup := pathByID[event.ID]; dup {
 			return timeline{}, fmt.Errorf("%w: event id %q repeated in %s and %s", ErrInvalidTimeline, event.ID, prev, file)
@@ -135,6 +137,10 @@ func parseTimelineFile(path string) (TimelineEvent, error) {
 	if name := strings.TrimSuffix(filepath.Base(path), ".md"); name != meta.ID {
 		return TimelineEvent{}, fmt.Errorf("file name %q differs from id %q", name, meta.ID)
 	}
+	editorial, err := parseEditorial(meta.editorialFrontmatter)
+	if err != nil {
+		return TimelineEvent{}, err
+	}
 
 	return TimelineEvent{
 		TimelineEventSummary: TimelineEventSummary{
@@ -147,6 +153,7 @@ func parseTimelineFile(path string) (TimelineEvent, error) {
 			DateLabel:   dateLabel(*meta.Ano, meta.AnoFim, meta.Aproximado),
 		},
 		BodyMarkdown: body,
+		Editorial:    editorial,
 	}, nil
 }
 

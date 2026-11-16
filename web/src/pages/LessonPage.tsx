@@ -111,6 +111,7 @@ function LessonFromCatalog({
       <LessonArticle
         title={lessonQuery.data.title}
         bodyMarkdown={lessonQuery.data.bodyMarkdown}
+        editorial={lessonQuery.data.editorial}
       />
       {lessonQuery.data.quizId ? (
         <QuizControl

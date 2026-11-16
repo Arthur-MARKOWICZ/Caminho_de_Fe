@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { MarkdownBody } from '@/components/MarkdownBody'
+import { NatureBadge } from '@/components/NatureBadge'
+import { ReferenceList } from '@/components/ReferenceList'
 import { fetchGlossary } from '@/lib/api'
 import { markdownText, matches } from '@/lib/search'
 
@@ -47,9 +49,22 @@ export function GlossaryPage() {
         <dl className="divide-y rounded-xl border">
           {terms.map((term) => (
             <div key={term.id} id={term.id} className="space-y-2 px-5 py-4">
-              <dt className="font-heading text-lg font-semibold">{term.term}</dt>
-              <dd>
+              <dt className="flex flex-wrap items-center gap-2 font-heading text-lg font-semibold">
+                {term.term}
+                <NatureBadge nature={term.editorial.nature} className="font-sans" />
+              </dt>
+              <dd className="space-y-2">
                 <MarkdownBody markdown={term.definitionMarkdown} className="space-y-2" />
+                {term.editorial.references.length > 0 ? (
+                  <details className="text-sm">
+                    <summary className="cursor-pointer font-medium text-muted-foreground">
+                      Referências
+                    </summary>
+                    <div className="pt-2">
+                      <ReferenceList references={term.editorial.references} />
+                    </div>
+                  </details>
+                ) : null}
               </dd>
             </div>
           ))}

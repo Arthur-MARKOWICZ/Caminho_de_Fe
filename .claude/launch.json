@@ -69,6 +69,21 @@
         "/tmp/claude-1000/-home-arthurmarkowiczlopes--claude-spares-spare-nKVNva/4f55e650-a28e-4847-9859-a3aab704e003/scratchpad/timeline-vazia.sqlite"
       ],
       "port": 8095
+    },
+    {
+      "name": "caminhos-editorial-check",
+      "runtimeExecutable": "go",
+      "runtimeArgs": [
+        "run",
+        "./backend/cmd/server",
+        "-addr",
+        "127.0.0.1:8096",
+        "-content",
+        "/tmp/claude-1000/-home-arthurmarkowiczlopes--claude-spares-spare-sEVYP8/0c4d3d3a-fe8f-4e6c-ad2c-a4ba73686d50/scratchpad/pkg",
+        "-db",
+        "/tmp/claude-1000/-home-arthurmarkowiczlopes--claude-spares-spare-sEVYP8/0c4d3d3a-fe8f-4e6c-ad2c-a4ba73686d50/scratchpad/editorial-check.sqlite"
+      ],
+      "port": 8096
     }
   ]
 }

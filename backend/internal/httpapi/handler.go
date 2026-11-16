@@ -233,6 +233,7 @@ func getLesson(rt *contentruntime.Runtime) http.HandlerFunc {
 			Id:           lesson.ID,
 			Title:        lesson.Title,
 			QuizId:       optionalString(lesson.QuizID),
+			Editorial:    toAPIEditorial(lesson.Editorial),
 		})
 	}
 }

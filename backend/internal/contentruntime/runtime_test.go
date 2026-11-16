@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -174,7 +175,7 @@ func TestGetLessonUnknownIdentifierReturnsNotFound(t *testing.T) {
 	if !errors.Is(err, ErrNotFound) {
 		t.Fatalf("GetLesson(unknown-lesson) error = %v, want ErrNotFound", err)
 	}
-	if lesson != (Lesson{}) {
+	if lesson.ID != "" || lesson.Title != "" || lesson.BodyMarkdown != "" {
 		t.Errorf("GetLesson(unknown-lesson) returned lesson %+v, want empty value", lesson)
 	}
 }
@@ -455,6 +456,9 @@ func writeLessonFile(t *testing.T, dir, id, title, extraYAML, body string) {
 	lessonsDir := filepath.Join(dir, "lessons")
 	if err := os.MkdirAll(lessonsDir, 0o755); err != nil {
 		t.Fatal(err)
+	}
+	if !strings.Contains(extraYAML, "natureza:") {
+		extraYAML = "natureza: interpretativa\n" + extraYAML
 	}
 	content := "---\nid: " + id + "\ntitle: " + title + "\n" + extraYAML + "---\n\n" + body + "\n"
 	if err := os.WriteFile(filepath.Join(lessonsDir, id+".md"), []byte(content), 0o644); err != nil {

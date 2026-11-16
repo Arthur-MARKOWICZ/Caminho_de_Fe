@@ -37,12 +37,14 @@ type Quiz struct {
 	LessonID  string
 	Pass      int
 	Questions []Question
+	Editorial Editorial
 }
 
 type quizFile struct {
-	ID        string         `yaml:"id"`
-	Pass      *int           `yaml:"pass"`
-	Questions []questionFile `yaml:"questions"`
+	editorialFrontmatter `yaml:",inline"`
+	ID                   string         `yaml:"id"`
+	Pass                 *int           `yaml:"pass"`
+	Questions            []questionFile `yaml:"questions"`
 }
 
 type questionFile struct {
@@ -76,7 +78,7 @@ func loadQuizzes(contentDir string, lessons map[string]Lesson) (map[string]Quiz,
 	for _, file := range files {
 		quiz, err := parseQuizFile(file)
 		if err != nil {
-			return nil, fmt.Errorf("%w: %s: %v", ErrInvalidQuiz, file, err)
+			return nil, fmt.Errorf("%w: %s: %w", ErrInvalidQuiz, file, err)
 		}
 		if _, dup := quizzes[quiz.ID]; dup {
 			return nil, fmt.Errorf("%w: %s: quiz id %q repeated", ErrInvalidQuiz, file, quiz.ID)
@@ -131,8 +133,12 @@ func parseQuizFile(path string) (Quiz, error) {
 	if len(file.Questions) == 0 {
 		return Quiz{}, errors.New("quiz has no questions")
 	}
+	editorial, err := parseEditorial(file.editorialFrontmatter)
+	if err != nil {
+		return Quiz{}, err
+	}
 
-	quiz := Quiz{ID: file.ID, Questions: make([]Question, 0, len(file.Questions))}
+	quiz := Quiz{ID: file.ID, Questions: make([]Question, 0, len(file.Questions)), Editorial: editorial}
 	seen := make(map[string]struct{}, len(file.Questions))
 	for i, qf := range file.Questions {
 		q, err := parseQuestion(qf)

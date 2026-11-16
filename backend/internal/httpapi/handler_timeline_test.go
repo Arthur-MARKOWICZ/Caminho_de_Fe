@@ -24,7 +24,7 @@ func timelineTestHandler(t *testing.T, events map[string]string) http.Handler {
 			t.Fatal(err)
 		}
 	}
-	write(filepath.Join("lessons", "l1.md"), "---\nid: l1\ntitle: L\n---\n\nCorpo.\n")
+	write(filepath.Join("lessons", "l1.md"), "---\nid: l1\ntitle: L\nnatureza: interpretativa\n---\n\nCorpo.\n")
 	write("catalog.yaml", "trails:\n  - id: t\n    title: T\n    courses:\n      - id: c\n        title: C\n        modules:\n          - id: m\n            title: M\n            lessons:\n              - l1\n")
 	for id, content := range events {
 		write(filepath.Join("timeline", id+".md"), content)
@@ -38,7 +38,7 @@ func timelineTestHandler(t *testing.T, events map[string]string) http.Handler {
 }
 
 func timelineEvent(id, dateYAML string) string {
-	return "---\nid: " + id + "\ntitle: Evento " + id + "\nresumo: Resumo " + id + ".\n" + dateYAML + "\n---\n\nExplicação de " + id + ".\n"
+	return "---\nid: " + id + "\ntitle: Evento " + id + "\nresumo: Resumo " + id + ".\nnatureza: interpretativa\n" + dateYAML + "\n---\n\nExplicação de " + id + ".\n"
 }
 
 func TestGetTimelineReturnsChronologicalEventsWithoutBody(t *testing.T) {

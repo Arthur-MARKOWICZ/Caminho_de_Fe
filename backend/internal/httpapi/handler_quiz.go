@@ -89,7 +89,7 @@ func toAPIQuiz(quiz contentruntime.QuizView) Quiz {
 			Options: options,
 		})
 	}
-	return Quiz{Id: quiz.ID, LessonId: quiz.LessonID, Pass: quiz.Pass, Questions: questions}
+	return Quiz{Id: quiz.ID, LessonId: quiz.LessonID, Pass: quiz.Pass, Questions: questions, Editorial: toAPIEditorial(quiz.Editorial)}
 }
 
 func toAPIAttemptResult(result contentruntime.AttemptResult) QuizAttemptResult {

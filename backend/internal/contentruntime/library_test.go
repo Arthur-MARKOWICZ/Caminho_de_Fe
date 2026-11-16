@@ -25,12 +25,12 @@ func writeFileAt(t *testing.T, path, content string) {
 }
 
 func libraryEntryFile(id, title, categoria, resumo, body string) string {
-	return "---\nid: " + id + "\ntitle: " + title + "\ncategoria: " + categoria +
+	return "---\nid: " + id + "\ntitle: " + title + "\ncategoria: " + categoria + "\nnatureza: interpretativa" +
 		"\nresumo: " + resumo + "\n---\n\n" + body + "\n"
 }
 
 func glossaryTermFile(id, termo, body string) string {
-	return "---\nid: " + id + "\ntermo: " + termo + "\n---\n\n" + body + "\n"
+	return "---\nid: " + id + "\ntermo: " + termo + "\nnatureza: interpretativa\n---\n\n" + body + "\n"
 }
 
 // basePackage writes the minimum valid package (one lesson + catalog).
@@ -222,7 +222,7 @@ func TestLoadRejectsInconsistentGlossary(t *testing.T) {
 		// file name mismatch; the loader's duplicate check is only a safeguard.
 		{"repeated id caught by file name rule", map[string]string{
 			"a.md": glossaryTermFile("a", "A", "Texto."),
-			"b.md": "---\nid: a\ntermo: B\n---\n\nTexto.\n",
+			"b.md": "---\nid: a\ntermo: B\nnatureza: interpretativa\n---\n\nTexto.\n",
 		}},
 		{"empty term", map[string]string{"x.md": glossaryTermFile("x", `""`, "Texto.")}},
 		{"empty definition", map[string]string{"x.md": glossaryTermFile("x", "X", "")}},

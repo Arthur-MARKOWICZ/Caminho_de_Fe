@@ -30,6 +30,7 @@ type QuizView struct {
 	LessonID  string
 	Pass      int
 	Questions []QuestionView
+	Editorial Editorial
 }
 
 type QuestionView struct {
@@ -100,7 +101,7 @@ func (r *Runtime) GetQuiz(id string) (QuizView, error) {
 	if !ok {
 		return QuizView{}, ErrQuizNotFound
 	}
-	view := QuizView{ID: quiz.ID, LessonID: quiz.LessonID, Pass: quiz.Pass, Questions: make([]QuestionView, 0, len(quiz.Questions))}
+	view := QuizView{ID: quiz.ID, LessonID: quiz.LessonID, Pass: quiz.Pass, Questions: make([]QuestionView, 0, len(quiz.Questions)), Editorial: quiz.Editorial}
 	for _, q := range quiz.Questions {
 		options := make([]QuizOption, len(q.Options))
 		copy(options, q.Options)

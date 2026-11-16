@@ -1,8 +1,8 @@
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { Glossary, Library, LibraryEntry } from '@/lib/api'
-import { progressWith, renderApp } from '@/test/renderApp'
+import { draftEditorial, lesson, progressWith, renderApp } from '@/test/renderApp'
 
 afterEach(() => {
   cleanup()
@@ -28,13 +28,28 @@ const entries: LibraryEntry[] = [
     categoryId: 'simbolos',
     summary: 'Sinal central.',
     bodyMarkdown: '## Significado\n\nTexto da **cruz**.',
+    editorial: draftEditorial('doutrinaria'),
   },
 ]
 
 const glossary: Glossary = {
   terms: [
-    { id: 'diacono', term: 'Diácono', definitionMarkdown: 'Ministro ordenado.' },
-    { id: 'eucaristia', term: 'Eucaristia', definitionMarkdown: 'Sacramento.' },
+    {
+      id: 'diacono',
+      term: 'Diácono',
+      definitionMarkdown: 'Ministro ordenado.',
+      editorial: draftEditorial('doutrinaria'),
+    },
+    {
+      id: 'eucaristia',
+      term: 'Eucaristia',
+      definitionMarkdown: 'Sacramento.',
+      editorial: {
+        nature: 'doutrinaria',
+        references: [{ kind: 'catecismo', citation: '§1322' }],
+        status: 'draft',
+      },
+    },
   ],
 }
 
@@ -137,10 +152,27 @@ describe('glossary page', () => {
   })
 })
 
+describe('glossary editorial', () => {
+  it('shows the nature label next to each term', async () => {
+    renderLibrary('/glossario')
+    await screen.findByText('Diácono')
+    expect(screen.getAllByText('Doutrinária')).toHaveLength(2)
+  })
+
+  it('keeps references collapsed until expanded', async () => {
+    renderLibrary('/glossario')
+    const citation = await screen.findByText('§1322')
+    const details = citation.closest('details') as HTMLDetailsElement
+    expect(details.open).toBe(false)
+    fireEvent.click(within(details).getByText('Referências'))
+    expect(details.open).toBe(true)
+  })
+})
+
 describe('header', () => {
   it('links to library and glossary from a lesson screen', async () => {
     renderApp('/trilhas/t1/cursos/c1/modulos/m1/licoes/sem-quiz', empty, [
-      { id: 'sem-quiz', title: 'Lição sem quiz', bodyMarkdown: 'Corpo.', quizId: null },
+      lesson('sem-quiz', null),
     ])
     await screen.findByText('Corpo.')
     expect(screen.getByRole('link', { name: 'Biblioteca' }).getAttribute('href')).toBe('/biblioteca')

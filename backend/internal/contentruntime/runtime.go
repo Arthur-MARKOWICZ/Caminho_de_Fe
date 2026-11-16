@@ -25,6 +25,7 @@ type Lesson struct {
 	Title        string
 	BodyMarkdown string
 	QuizID       string
+	Editorial    Editorial
 }
 
 type CatalogLesson struct {
@@ -100,9 +101,10 @@ type Runtime struct {
 }
 
 type frontmatter struct {
-	ID    string `yaml:"id"`
-	Title string `yaml:"title"`
-	Quiz  string `yaml:"quiz"`
+	editorialFrontmatter `yaml:",inline"`
+	ID                   string `yaml:"id"`
+	Title                string `yaml:"title"`
+	Quiz                 string `yaml:"quiz"`
 }
 
 type catalogFile struct {
@@ -452,12 +454,17 @@ func parseLessonFile(path string) (Lesson, error) {
 	if body == "" {
 		return Lesson{}, errors.New("markdown body is empty")
 	}
+	editorial, err := parseEditorial(meta.editorialFrontmatter)
+	if err != nil {
+		return Lesson{}, err
+	}
 
 	return Lesson{
 		ID:           meta.ID,
 		Title:        meta.Title,
 		BodyMarkdown: body,
 		QuizID:       meta.Quiz,
+		Editorial:    editorial,
 	}, nil
 }
 

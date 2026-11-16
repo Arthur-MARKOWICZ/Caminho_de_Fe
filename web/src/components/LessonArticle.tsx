@@ -1,3 +1,4 @@
+import { EditorialBlock } from '@/components/EditorialBlock'
 import { MarkdownBody } from '@/components/MarkdownBody'
 import {
   Card,
@@ -5,14 +6,16 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import type { Editorial } from '@/lib/api'
 
 type LessonArticleProps = {
   title: string
   bodyMarkdown: string
   subtitle?: string
+  editorial?: Editorial
 }
 
-export function LessonArticle({ title, bodyMarkdown, subtitle }: LessonArticleProps) {
+export function LessonArticle({ title, bodyMarkdown, subtitle, editorial }: LessonArticleProps) {
   return (
     <Card>
       <CardHeader>
@@ -22,6 +25,7 @@ export function LessonArticle({ title, bodyMarkdown, subtitle }: LessonArticlePr
         <CardTitle className="font-heading text-3xl leading-tight tracking-tight">
           {title}
         </CardTitle>
+        {editorial ? <EditorialBlock editorial={editorial} /> : null}
       </CardHeader>
       <CardContent>
         <article>

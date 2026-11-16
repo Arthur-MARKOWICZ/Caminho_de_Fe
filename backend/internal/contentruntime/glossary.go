@@ -19,11 +19,13 @@ type GlossaryTerm struct {
 	ID                 string
 	Term               string
 	DefinitionMarkdown string
+	Editorial          Editorial
 }
 
 type glossaryFrontmatter struct {
-	ID    string `yaml:"id"`
-	Termo string `yaml:"termo"`
+	editorialFrontmatter `yaml:",inline"`
+	ID                   string `yaml:"id"`
+	Termo                string `yaml:"termo"`
 }
 
 // loadGlossary reads content/glossary/*.md (optional directory) and returns
@@ -47,7 +49,7 @@ func loadGlossary(contentDir string) ([]GlossaryTerm, error) {
 	for _, file := range files {
 		term, err := parseGlossaryFile(file)
 		if err != nil {
-			return nil, fmt.Errorf("%w: %s: %v", ErrInvalidGlossary, file, err)
+			return nil, fmt.Errorf("%w: %s: %w", ErrInvalidGlossary, file, err)
 		}
 		if prev, dup := pathByID[term.ID]; dup {
 			return nil, fmt.Errorf("%w: term id %q repeated in %s and %s", ErrInvalidGlossary, term.ID, prev, file)
@@ -87,11 +89,16 @@ func parseGlossaryFile(path string) (GlossaryTerm, error) {
 	if name := strings.TrimSuffix(filepath.Base(path), ".md"); name != meta.ID {
 		return GlossaryTerm{}, fmt.Errorf("file name %q differs from id %q", name, meta.ID)
 	}
+	editorial, err := parseEditorial(meta.editorialFrontmatter)
+	if err != nil {
+		return GlossaryTerm{}, err
+	}
 
 	return GlossaryTerm{
 		ID:                 meta.ID,
 		Term:               strings.TrimSpace(meta.Termo),
 		DefinitionMarkdown: body,
+		Editorial:          editorial,
 	}, nil
 }
 

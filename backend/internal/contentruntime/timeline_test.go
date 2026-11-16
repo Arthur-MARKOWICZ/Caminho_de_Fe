@@ -8,7 +8,7 @@ import (
 )
 
 func timelineEventFile(id, title, resumo, dateYAML, body string) string {
-	return "---\nid: " + id + "\ntitle: " + title + "\nresumo: " + resumo +
+	return "---\nid: " + id + "\ntitle: " + title + "\nresumo: " + resumo + "\nnatureza: interpretativa" +
 		"\n" + dateYAML + "\n---\n\n" + body + "\n"
 }
 

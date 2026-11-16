@@ -37,6 +37,7 @@ Uma lição pode ter **um** quiz opcional. A lição aponta para ele no frontmat
 
 ```yaml
 id: primeira-licao
+natureza: interpretativa   # obrigatória; ver "Metadados editoriais"
 pass: 1            # opcional: acertos mínimos para aprovar; padrão = todas as perguntas
 questions:
   - id: onde-ficam-as-licoes
@@ -85,6 +86,7 @@ id: cruz
 title: Cruz
 categoria: simbolos
 resumo: Sinal central da fé cristã.
+natureza: doutrinaria
 ---
 
 ## Significado
@@ -100,6 +102,7 @@ As subpastas só organizam os arquivos e não têm significado: a categoria vem 
 ---
 id: eucaristia
 termo: Eucaristia
+natureza: doutrinaria
 ---
 Definição em markdown.
 ```
@@ -128,6 +131,7 @@ ano: 1545
 anoFim: 1563
 aproximado: false
 resumo: Concílio convocado durante a Reforma.
+natureza: historica
 ---
 
 Explicação em markdown.
@@ -157,6 +161,39 @@ O processo **não sobe** se:
 - `title`, `resumo` ou o corpo estiver vazio.
 
 Rotas: `GET /api/v1/timeline` (lista ordenada, sem o corpo) e `GET /api/v1/timeline/{id}` (com o corpo, ou 404 `timeline_event_not_found`).
+
+## Metadados editoriais
+
+Todo conteúdo do pacote declara de onde vem e que tipo de afirmação faz. Isso vale para lições, entradas da biblioteca, termos do glossário, eventos da linha do tempo e quizzes. As mesmas chaves ficam no frontmatter dos `.md` e na raiz do YAML dos quizzes:
+
+```yaml
+natureza: doutrinaria          # obrigatória: doutrinaria | historica | interpretativa
+referencias:                   # opcional; na tela, agrupadas por tipo
+  - tipo: catecismo            # catecismo | biblia | concilio | magisterio | outra
+    citacao: "§1213"
+    url: https://www.vatican.va/archive/cathechism_po/index_new/prima-pagina-cic_po.html
+  - tipo: biblia
+    citacao: Mt 28,19          # url é opcional
+responsavelEditorial: Equipe editorial   # opcional
+classificacaoTematica: Sacramentos       # opcional
+dataPublicacao: 2026-05-01               # opcional, AAAA-MM-DD
+dataUltimaRevisao: 2026-06-10            # opcional, AAAA-MM-DD
+```
+
+- Cada quiz tem **uma** `natureza`, que vale para o quiz inteiro. As perguntas não têm natureza própria.
+- **Status editorial.** O runtime calcula o status de cada conteúdo:
+  - `published`: quando há `responsavelEditorial`, `classificacaoTematica`, as duas datas e ao menos uma referência;
+  - `draft`: em todos os outros casos.
+
+  A API expõe o status no objeto `editorial`, mas a SPA não mostra o status nem esconde rascunhos. Ele fica reservado para a futura área de administração.
+- Na SPA, as páginas da lição, da entrada da biblioteca, do evento e do quiz mostram a natureza, as datas, o responsável e as referências. As referências aparecem na ordem Catecismo, Bíblia, Concílio, Magistério e Outras. No glossário, cada termo mostra a natureza, e as referências ficam recolhidas.
+
+O processo **não sobe** se:
+- `natureza` estiver ausente ou tiver outro valor;
+- uma referência tiver `tipo` desconhecido ou `citacao` vazia;
+- uma `url` não for absoluta `http(s)`;
+- uma data não for um dia real no formato `AAAA-MM-DD`;
+- `dataUltimaRevisao` for anterior a `dataPublicacao`.
 
 ## Modo de desenvolvimento (Vite + proxy)
 

@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { Timeline, TimelineEvent } from '@/lib/api'
-import { progressWith, renderApp } from '@/test/renderApp'
+import { draftEditorial, lesson, progressWith, renderApp } from '@/test/renderApp'
 
 afterEach(() => {
   cleanup()
@@ -22,6 +22,7 @@ const events: TimelineEvent[] = [
   {
     ...timeline.events[1],
     bodyMarkdown: '## Contexto\n\nTexto do **evento**.',
+    editorial: draftEditorial('historica'),
   },
 ]
 
@@ -74,7 +75,7 @@ describe('timeline event page', () => {
 describe('header', () => {
   it('links to the timeline from a lesson screen', async () => {
     renderApp('/trilhas/t1/cursos/c1/modulos/m1/licoes/sem-quiz', empty, [
-      { id: 'sem-quiz', title: 'Lição sem quiz', bodyMarkdown: 'Corpo.', quizId: null },
+      lesson('sem-quiz', null),
     ])
     await screen.findByText('Corpo.')
     expect(screen.getByRole('link', { name: 'Linha do tempo' }).getAttribute('href')).toBe(

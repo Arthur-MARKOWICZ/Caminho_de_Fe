@@ -55,6 +55,7 @@ export function LibraryEntryPage() {
         title={entry.title}
         subtitle={categoryTitle}
         bodyMarkdown={entry.bodyMarkdown}
+        editorial={entry.editorial}
       />
     </div>
   )

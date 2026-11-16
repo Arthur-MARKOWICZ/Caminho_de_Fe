@@ -30,6 +30,7 @@ type LibraryEntry struct {
 	CategoryID   string
 	Summary      string
 	BodyMarkdown string
+	Editorial    Editorial
 }
 
 // LibraryEntrySummary is a library entry without its body.
@@ -54,10 +55,11 @@ type library struct {
 }
 
 type libraryFrontmatter struct {
-	ID        string `yaml:"id"`
-	Title     string `yaml:"title"`
-	Categoria string `yaml:"categoria"`
-	Resumo    string `yaml:"resumo"`
+	editorialFrontmatter `yaml:",inline"`
+	ID                   string `yaml:"id"`
+	Title                string `yaml:"title"`
+	Categoria            string `yaml:"categoria"`
+	Resumo               string `yaml:"resumo"`
 }
 
 // loadLibrary reads content/library/**/*.md and content/library/categorias.yaml.
@@ -112,7 +114,7 @@ func loadLibrary(contentDir string) (library, error) {
 	for _, file := range files {
 		entry, err := parseLibraryFile(file)
 		if err != nil {
-			return library{}, fmt.Errorf("%w: %s: %v", ErrInvalidLibrary, file, err)
+			return library{}, fmt.Errorf("%w: %s: %w", ErrInvalidLibrary, file, err)
 		}
 		if _, ok := order[entry.CategoryID]; !ok {
 			return library{}, fmt.Errorf("%w: %s: unknown category %q", ErrInvalidLibrary, file, entry.CategoryID)
@@ -199,6 +201,10 @@ func parseLibraryFile(path string) (LibraryEntry, error) {
 	if name := strings.TrimSuffix(filepath.Base(path), ".md"); name != meta.ID {
 		return LibraryEntry{}, fmt.Errorf("file name %q differs from id %q", name, meta.ID)
 	}
+	editorial, err := parseEditorial(meta.editorialFrontmatter)
+	if err != nil {
+		return LibraryEntry{}, err
+	}
 
 	return LibraryEntry{
 		ID:           meta.ID,
@@ -206,6 +212,7 @@ func parseLibraryFile(path string) (LibraryEntry, error) {
 		CategoryID:   meta.Categoria,
 		Summary:      strings.TrimSpace(meta.Resumo),
 		BodyMarkdown: body,
+		Editorial:    editorial,
 	}, nil
 }
 

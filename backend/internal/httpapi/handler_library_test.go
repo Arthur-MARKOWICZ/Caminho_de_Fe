@@ -76,7 +76,7 @@ func TestLibraryAndGlossaryEmptyPackageReturnEmptyLists(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(dir, "lessons"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	lesson := "---\nid: l1\ntitle: L\n---\n\nCorpo.\n"
+	lesson := "---\nid: l1\ntitle: L\nnatureza: interpretativa\n---\n\nCorpo.\n"
 	if err := os.WriteFile(filepath.Join(dir, "lessons", "l1.md"), []byte(lesson), 0o644); err != nil {
 		t.Fatal(err)
 	}

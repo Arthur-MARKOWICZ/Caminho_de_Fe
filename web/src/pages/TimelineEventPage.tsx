@@ -50,6 +50,7 @@ export function TimelineEventPage() {
         title={event.title}
         subtitle={event.dateLabel}
         bodyMarkdown={event.bodyMarkdown}
+        editorial={event.editorial}
       />
     </div>
   )

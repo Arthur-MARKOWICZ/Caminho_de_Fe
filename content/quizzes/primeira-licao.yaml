@@ -1,7 +1,7 @@
-# Quiz de fixação da lição primeira-licao. Natureza: interpretativa (sobre o
-# próprio aplicativo, sem ensino de doutrina). Metadados editoriais completos
-# entram com a issue 07.
+# Quiz de fixação da lição primeira-licao: sobre o próprio aplicativo, sem
+# ensino de doutrina.
 id: primeira-licao
+natureza: interpretativa
 questions:
   - id: onde-ficam-as-licoes
     type: multiple_choice

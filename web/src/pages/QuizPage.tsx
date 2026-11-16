@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { CatalogQuery } from '@/components/CatalogQuery'
+import { EditorialBlock } from '@/components/EditorialBlock'
 import {
   fetchLesson,
   fetchQuiz,
@@ -102,6 +103,7 @@ function QuizFromCatalog({
             ? 'Acerte todas as perguntas para concluir a lição.'
             : `Acerte pelo menos ${quizQuery.data.pass} de ${quizQuery.data.questions.length} perguntas para concluir a lição.`}
         </p>
+        <EditorialBlock editorial={quizQuery.data.editorial} />
       </header>
       <QuizForm key={quizQuery.data.id} quiz={quizQuery.data} />
       <AttemptHistory quiz={quizQuery.data} />

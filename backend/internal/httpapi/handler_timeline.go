@@ -43,6 +43,7 @@ func getTimelineEvent(rt *contentruntime.Runtime) http.HandlerFunc {
 			Approximate:  s.Approximate,
 			DateLabel:    s.DateLabel,
 			BodyMarkdown: event.BodyMarkdown,
+			Editorial:    toAPIEditorial(event.Editorial),
 		})
 	}
 }
