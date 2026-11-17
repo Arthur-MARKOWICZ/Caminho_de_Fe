@@ -4,10 +4,10 @@
 
 **Blocked by:** 03 — Progresso local (SQLite); 04 — Quiz com correção e tentativas
 
-**Status:** ready-for-agent
+**Status:** done (change arquivada em `openspec/changes/archive/2026-11-17-favoritos-xp-fino`)
 
-- [ ] É possível favoritar/desfavoritar itens e vê-los numa lista local
-- [ ] Conclusões de lição e/ou quizzes concedem XP de forma determinística
-- [ ] Nível (ou equivalente fino) reflete o XP acumulado após reload
-- [ ] Gamificação permanece vinculada só ao progresso educacional
-- [ ] Teste no Content Runtime cobre favoritar e ganhar XP após ações, com persistência
+- [x] É possível favoritar/desfavoritar itens e vê-los numa lista local
+- [x] Conclusões de lição e/ou quizzes concedem XP de forma determinística
+- [x] Nível (ou equivalente fino) reflete o XP acumulado após reload
+- [x] Gamificação permanece vinculada só ao progresso educacional
+- [x] Teste no Content Runtime cobre favoritar e ganhar XP após ações, com persistência
