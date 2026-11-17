@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router'
 
+import { FavoriteToggle } from '@/components/FavoriteToggle'
 import { MarkdownBody } from '@/components/MarkdownBody'
 import { NatureBadge } from '@/components/NatureBadge'
 import { ReferenceList } from '@/components/ReferenceList'
@@ -10,6 +12,18 @@ import { markdownText, matches } from '@/lib/search'
 export function GlossaryPage() {
   const [query, setQuery] = useState('')
   const glossaryQuery = useQuery({ queryKey: ['glossary'], queryFn: fetchGlossary })
+  const { hash } = useLocation()
+  const loaded = glossaryQuery.isSuccess
+
+  // React Router does not scroll to anchors; do it once the terms are rendered.
+  useEffect(() => {
+    if (!loaded || !hash) {
+      return
+    }
+    const target = document.getElementById(decodeURIComponent(hash.slice(1)))
+    target?.scrollIntoView?.({ block: 'start' })
+    target?.focus({ preventScroll: true })
+  }, [loaded, hash])
 
   if (glossaryQuery.isPending) {
     return <p className="text-muted-foreground">Carregando o glossário…</p>
@@ -48,10 +62,16 @@ export function GlossaryPage() {
       ) : (
         <dl className="divide-y rounded-xl border">
           {terms.map((term) => (
-            <div key={term.id} id={term.id} className="space-y-2 px-5 py-4">
+            <div
+              key={term.id}
+              id={term.id}
+              tabIndex={-1}
+              className="space-y-2 px-5 py-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               <dt className="flex flex-wrap items-center gap-2 font-heading text-lg font-semibold">
                 {term.term}
                 <NatureBadge nature={term.editorial.nature} className="font-sans" />
+                <FavoriteToggle kind="glossary" id={term.id} label={term.term} className="ml-auto" />
               </dt>
               <dd className="space-y-2">
                 <MarkdownBody markdown={term.definitionMarkdown} className="space-y-2" />

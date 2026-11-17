@@ -1,6 +1,7 @@
 import { Link, Route, Routes } from 'react-router'
 
 import { CoursePage } from '@/pages/CoursePage'
+import { FavoritesPage } from '@/pages/FavoritesPage'
 import { GlossaryPage } from '@/pages/GlossaryPage'
 import { HomePage } from '@/pages/HomePage'
 import { LessonPage } from '@/pages/LessonPage'
@@ -40,6 +41,9 @@ function App() {
             <Link to="/revisar" className={navLinkClass}>
               Para revisar
             </Link>
+            <Link to="/favoritos" className={navLinkClass}>
+              Favoritos
+            </Link>
           </div>
         </nav>
       </header>
@@ -47,6 +51,7 @@ function App() {
         <Routes>
           <Route index element={<HomePage />} />
           <Route path="revisar" element={<ReviewPage />} />
+          <Route path="favoritos" element={<FavoritesPage />} />
           <Route path="biblioteca" element={<LibraryPage />} />
           <Route path="biblioteca/:entryId" element={<LibraryEntryPage />} />
           <Route path="glossario" element={<GlossaryPage />} />

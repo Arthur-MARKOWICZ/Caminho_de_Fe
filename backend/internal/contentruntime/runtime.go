@@ -87,6 +87,7 @@ type Progress struct {
 	LastActivity       *ActivityPath
 	Trails             []ProgressTrail
 	Quizzes            []QuizProgress
+	XP                 XP
 }
 
 type Runtime struct {
@@ -284,10 +285,26 @@ func (r *Runtime) CompleteLesson(id string) error {
 	if lesson.QuizID != "" {
 		return ErrQuizRequired
 	}
-	return r.queries.InsertLessonCompletion(context.Background(), db.InsertLessonCompletionParams{
-		LessonID:    id,
-		CompletedAt: time.Now().UTC().Format(time.RFC3339),
-	})
+	ctx := context.Background()
+	at := time.Now().UTC().Format(time.RFC3339)
+
+	tx, err := r.sqlDB.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("begin complete %s: %w", id, err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	q := r.queries.WithTx(tx)
+
+	if err := q.InsertLessonCompletion(ctx, db.InsertLessonCompletionParams{LessonID: id, CompletedAt: at}); err != nil {
+		return fmt.Errorf("complete lesson %s: %w", id, err)
+	}
+	if _, err := awardLessonXP(ctx, q, id, at); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit complete %s: %w", id, err)
+	}
+	return nil
 }
 
 func (r *Runtime) RecordActivity(trailID, courseID, moduleID, lessonID string) error {
@@ -350,11 +367,17 @@ func (r *Runtime) Progress() (Progress, error) {
 		return Progress{}, err
 	}
 
+	xp, err := r.xp(ctx)
+	if err != nil {
+		return Progress{}, err
+	}
+
 	return Progress{
 		CompletedLessonIDs: ids,
 		LastActivity:       last,
 		Trails:             progressTrails(r.catalog, completed),
 		Quizzes:            quizzes,
+		XP:                 xp,
 	}, nil
 }
 

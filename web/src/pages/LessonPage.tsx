@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { CatalogQuery } from '@/components/CatalogQuery'
+import { FavoriteToggle } from '@/components/FavoriteToggle'
 import { LessonArticle } from '@/components/LessonArticle'
 import {
   completeLesson,
@@ -112,6 +113,7 @@ function LessonFromCatalog({
         title={lessonQuery.data.title}
         bodyMarkdown={lessonQuery.data.bodyMarkdown}
         editorial={lessonQuery.data.editorial}
+        action={<FavoriteToggle kind="lesson" id={lessonQuery.data.id} />}
       />
       {lessonQuery.data.quizId ? (
         <QuizControl

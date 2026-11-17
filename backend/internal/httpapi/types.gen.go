@@ -16,6 +16,14 @@ const (
 	Published EditorialStatus = "published"
 )
 
+// Defines values for FavoriteKind.
+const (
+	FavoriteKindGlossary FavoriteKind = "glossary"
+	FavoriteKindLesson   FavoriteKind = "lesson"
+	FavoriteKindLibrary  FavoriteKind = "library"
+	FavoriteKindTimeline FavoriteKind = "timeline"
+)
+
 // Defines values for QuizQuestionType.
 const (
 	MultipleChoice QuizQuestionType = "multiple_choice"
@@ -111,6 +119,28 @@ type Error struct {
 	Error string `json:"error"`
 }
 
+// Favorite defines model for Favorite.
+type Favorite struct {
+	AddedAt   string       `json:"addedAt"`
+	Available bool         `json:"available"`
+	Id        string       `json:"id"`
+	Kind      FavoriteKind `json:"kind"`
+
+	// LessonPath Primeiro caminho do catálogo que lista a lição; null para outros tipos ou lição fora do catálogo.
+	LessonPath *ActivityPath `json:"lessonPath"`
+
+	// Title Título atual no pacote; null quando o item saiu do pacote.
+	Title *string `json:"title"`
+}
+
+// FavoriteKind defines model for FavoriteKind.
+type FavoriteKind string
+
+// FavoriteList defines model for FavoriteList.
+type FavoriteList struct {
+	Favorites []Favorite `json:"favorites"`
+}
+
 // Glossary defines model for Glossary.
 type Glossary struct {
 	// Terms Termos em ordem alfabética, ignorando acento e maiúscula
@@ -179,6 +209,7 @@ type Progress struct {
 	LastActivity       *ActivityPath   `json:"lastActivity"`
 	Quizzes            []QuizProgress  `json:"quizzes"`
 	Trails             []ProgressTrail `json:"trails"`
+	Xp                 XPProgress      `json:"xp"`
 }
 
 // ProgressCourse defines model for ProgressCourse.
@@ -258,6 +289,9 @@ type QuizAttemptResult struct {
 	Results         []QuizQuestionResult `json:"results"`
 	SubmittedAt     string               `json:"submittedAt"`
 	Total           int                  `json:"total"`
+
+	// XpAwarded XP ganho neste envio, incluindo os 30 da lição quando este envio a concluiu pela primeira vez.
+	XpAwarded int `json:"xpAwarded"`
 }
 
 // QuizAttemptSubmission defines model for QuizAttemptSubmission.
@@ -357,6 +391,18 @@ type TimelineEventSummary struct {
 
 	// Year Ano de início; negativo significa antes de Cristo, e não existe ano 0
 	Year int `json:"year"`
+}
+
+// XPProgress defines model for XPProgress.
+type XPProgress struct {
+	Level int `json:"level"`
+
+	// LevelStart XP total em que o nível atual começa.
+	LevelStart int `json:"levelStart"`
+
+	// NextLevelAt XP total em que o próximo nível começa.
+	NextLevelAt int `json:"nextLevelAt"`
+	Total       int `json:"total"`
 }
 
 // PutActivityJSONRequestBody defines body for PutActivity for application/json ContentType.

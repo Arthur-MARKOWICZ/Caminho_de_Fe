@@ -61,6 +61,7 @@ type AttemptResult struct {
 	Pass            int
 	Passed          bool
 	LessonCompleted bool
+	XPAwarded       int
 	Results         []QuestionResult
 }
 
@@ -177,6 +178,12 @@ func (r *Runtime) SubmitQuizAttempt(ctx context.Context, quizID string, answers 
 		}
 	}
 
+	gain, err := awardQuizXP(ctx, q, quiz.ID, id, scorePercent(result.Correct, result.Total), result.SubmittedAt)
+	if err != nil {
+		return AttemptResult{}, err
+	}
+	result.XPAwarded = gain
+
 	if result.Passed {
 		if err := q.InsertLessonCompletion(ctx, db.InsertLessonCompletionParams{
 			LessonID:    quiz.LessonID,
@@ -184,6 +191,11 @@ func (r *Runtime) SubmitQuizAttempt(ctx context.Context, quizID string, answers 
 		}); err != nil {
 			return AttemptResult{}, fmt.Errorf("complete lesson %s: %w", quiz.LessonID, err)
 		}
+		lessonXP, err := awardLessonXP(ctx, q, quiz.LessonID, result.SubmittedAt)
+		if err != nil {
+			return AttemptResult{}, err
+		}
+		result.XPAwarded += lessonXP
 		result.LessonCompleted = true
 	} else {
 		_, err := q.GetLessonCompletion(ctx, quiz.LessonID)

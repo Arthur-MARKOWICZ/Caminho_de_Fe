@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Caminhos da Fé API
   version: 0.1.0
-  description: "Contrato HTTP local do MVP. Recorte atual: catálogo educacional, lição pelo identificador, quizzes com tentativas, biblioteca, glossário e progresso local."
+  description: "Contrato HTTP local do MVP. Recorte atual: catálogo educacional, lição pelo identificador, quizzes com tentativas, biblioteca, glossário, linha do tempo, favoritos e progresso local com XP."
 paths:
   /api/v1/catalog:
     get:
@@ -272,8 +272,128 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: activity_path_not_found
+  /api/v1/favorites:
+    get:
+      operationId: listFavorites
+      summary: Lista os favoritos, do mais novo para o mais antigo, resolvidos contra o pacote
+      responses:
+        "200":
+          description: Favoritos locais do aprendiz
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FavoriteList"
+  /api/v1/favorites/{kind}/{id}:
+    parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/FavoriteKind"
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      operationId: addFavorite
+      summary: Favorita um item do pacote (idempotente)
+      responses:
+        "204":
+          description: Item é favorito
+        "400":
+          description: Tipo de favorito inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_favorite_kind
+        "404":
+          description: Item não existe no pacote para esse tipo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: favorite_target_not_found
+    delete:
+      operationId: removeFavorite
+      summary: Remove um favorito (idempotente; aceita itens que saíram do pacote)
+      responses:
+        "204":
+          description: Item não é mais favorito
+        "400":
+          description: Tipo de favorito inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_favorite_kind
 components:
   schemas:
+    FavoriteKind:
+      type: string
+      enum:
+        - lesson
+        - library
+        - glossary
+        - timeline
+    Favorite:
+      type: object
+      required:
+        - kind
+        - id
+        - title
+        - available
+        - addedAt
+        - lessonPath
+      properties:
+        kind:
+          $ref: "#/components/schemas/FavoriteKind"
+        id:
+          type: string
+        title:
+          type: string
+          nullable: true
+          description: Título atual no pacote; null quando o item saiu do pacote.
+        available:
+          type: boolean
+        addedAt:
+          type: string
+        lessonPath:
+          allOf:
+            - $ref: "#/components/schemas/ActivityPath"
+          nullable: true
+          description: Primeiro caminho do catálogo que lista a lição; null para outros tipos ou lição fora do catálogo.
+    FavoriteList:
+      type: object
+      required:
+        - favorites
+      properties:
+        favorites:
+          type: array
+          items:
+            $ref: "#/components/schemas/Favorite"
+    XPProgress:
+      type: object
+      required:
+        - total
+        - level
+        - levelStart
+        - nextLevelAt
+      properties:
+        total:
+          type: integer
+        level:
+          type: integer
+        levelStart:
+          type: integer
+          description: XP total em que o nível atual começa.
+        nextLevelAt:
+          type: integer
+          description: XP total em que o próximo nível começa.
     Catalog:
       type: object
       required:
@@ -381,6 +501,7 @@ components:
         - lastActivity
         - trails
         - quizzes
+        - xp
       properties:
         completedLessonIds:
           type: array
@@ -398,6 +519,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/QuizProgress"
+        xp:
+          $ref: "#/components/schemas/XPProgress"
     ProgressTrail:
       type: object
       required:
@@ -572,6 +695,7 @@ components:
         - pass
         - passed
         - lessonCompleted
+        - xpAwarded
         - results
       properties:
         id:
@@ -589,6 +713,9 @@ components:
           type: boolean
         lessonCompleted:
           type: boolean
+        xpAwarded:
+          type: integer
+          description: XP ganho neste envio, incluindo os 30 da lição quando este envio a concluiu pela primeira vez.
         results:
           type: array
           items:

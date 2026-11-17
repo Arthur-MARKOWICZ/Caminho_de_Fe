@@ -4,6 +4,16 @@
 
 package db
 
+import (
+	"database/sql"
+)
+
+type Favorite struct {
+	Kind    string
+	ItemID  string
+	AddedAt string
+}
+
 type LastActivity struct {
 	ID        int64
 	TrailID   string
@@ -35,4 +45,13 @@ type QuizAttemptAnswer struct {
 	ChosenOptionID  string
 	CorrectOptionID string
 	IsCorrect       int64
+}
+
+type XpEvent struct {
+	ID        int64
+	Kind      string
+	SourceID  string
+	AttemptID sql.NullInt64
+	Xp        int64
+	CreatedAt string
 }

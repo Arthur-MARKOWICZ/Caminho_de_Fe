@@ -233,6 +233,12 @@ function QuizForm({ quiz }: { quiz: Quiz }) {
           <p className="font-medium">
             Você acertou {result.correct} de {result.total}.
           </p>
+          <p className="text-sm font-medium">
+            +{result.xpAwarded} XP
+            {result.xpAwarded === 0
+              ? ' — você só ganha XP quando supera sua melhor nota neste quiz.'
+              : ''}
+          </p>
           {result.passed ? (
             <p className="text-emerald-700 dark:text-emerald-400">
               Aprovado. Lição concluída.

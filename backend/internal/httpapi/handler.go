@@ -32,6 +32,9 @@ func NewRouter(rt *contentruntime.Runtime, webDir string) http.Handler {
 	r.Get("/api/v1/glossary", getGlossary(rt))
 	r.Get("/api/v1/timeline", getTimeline(rt))
 	r.Get("/api/v1/timeline/{id}", getTimelineEvent(rt))
+	r.Get("/api/v1/favorites", listFavorites(rt))
+	r.Put("/api/v1/favorites/{kind}/{id}", addFavorite(rt))
+	r.Delete("/api/v1/favorites/{kind}/{id}", removeFavorite(rt))
 	if webDir != "" {
 		r.NotFound(spaHandler(webDir))
 	}
@@ -155,15 +158,7 @@ func toAPIProgress(progress contentruntime.Progress) Progress {
 	if ids == nil {
 		ids = []string{}
 	}
-	var last *ActivityPath
-	if progress.LastActivity != nil {
-		last = &ActivityPath{
-			TrailId:  progress.LastActivity.TrailID,
-			CourseId: progress.LastActivity.CourseID,
-			ModuleId: progress.LastActivity.ModuleID,
-			LessonId: progress.LastActivity.LessonID,
-		}
-	}
+	last := toAPIActivityPath(progress.LastActivity)
 	trails := make([]ProgressTrail, 0, len(progress.Trails))
 	for _, trail := range progress.Trails {
 		trails = append(trails, toAPIProgressTrail(trail))
@@ -183,6 +178,24 @@ func toAPIProgress(progress contentruntime.Progress) Progress {
 		LastActivity:       last,
 		Trails:             trails,
 		Quizzes:            quizzes,
+		Xp: XPProgress{
+			Total:       progress.XP.Total,
+			Level:       progress.XP.Level,
+			LevelStart:  progress.XP.LevelStart,
+			NextLevelAt: progress.XP.NextLevelAt,
+		},
+	}
+}
+
+func toAPIActivityPath(path *contentruntime.ActivityPath) *ActivityPath {
+	if path == nil {
+		return nil
+	}
+	return &ActivityPath{
+		TrailId:  path.TrailID,
+		CourseId: path.CourseID,
+		ModuleId: path.ModuleID,
+		LessonId: path.LessonID,
 	}
 }
 

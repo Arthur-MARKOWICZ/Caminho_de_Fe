@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 
+import { FavoriteToggle } from '@/components/FavoriteToggle'
 import { LessonArticle } from '@/components/LessonArticle'
 import { fetchTimelineEvent, isNotFoundError } from '@/lib/api'
 
@@ -51,6 +52,7 @@ export function TimelineEventPage() {
         subtitle={event.dateLabel}
         bodyMarkdown={event.bodyMarkdown}
         editorial={event.editorial}
+        action={<FavoriteToggle kind="timeline" id={event.id} />}
       />
     </div>
   )

@@ -1,0 +1,19 @@
+# Sobe o Caminhos da Fé num container: `docker compose up --build`
+# e abra http://127.0.0.1:8080 (ou a porta de CAMINHOS_PORT).
+services:
+  app:
+    build: .
+    image: caminhos-da-fe:local
+    ports:
+      # Só no loopback: o MVP é local e não tem autenticação.
+      - "127.0.0.1:${CAMINHOS_PORT:-8080}:8080"
+    volumes:
+      # Progresso, tentativas, favoritos e XP sobrevivem a rebuilds e recriações.
+      - progresso:/app/data
+      # Conteúdo do repositório, só leitura: edite `content/` e rode
+      # `docker compose restart` para o runtime recarregar o pacote.
+      - ./content:/app/content:ro
+    restart: unless-stopped
+
+volumes:
+  progresso:

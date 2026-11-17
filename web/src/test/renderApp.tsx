@@ -7,15 +7,18 @@ import App from '@/App'
 import type {
   Catalog,
   Editorial,
+  Favorite,
   Glossary,
   Lesson,
   Library,
   LibraryEntry,
   Progress,
   Quiz,
+  QuizAttemptResult,
   QuizProgress,
   Timeline,
   TimelineEvent,
+  XPProgress,
 } from '@/lib/api'
 
 // Fixture: one module listing three lessons.
@@ -57,15 +60,19 @@ export function quizProgress(
   return { quizId: lessonId, lessonId, state, bestCorrect, bestTotal }
 }
 
+export const noXP: XPProgress = { total: 0, level: 1, levelStart: 0, nextLevelAt: 100 }
+
 export function progressWith(
   quizzes: QuizProgress[],
   completedLessonIds: string[] = [],
+  xp: XPProgress = noXP,
 ): Progress {
   return {
     completedLessonIds,
     lastActivity: null,
     trails: [],
     quizzes,
+    xp,
   }
 }
 
@@ -90,8 +97,13 @@ export function renderApp(
     timeline?: Timeline
     timelineEvents?: TimelineEvent[]
     quizzes?: Quiz[]
+    favorites?: Favorite[]
+    attemptResult?: QuizAttemptResult
   } = {},
 ) {
+  // Favorites behave like the API: PUT adds an available item, DELETE removes it.
+  let favorites = [...(content.favorites ?? [])]
+
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
     const method = init?.method ?? 'GET'
@@ -102,6 +114,22 @@ export function renderApp(
       })
 
     if (method === 'PUT' && url === '/api/v1/activity') {
+      return new Response(null, { status: 204 })
+    }
+    if (url === '/api/v1/favorites') {
+      return json({ favorites })
+    }
+    const favoriteMatch = url.match(/^\/api\/v1\/favorites\/([^/]+)\/([^/]+)$/)
+    if (favoriteMatch) {
+      const kind = favoriteMatch[1] as Favorite['kind']
+      const id = decodeURIComponent(favoriteMatch[2])
+      favorites = favorites.filter((fav) => !(fav.kind === kind && fav.id === id))
+      if (method === 'PUT') {
+        favorites = [
+          { kind, id, title: id, available: true, addedAt: new Date().toISOString(), lessonPath: null },
+          ...favorites,
+        ]
+      }
       return new Response(null, { status: 204 })
     }
     if (url === '/api/v1/catalog') {
@@ -126,6 +154,9 @@ export function renderApp(
     }
     const attemptsMatch = url.match(/^\/api\/v1\/quizzes\/([^/]+)\/attempts$/)
     if (attemptsMatch) {
+      if (method === 'POST' && content.attemptResult) {
+        return json(content.attemptResult, 201)
+      }
       return json({ attempts: [] })
     }
     const quizMatch = url.match(/^\/api\/v1\/quizzes\/([^/]+)$/)

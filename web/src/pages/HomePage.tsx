@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 
 import { CatalogList } from '@/components/CatalogList'
 import { CatalogQuery } from '@/components/CatalogQuery'
+import { LevelCard } from '@/components/LevelCard'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { lessonPath, lessonTitle, trailFraction, trailPath } from '@/lib/catalog'
 
@@ -32,6 +33,7 @@ export function HomePage() {
               </Card>
             </Link>
           ) : null}
+          <LevelCard xp={progress.xp} />
           <CatalogList
             heading="Trilhas"
             items={catalog.trails}

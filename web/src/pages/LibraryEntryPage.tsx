@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation, useParams } from 'react-router'
 
+import { FavoriteToggle } from '@/components/FavoriteToggle'
 import { LessonArticle } from '@/components/LessonArticle'
 import { fetchLibrary, fetchLibraryEntry, isNotFoundError } from '@/lib/api'
 
@@ -56,6 +57,7 @@ export function LibraryEntryPage() {
         subtitle={categoryTitle}
         bodyMarkdown={entry.bodyMarkdown}
         editorial={entry.editorial}
+        action={<FavoriteToggle kind="library" id={entry.id} />}
       />
     </div>
   )

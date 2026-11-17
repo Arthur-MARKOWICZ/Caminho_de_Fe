@@ -84,6 +84,41 @@
         "/tmp/claude-1000/-home-arthurmarkowiczlopes--claude-spares-spare-sEVYP8/0c4d3d3a-fe8f-4e6c-ad2c-a4ba73686d50/scratchpad/editorial-check.sqlite"
       ],
       "port": 8096
+    },
+    {
+      "name": "caminhos-xp-check",
+      "runtimeExecutable": "go",
+      "runtimeArgs": [
+        "run",
+        "./backend/cmd/server",
+        "-addr",
+        "127.0.0.1:8097",
+        "-db",
+        "/tmp/claude-1000/-home-arthurmarkowiczlopes--claude-spares-spare-rmqenu/e7421b35-41bf-4dab-b7e9-757a4dadcd4c/scratchpad/xp-check.sqlite"
+      ],
+      "port": 8097
+    },
+    {
+      "name": "caminhos-xp-backfill",
+      "runtimeExecutable": "go",
+      "runtimeArgs": [
+        "run",
+        "./backend/cmd/server",
+        "-addr",
+        "127.0.0.1:8098",
+        "-db",
+        "/tmp/claude-1000/-home-arthurmarkowiczlopes--claude-spares-spare-rmqenu/e7421b35-41bf-4dab-b7e9-757a4dadcd4c/scratchpad/v2-copy.sqlite"
+      ],
+      "port": 8098
+    },
+    {
+      "name": "caminhos-docker",
+      "runtimeExecutable": "docker",
+      "runtimeArgs": [
+        "compose",
+        "up"
+      ],
+      "port": 8080
     }
   ]
 }

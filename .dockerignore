@@ -1,0 +1,17 @@
+# Só backend/, web/, content/ e go.work entram no build.
+.git
+.agents
+.claude
+.cursor
+.scratch
+.pnpm-store
+openspec
+data
+*.sqlite*
+
+web/node_modules
+web/dist
+web/tools/openapi-codegen/node_modules
+backend/server
+*.test
+*.exe

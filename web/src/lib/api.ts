@@ -28,6 +28,10 @@ export type GlossaryTerm = components['schemas']['GlossaryTerm']
 export type Timeline = components['schemas']['Timeline']
 export type TimelineEvent = components['schemas']['TimelineEvent']
 export type TimelineEventSummary = components['schemas']['TimelineEventSummary']
+export type Favorite = components['schemas']['Favorite']
+export type FavoriteKind = components['schemas']['FavoriteKind']
+export type FavoriteList = components['schemas']['FavoriteList']
+export type XPProgress = components['schemas']['XPProgress']
 
 export class HttpError extends Error {
   readonly status: number
@@ -160,4 +164,30 @@ export async function fetchTimelineEvent(id: string): Promise<TimelineEvent> {
     throw new HttpError(response.status, `failed to load timeline event ${id}: ${response.status}`)
   }
   return (await response.json()) as TimelineEvent
+}
+
+export async function fetchFavorites(): Promise<FavoriteList> {
+  const response = await fetch('/api/v1/favorites')
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to load favorites: ${response.status}`)
+  }
+  return (await response.json()) as FavoriteList
+}
+
+function favoriteUrl(kind: FavoriteKind, id: string): string {
+  return `/api/v1/favorites/${kind}/${encodeURIComponent(id)}`
+}
+
+export async function addFavorite(kind: FavoriteKind, id: string): Promise<void> {
+  const response = await fetch(favoriteUrl(kind, id), { method: 'PUT' })
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to favorite ${kind}/${id}: ${response.status}`)
+  }
+}
+
+export async function removeFavorite(kind: FavoriteKind, id: string): Promise<void> {
+  const response = await fetch(favoriteUrl(kind, id), { method: 'DELETE' })
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to unfavorite ${kind}/${id}: ${response.status}`)
+  }
 }

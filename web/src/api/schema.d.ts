@@ -209,10 +209,71 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista os favoritos, do mais novo para o mais antigo, resolvidos contra o pacote */
+        get: operations["listFavorites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/favorites/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["schemas"]["FavoriteKind"];
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Favorita um item do pacote (idempotente) */
+        put: operations["addFavorite"];
+        post?: never;
+        /** Remove um favorito (idempotente; aceita itens que saíram do pacote) */
+        delete: operations["removeFavorite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        FavoriteKind: "lesson" | "library" | "glossary" | "timeline";
+        Favorite: {
+            kind: components["schemas"]["FavoriteKind"];
+            id: string;
+            /** @description Título atual no pacote; null quando o item saiu do pacote. */
+            title: string | null;
+            available: boolean;
+            addedAt: string;
+            /** @description Primeiro caminho do catálogo que lista a lição; null para outros tipos ou lição fora do catálogo. */
+            lessonPath: components["schemas"]["ActivityPath"] | null;
+        };
+        FavoriteList: {
+            favorites: components["schemas"]["Favorite"][];
+        };
+        XPProgress: {
+            total: number;
+            level: number;
+            /** @description XP total em que o nível atual começa. */
+            levelStart: number;
+            /** @description XP total em que o próximo nível começa. */
+            nextLevelAt: number;
+        };
         Catalog: {
             trails: components["schemas"]["CatalogTrail"][];
         };
@@ -253,6 +314,7 @@ export interface components {
             lastActivity: components["schemas"]["ActivityPath"] | null;
             trails: components["schemas"]["ProgressTrail"][];
             quizzes: components["schemas"]["QuizProgress"][];
+            xp: components["schemas"]["XPProgress"];
         };
         ProgressTrail: {
             id: string;
@@ -321,6 +383,8 @@ export interface components {
             pass: number;
             passed: boolean;
             lessonCompleted: boolean;
+            /** @description XP ganho neste envio, incluindo os 30 da lição quando este envio a concluiu pela primeira vez. */
+            xpAwarded: number;
             results: components["schemas"]["QuizQuestionResult"][];
         };
         QuizAttemptAnswer: {
@@ -861,6 +925,110 @@ export interface operations {
                     /**
                      * @example {
                      *       "error": "activity_path_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listFavorites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Favoritos locais do aprendiz */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteList"];
+                };
+            };
+        };
+    };
+    addFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["schemas"]["FavoriteKind"];
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Item é favorito */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Tipo de favorito inválido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_favorite_kind"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Item não existe no pacote para esse tipo */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "favorite_target_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    removeFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: components["schemas"]["FavoriteKind"];
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Item não é mais favorito */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Tipo de favorito inválido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_favorite_kind"
                      *     }
                      */
                     "application/json": components["schemas"]["Error"];

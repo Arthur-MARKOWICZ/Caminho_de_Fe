@@ -2,7 +2,7 @@
 
 MVP local: um aplicativo web que abre no navegador da sua máquina, **sem backend remoto**. A API e o Content Runtime estão em **Go**; a interface é uma SPA **Vite + React + TypeScript**.
 
-O conteúdo editorial vive em `content/` (`catalog.yaml`, `lessons/*.md` e `quizzes/*.yaml`) e só o processo Go o lê. O progresso do aprendiz (conclusões, última atividade e tentativas de quiz) fica num SQLite local. A home lista as trilhas do catálogo e pode mostrar **Continuar**; o React consome `GET /api/v1/catalog`, `GET /api/v1/lessons/{id}` e `GET /api/v1/progress` e não acessa o filesystem editorial nem o arquivo SQLite.
+O conteúdo editorial vive em `content/` (`catalog.yaml`, `lessons/*.md` e `quizzes/*.yaml`) e só o processo Go o lê. O progresso do aprendiz (conclusões, última atividade, tentativas de quiz, favoritos e XP) fica num SQLite local. A home lista as trilhas do catálogo e pode mostrar **Continuar**; o React consome `GET /api/v1/catalog`, `GET /api/v1/lessons/{id}` e `GET /api/v1/progress` e não acessa o filesystem editorial nem o arquivo SQLite.
 
 ## Requisitos
 
@@ -194,6 +194,58 @@ O processo **não sobe** se:
 - uma `url` não for absoluta `http(s)`;
 - uma data não for um dia real no formato `AAAA-MM-DD`;
 - `dataUltimaRevisao` for anterior a `dataPublicacao`.
+
+## Favoritos
+
+Você pode favoritar lições (`lesson`), entradas da biblioteca (`library`), termos do glossário (`glossary`) e eventos da linha do tempo (`timeline`).
+- Cada favorito é identificado pelo par `(tipo, id)` e fica no SQLite local.
+- Favoritar duas vezes e desfavoritar o que não é favorito não dão erro.
+- Uma lição favoritada abre no **primeiro** caminho em que aparece no `catalog.yaml`.
+- Se o item sair do pacote, o favorito continua na lista como "Indisponível" e pode ser removido.
+
+Rotas:
+- `GET /api/v1/favorites`.
+- `PUT /api/v1/favorites/{kind}/{id}`: 204, 400 `invalid_favorite_kind` ou 404 `favorite_target_not_found`.
+- `DELETE /api/v1/favorites/{kind}/{id}`: 204 mesmo se o item não era favorito.
+
+## XP e níveis
+
+O XP mede só o progresso de estudo. Ele não tem valor espiritual, e a SPA mostra apenas "Nível N".
+
+| Ação | XP |
+|---|---|
+| Lição concluída (pelo botão ou pela aprovação no quiz) | +30, uma vez por lição |
+| Tentativa de quiz | a nota `round(100 × acertos / total)` (meio para cima) **menos** a melhor nota anterior desse quiz, se for positiva |
+
+- Cada quiz rende no máximo 100 XP. A sequência de notas 50 → 67 → 100 → 100 paga 50, 17, 33 e 0.
+- Tentativas reprovadas também pagam pela melhora.
+- A primeira tentativa perfeita de uma lição com quiz rende 130 (100 + 30).
+- Chegar ao nível _n_ exige `50·n·(n−1)` de XP acumulado: Nível 2 = 100, Nível 3 = 300, Nível 4 = 600, Nível 5 = 1000.
+- Abrir conteúdo e favoritar não dão XP.
+
+Cada ganho fica gravado numa tabela append-only (`xp_event`), na mesma transação da ação. Por isso o XP nunca diminui:
+- Editar ou remover conteúdo não muda o XP já ganho.
+- Mudar estas regras no código não reescreve o XP já ganho, só vale para ações novas.
+
+A migração que criou o ledger creditou uma única vez, com estas mesmas regras, as conclusões e as tentativas que já estavam no banco.
+
+`GET /api/v1/progress` traz `xp: {total, level, levelStart, nextLevelAt}`, e o resultado de uma tentativa traz `xpAwarded`.
+
+## Docker (opcional)
+
+O Docker não é obrigatório: o modo canônico continua sendo o `go run` acima. O `compose.yaml` empacota o mesmo processo numa imagem (binário Go, SPA buildada e `content/`), para rodar sem instalar Go nem Node.
+
+```bash
+docker compose up --build
+```
+
+Abra [http://127.0.0.1:8080](http://127.0.0.1:8080). Para usar outra porta, rode com `CAMINHOS_PORT=9000 docker compose up --build`.
+
+- **Só local:** a porta é publicada apenas em `127.0.0.1`, porque o MVP não tem autenticação.
+- **Progresso:** o SQLite (conclusões, tentativas, favoritos e XP) fica no volume `progresso` e sobrevive a `docker compose down` e a rebuilds. Só `docker compose down -v` apaga o volume, e com ele o progresso.
+- **Conteúdo:** a pasta `content/` do repositório é montada só para leitura. Depois de editar um arquivo, rode `docker compose restart` para o processo recarregar o pacote. Se o pacote estiver inconsistente, o container não sobe, e o erro aparece em `docker compose logs`.
+- **Código:** mudanças no Go ou na SPA só entram na imagem com `docker compose up --build`.
+- **Imagem:** o build tem três estágios (Node para a SPA, Go para o binário, distroless para rodar) e o resultado roda sem shell e com usuário sem privilégios.
 
 ## Modo de desenvolvimento (Vite + proxy)
 

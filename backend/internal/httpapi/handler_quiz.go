@@ -111,6 +111,7 @@ func toAPIAttemptResult(result contentruntime.AttemptResult) QuizAttemptResult {
 		Pass:            result.Pass,
 		Passed:          result.Passed,
 		LessonCompleted: result.LessonCompleted,
+		XpAwarded:       result.XPAwarded,
 		Results:         results,
 	}
 }
