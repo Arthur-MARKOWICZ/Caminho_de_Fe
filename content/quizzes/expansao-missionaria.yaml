@@ -1,0 +1,61 @@
+id: expansao-missionaria
+natureza: historica
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: historia
+referencias:
+  - tipo: concilio
+    citacao: "Ad Gentes 2, 6, 11, 22"
+    url: https://www.vatican.va/archive/hist_councils/ii_vatican_council/documents/vat-ii_decree_19651207_ad-gentes_po.html
+  - tipo: outra
+    citacao: "Santa Sé, Jubileu 2000, Il Giubileo viaggio nella Storia (1525–1550)"
+    url: https://www.vatican.va/jubilee_2000/pilgrim/documents/ju_gp_15052000-6_it.html
+  - tipo: magisterio
+    citacao: "Francisco, Audiência Geral de 17/05/2023 (São Francisco Xavier)"
+    url: https://www.vatican.va/content/francesco/pt/audiences/2023/documents/20230517-udienza-generale.html
+  - tipo: magisterio
+    citacao: "Francisco, Homilia de ação de graças pela canonização de São José de Anchieta, 24/04/2014"
+    url: https://www.vatican.va/content/francesco/pt/homilies/2014/documents/papa-francesco_20140424_omelia-san-jose-de-anchieta.html
+  - tipo: outra
+    citacao: "Cúria Romana, Congregação para a Evangelização dos Povos, Perfil"
+    url: https://www.vatican.va/content/romancuria/pt/congregazioni/congregazione-per-levangelizzazione-dei-popoli/profilo.html
+  - tipo: magisterio
+    citacao: "Francisco, Discurso no II Encontro Mundial dos Movimentos Populares, Santa Cruz de la Sierra, 09/07/2015"
+    url: https://www.vatican.va/content/francesco/pt/speeches/2015/july/documents/papa-francesco_20150709_bolivia-movimenti-popolari.html
+  - tipo: magisterio
+    citacao: "Pio XII, Carta Apostólica Nosti profecto (06/07/1940), IV centenário da bula Regimini militantis Ecclesiae"
+    url: https://www.vatican.va/content/pius-xii/it/apost_letters/documents/hf_p-xii_apl_19400706_nosti-profecto.html
+  - tipo: outra
+    citacao: "Vatican News, Os 400 anos da Congregação de Propaganda Fide (jan. 2022)"
+    url: https://www.vaticannews.va/pt/vaticano/news/2022-01/congregacao-propaganda-fide-400-anos.html
+pass: 2
+questions:
+  - id: xavier
+    type: multiple_choice
+    prompt: "Segundo a lição, quem é o padroeiro das missões, que trabalhou na Índia e no Japão?"
+    options:
+      - id: a
+        text: "São Francisco Xavier."
+      - id: b
+        text: "São Bento de Núrsia."
+      - id: c
+        text: "São Carlos Borromeu."
+    answer: a
+    explanation: "O Papa Francisco apresenta São Francisco Xavier, que atuou em Goa e no Japão, como padroeiro das missões (Audiência Geral de 17/05/2023)."
+  - id: pedido-perdao
+    type: true_false
+    prompt: "Segundo a lição, em 2015 o Papa Francisco pediu perdão pelos crimes cometidos contra os povos nativos durante a chamada conquista da América."
+    answer: true
+    explanation: "Discurso no II Encontro Mundial dos Movimentos Populares, Santa Cruz de la Sierra, 09/07/2015."
+  - id: propaganda-fide
+    type: multiple_choice
+    prompt: "Segundo a lição, o que foi criado em 1622 pelo Papa Gregório XV?"
+    options:
+      - id: a
+        text: "A Companhia de Jesus."
+      - id: b
+        text: "A congregação Propaganda Fide, para coordenar as missões."
+      - id: c
+        text: "O Catecismo Romano."
+    answer: b
+    explanation: "O perfil da Congregação para a Evangelização dos Povos registra sua criação em 1622 por Gregório XV, com a tarefa de propagar a fé no mundo inteiro."

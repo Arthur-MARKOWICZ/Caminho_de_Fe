@@ -1,0 +1,49 @@
+id: concilio-vaticano-ii
+natureza: historica
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: historia
+referencias:
+  - tipo: concilio
+    citacao: "Documentos do Concílio Vaticano II (índice)"
+    url: https://www.vatican.va/archive/hist_councils/ii_vatican_council/index_po.htm
+  - tipo: magisterio
+    citacao: "João XXIII, Discurso na abertura do Concílio Vaticano II, 11/10/1962"
+    url: https://www.vatican.va/content/john-xxiii/pt/speeches/1962/documents/hf_j-xxiii_spe_19621011_opening-council.html
+  - tipo: magisterio
+    citacao: "Paulo VI, Decreto de conclusão In Spiritu Sancto, 08/12/1965"
+    url: https://www.vatican.va/content/paul-vi/pt/apost_letters/documents/hf_p-vi_apl_19651208_in-spiritu-sancto.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Audiência Geral de 10/10/2012"
+    url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2012/documents/hf_ben-xvi_aud_20121010.html
+pass: 2
+questions:
+  - id: quem-abriu
+    type: multiple_choice
+    prompt: "Segundo a lição, quais Papas abriram e encerraram o Concílio Vaticano II?"
+    options:
+      - id: a
+        text: "Aberto por João XXIII (1962) e encerrado por Paulo VI (1965)."
+      - id: b
+        text: "Aberto por Pio XII (1950) e encerrado por João XXIII (1958)."
+      - id: c
+        text: "Aberto e encerrado por João Paulo II."
+    answer: a
+    explanation: "Paulo VI, no decreto In Spiritu Sancto (08/12/1965), lembra que o concílio foi inaugurado em 11/10/1962 por João XXIII e, depois da morte dele, continuado e concluído por Paulo VI."
+  - id: objetivo
+    type: multiple_choice
+    prompt: "No discurso de abertura, o que João XXIII disse ser o objetivo principal do concílio?"
+    options:
+      - id: a
+        text: "Mudar a substância da doutrina cristã."
+      - id: b
+        text: "Que o depósito da doutrina cristã fosse guardado e ensinado de forma mais eficaz."
+      - id: c
+        text: "Eleger um novo Papa."
+    answer: b
+    explanation: "Discurso de abertura de 11/10/1962; João XXIII distinguiu a substância da fé da maneira de expressá-la."
+  - id: documentos
+    type: true_false
+    prompt: "Segundo a lição, o Concílio Vaticano II aprovou 16 documentos, entre eles 4 constituições."
+    answer: true
+    explanation: "O índice oficial lista 4 constituições, 9 decretos e 3 declarações."

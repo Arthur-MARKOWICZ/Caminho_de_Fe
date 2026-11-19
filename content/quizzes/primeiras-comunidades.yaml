@@ -1,0 +1,52 @@
+id: primeiras-comunidades
+natureza: historica
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: historia
+referencias:
+  - tipo: catecismo
+    citacao: "CIC §830, §949, §952"
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p1s2cap3_683-1065_po.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Audiência Geral de 25/10/2006 (Paulo, perfil do homem e do apóstolo)"
+    url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2006/documents/hf_ben-xvi_aud_20061025.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Audiência Geral de 01/10/2008 (O \"Concílio\" de Jerusalém)"
+    url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2008/documents/hf_ben-xvi_aud_20081001.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Audiência Geral de 14/03/2007 (Santo Inácio de Antioquia)"
+    url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2007/documents/hf_ben-xvi_aud_20070314.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Audiência Geral de 10/05/2006 (A sucessão apostólica)"
+    url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2006/documents/hf_ben-xvi_aud_20060510.html
+pass: 2
+questions:
+  - id: quatro-marcas
+    type: multiple_choice
+    prompt: "Segundo At 2,42, citado na lição, a que os primeiros discípulos eram assíduos?"
+    options:
+      - id: a
+        text: "Ao ensino dos apóstolos, à comunhão fraterna, à fração do pão e às orações."
+      - id: b
+        text: "Aos sacrifícios no Templo e às peregrinações anuais."
+      - id: c
+        text: "Aos debates filosóficos nas praças das cidades."
+    answer: a
+    explanation: "O Catecismo cita At 2,42 com essas quatro marcas da comunidade (CIC §949)."
+  - id: nome-cristaos
+    type: multiple_choice
+    prompt: "Segundo a lição, em que cidade surgiu o nome \"cristãos\"?"
+    options:
+      - id: a
+        text: "Roma."
+      - id: b
+        text: "Antioquia da Síria."
+      - id: c
+        text: "Alexandria."
+    answer: b
+    explanation: "Bento XVI lembra que em Antioquia foi cunhado o nome de \"cristãos\" (At 11,20.26; Audiência Geral de 25/10/2006)."
+  - id: concilio-jerusalem
+    type: true_false
+    prompt: "Segundo a lição, o encontro de Jerusalém decidiu que os pagãos convertidos precisavam seguir toda a Lei de Moisés."
+    answer: false
+    explanation: "O Evangelho de Paulo foi aprovado: os pagãos convertidos não precisavam assumir toda a Lei (Bento XVI, Audiência Geral de 01/10/2008)."

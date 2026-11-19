@@ -1,0 +1,46 @@
+id: estrutura-da-igreja
+natureza: doutrinaria
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: introducao
+referencias:
+  - tipo: catecismo
+    citacao: CIC §872, §882
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p1s2cap3_683-1065_po.html
+  - tipo: catecismo
+    citacao: CIC §1554, §1569
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p2s2cap3_1533-1666_po.html
+  - tipo: concilio
+    citacao: Lumen Gentium 28
+    url: https://www.vatican.va/archive/hist_councils/ii_vatican_council/documents/vat-ii_const_19641121_lumen-gentium_po.html
+pass: 2
+questions:
+  - id: tres-graus
+    type: multiple_choice
+    prompt: Segundo a lição, quais são as três ordens em que é exercido o ministério ordenado?
+    options:
+      - id: a
+        text: Papa, cardeais e bispos
+      - id: b
+        text: Bispos, presbíteros e diáconos
+      - id: c
+        text: Presbíteros, religiosos e leigos
+    answer: b
+    explanation: O ministério instituído por Deus é exercido por aqueles que, desde a antiguidade, são chamados bispos, presbíteros e diáconos (CIC §1554; Lumen Gentium 28).
+  - id: papa-sucessor
+    type: multiple_choice
+    prompt: Segundo a lição, de quem o Papa é sucessor?
+    options:
+      - id: a
+        text: De São Pedro, como bispo de Roma
+      - id: b
+        text: De São Paulo, como bispo de Jerusalém
+      - id: c
+        text: De todos os Apóstolos ao mesmo tempo
+    answer: a
+    explanation: O Papa é o bispo de Roma e sucessor de São Pedro, princípio visível da unidade da Igreja (CIC §882).
+  - id: igualdade-dignidade
+    type: true_false
+    prompt: Segundo a lição, o Catecismo afirma que entre todos os fiéis batizados existe verdadeira igualdade quanto à dignidade.
+    answer: true
+    explanation: Pela regeneração em Cristo, existe entre todos os fiéis verdadeira igualdade quanto à dignidade e à ação, pela qual todos cooperam na edificação do Corpo de Cristo, cada um segundo a sua condição e função (CIC §872).

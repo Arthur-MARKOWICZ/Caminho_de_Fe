@@ -1,0 +1,52 @@
+id: jesus-e-os-apostolos
+natureza: historica
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: historia
+referencias:
+  - tipo: magisterio
+    citacao: "Bento XVI, Audiência Geral de 15/03/2006 (A escolha dos Doze)"
+    url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2006/documents/hf_ben-xvi_aud_20060315.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Audiência Geral de 10/05/2006 (A sucessão apostólica)"
+    url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2006/documents/hf_ben-xvi_aud_20060510.html
+  - tipo: catecismo
+    citacao: "CIC §767, §858, §861–862, §880–881"
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p1s2cap3_683-1065_po.html
+  - tipo: magisterio
+    citacao: "João Paulo II, Audiência Geral de 04/07/1979"
+    url: https://www.vatican.va/content/john-paul-ii/pt/audiences/1979/documents/hf_jp-ii_aud_19790704.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Audiência Geral de 25/10/2006 (Paulo)"
+    url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2006/documents/hf_ben-xvi_aud_20061025.html
+pass: 2
+questions:
+  - id: numero-doze
+    type: multiple_choice
+    prompt: "Segundo a lição, o que o número de doze apóstolos evoca?"
+    options:
+      - id: a
+        text: "As doze tribos de Israel."
+      - id: b
+        text: "Os doze meses do ano."
+      - id: c
+        text: "As doze cidades onde Jesus pregou."
+    answer: a
+    explanation: "Bento XVI explica que o número doze evoca as doze tribos de Israel e indica a reunião de um novo povo de Deus (histórica; Audiência Geral de 15/03/2006)."
+  - id: significado-apostolo
+    type: multiple_choice
+    prompt: "De acordo com a lição, o que significa a palavra grega de onde vem \"apóstolo\"?"
+    options:
+      - id: a
+        text: "Mestre."
+      - id: b
+        text: "Enviado."
+      - id: c
+        text: "Pescador."
+    answer: b
+    explanation: "O Catecismo explica que apostoloi significa \"enviados\" (CIC §858)."
+  - id: matias
+    type: true_false
+    prompt: "Depois da Ascensão, os apóstolos elegeram Matias para o lugar de Judas."
+    answer: true
+    explanation: "A lição lembra a eleição de Matias narrada em At 1,15-26 (Bento XVI, Audiência Geral de 10/05/2006)."

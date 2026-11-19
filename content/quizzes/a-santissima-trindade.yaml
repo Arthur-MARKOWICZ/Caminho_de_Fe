@@ -1,0 +1,40 @@
+id: a-santissima-trindade
+natureza: doutrinaria
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: introducao
+referencias:
+  - tipo: catecismo
+    citacao: CIC §233–234, §252–254
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p1s2c1_198-421_po.html
+pass: 2
+questions:
+  - id: tres-deuses
+    type: true_false
+    prompt: Segundo a lição, a Igreja ensina que a Trindade são três deuses unidos entre si.
+    answer: false
+    explanation: O Catecismo diz que não confessamos três deuses, mas um só Deus em três Pessoas, cada uma Deus por inteiro (CIC §253).
+  - id: em-nome-no-singular
+    type: multiple_choice
+    prompt: Por que, segundo a lição, se batiza "em nome" (no singular) do Pai, do Filho e do Espírito Santo?
+    options:
+      - id: a
+        text: Porque só o Pai é Deus
+      - id: b
+        text: Porque há um só Deus
+      - id: c
+        text: Porque é uma forma abreviada, sem significado especial
+    answer: b
+    explanation: Diz-se "em nome", e não "nos nomes", porque há um só Deus — o Pai, o Filho e o Espírito Santo (CIC §233).
+  - id: o-que-distingue
+    type: multiple_choice
+    prompt: Segundo a lição, o que distingue entre si o Pai, o Filho e o Espírito Santo?
+    options:
+      - id: a
+        text: As relações de origem — o Pai gera, o Filho é gerado, o Espírito Santo procede
+      - id: b
+        text: Cada um tem uma natureza divina diferente
+      - id: c
+        text: Nada; são apenas três nomes para a mesma pessoa
+    answer: a
+    explanation: As Pessoas divinas são realmente distintas pelas relações de origem, e têm uma só natureza divina (CIC §252 e §254).

@@ -79,6 +79,18 @@ classificacaoTematica: T
 dataPublicacao: 2026-01-01
 `, EditorialDraft},
 		{"complete", completeEditorialYAML, EditorialPublished},
+		{"no editor", `natureza: doutrinaria
+referencias: [{tipo: catecismo, citacao: "§1"}]
+classificacaoTematica: T
+dataPublicacao: 2026-01-01
+dataUltimaRevisao: 2026-01-02
+`, EditorialPublished},
+		{"no theme", `natureza: doutrinaria
+referencias: [{tipo: catecismo, citacao: "§1"}]
+responsavelEditorial: E
+dataPublicacao: 2026-01-01
+dataUltimaRevisao: 2026-01-02
+`, EditorialDraft},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -88,6 +100,9 @@ dataPublicacao: 2026-01-01
 			}
 			if ed.Status != tc.want {
 				t.Errorf("status = %q, want %q", ed.Status, tc.want)
+			}
+			if tc.name == "no editor" && ed.Editor != "" {
+				t.Errorf("editor = %q, want empty", ed.Editor)
 			}
 		})
 	}

@@ -1,0 +1,40 @@
+id: uncao-dos-enfermos
+natureza: doutrinaria
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: sacramentos
+referencias:
+  - tipo: catecismo
+    citacao: CIC §1510–1516
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p2s2cap1_1420-1532_po.html
+pass: 2
+questions:
+  - id: so-para-quem-esta-morrendo
+    type: true_false
+    prompt: Segundo a lição, a Unção dos Enfermos é somente para quem está prestes a morrer.
+    answer: false
+    explanation: O Catecismo afirma que a Unção não é sacramento só dos que estão prestes a morrer; o momento oportuno é quando começa o perigo de morte por doença ou velhice (doutrinária; CIC §1514).
+  - id: texto-biblico
+    type: multiple_choice
+    prompt: Qual texto bíblico a lição apresenta como testemunho do rito da Igreja dos Apóstolos em favor dos doentes?
+    options:
+      - id: a
+        text: A carta de Tiago, que pede chamar os presbíteros para rezar e ungir o doente com óleo.
+      - id: b
+        text: O relato da criação no livro do Gênesis.
+      - id: c
+        text: O Sermão da Montanha no Evangelho de Mateus.
+    answer: a
+    explanation: O Catecismo cita Tg 5,14-15 e diz que a Tradição reconheceu nesse rito um dos sete sacramentos (doutrinária; CIC §1510).
+  - id: ministro-da-uncao
+    type: multiple_choice
+    prompt: De acordo com a lição, quem pode celebrar a Unção dos Enfermos?
+    options:
+      - id: a
+        text: Qualquer familiar do doente.
+      - id: b
+        text: Somente os sacerdotes, isto é, bispos e presbíteros.
+      - id: c
+        text: Os médicos e enfermeiros católicos.
+    answer: b
+    explanation: Só os sacerdotes (bispos e presbíteros) são ministros da Unção dos Enfermos (doutrinária; CIC §1516).

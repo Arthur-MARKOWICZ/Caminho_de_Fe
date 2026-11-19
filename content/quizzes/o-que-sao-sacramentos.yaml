@@ -1,0 +1,40 @@
+id: o-que-sao-sacramentos
+natureza: doutrinaria
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: sacramentos
+referencias:
+  - tipo: catecismo
+    citacao: CIC §1113–1131
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p2s1cap1_1076-1134_po.html
+pass: 2
+questions:
+  - id: definicao-de-sacramento
+    type: multiple_choice
+    prompt: Segundo a definição do Catecismo apresentada na lição, o que são os sacramentos?
+    options:
+      - id: a
+        text: Sinais eficazes da graça (que comunicam de fato a graça), instituídos por Cristo e confiados à Igreja.
+      - id: b
+        text: Lembranças simbólicas criadas por cada comunidade local.
+      - id: c
+        text: Orações pessoais que cada fiel pode adaptar como quiser.
+    answer: a
+    explanation: A lição apresenta a definição do Catecismo — sinais eficazes da graça, que comunicam de fato a graça, instituídos por Cristo e confiados à Igreja — e lembra que nenhum rito pode ser mudado ao gosto do ministro ou da comunidade (doutrinária; CIC §1131 e §1125).
+  - id: carater-nao-se-repete
+    type: true_false
+    prompt: Segundo a lição, Batismo, Confirmação e Ordem conferem um caráter (selo) e por isso não são repetidos.
+    answer: true
+    explanation: O Catecismo ensina que esses três sacramentos conferem um caráter indelével e, por isso, nunca podem ser repetidos (doutrinária; CIC §1121).
+  - id: quantos-sacramentos
+    type: multiple_choice
+    prompt: Segundo a lição, quantos sacramentos a Igreja Católica reconhece?
+    options:
+      - id: a
+        text: Três.
+      - id: b
+        text: Cinco.
+      - id: c
+        text: Sete.
+    answer: c
+    explanation: A Igreja ensina que há sete sacramentos — Batismo, Confirmação, Eucaristia, Penitência, Unção dos Enfermos, Ordem e Matrimônio (doutrinária; CIC §1113).

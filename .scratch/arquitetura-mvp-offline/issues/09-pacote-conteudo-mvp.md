@@ -4,11 +4,11 @@
 
 **Blocked by:** 04 — Quiz com correção e tentativas; 05 — Biblioteca + glossário; 06 — Linha do tempo inicial; 08 — Favoritos + XP fino
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Existem as três trilhas principais (Introdução, História, Sacramentos) com conteúdo real
-- [ ] Há fatia inicial de símbolos na biblioteca
-- [ ] Volume aproximado: 30–50 lições e ~100 perguntas
-- [ ] Timeline cobre acontecimentos históricos importantes
-- [ ] O loop trilha → lição → quiz → progresso funciona de ponta a ponta com esse pacote
-- [ ] Conteúdo permanece editável via arquivos versionados (sem CMS online)
+- [x] Existem as três trilhas principais (Introdução, História, Sacramentos) com conteúdo real
+- [x] Há fatia inicial de símbolos na biblioteca
+- [x] Volume aproximado: 30–50 lições e ~100 perguntas
+- [x] Timeline cobre acontecimentos históricos importantes
+- [x] O loop trilha → lição → quiz → progresso funciona de ponta a ponta com esse pacote
+- [x] Conteúdo permanece editável via arquivos versionados (sem CMS online)

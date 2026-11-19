@@ -16,6 +16,7 @@ Nenhuma permite copiar texto: só checar fatos e **parafrasear com link**.
 | Domínio | O que sustenta | Não pode | Pontos de entrada |
 |---|---|---|---|
 | `vaticannews.va` | Datas e contexto de santos, eventos e atos do Papa (Vatican News, Dicastério para a Comunicação) | Doutrina; reproduzir texto (os avisos legais proíbem); os textos de santos não trazem fontes, então confirme datas importantes em vatican.va quando possível | https://www.vaticannews.va/pt.html · https://www.vaticannews.va/pt/santo-do-dia.html |
+| `osservatoreromano.va` | Contexto histórico, datas e atos do Papa (L'Osservatore Romano, jornal da Santa Sé; aprovado pelo autor em 2026-11-18, decisão D-05 do pacote do MVP) | Doutrina; reproduzir texto; apresentar artigo de opinião como fato | https://www.osservatoreromano.va/pt.html |
 | `conferenciaepiscopal.pt` | Estrutura e história da Igreja em Portugal (Conferência Episcopal Portuguesa) | Doutrina; reproduzir texto; os links "Catecismo" e "Anuário" do site apontam para cópias antigas, não use | https://www.conferenciaepiscopal.pt/v1/estrutura-e-funcionamento/ |
 
 ## Nível 3 — Obras de referência histórica/teológica (`historica` ou `interpretativa`)

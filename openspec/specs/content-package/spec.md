@@ -51,3 +51,42 @@ A package with no quiz files and no quiz references SHALL load as before.
 - **WHEN** the package is loaded
 - **THEN** loading succeeds
 - **AND** no lesson has a quiz
+
+### Requirement: Repository package covers the MVP scope
+The content package versioned in the repository SHALL contain the trails Introdução ao Catolicismo, História da Igreja, and Os sete sacramentos; between 30 and 50 lessons; at least 90 quiz questions in total; a library category of symbols with at least 6 entries; and a timeline with at least 15 events.
+
+#### Scenario: Repository package meets the MVP scope
+- **GIVEN** the content package in the repository
+- **WHEN** the package is loaded
+- **THEN** the catalog lists the three MVP trails
+- **AND** the number of unique lessons is between 30 and 50
+- **AND** the quizzes hold at least 90 questions in total
+- **AND** the library has a symbols category with at least 6 entries
+- **AND** the timeline has at least 15 events
+
+#### Scenario: Missing MVP trail is detected
+- **GIVEN** a copy of the repository package without the Sacramentos trail
+- **WHEN** the scope check runs on it
+- **THEN** the check fails naming the missing trail
+
+### Requirement: Sacraments trail covers the seven sacraments
+The Sacramentos trail SHALL include at least one lesson for each of Batismo, Confirmação, Eucaristia, Penitência e Reconciliação, Unção dos Enfermos, Ordem, and Matrimônio, organized by the classification of initiation, healing, and service of communion.
+
+#### Scenario: Every sacrament has a lesson
+- **GIVEN** the content package in the repository
+- **WHEN** the learner opens the Sacramentos trail
+- **THEN** each of the seven sacraments has at least one lesson in the trail
+
+### Requirement: Every MVP lesson has a quiz
+Every lesson in the repository package SHALL reference a quiz with at least two questions, so the learning loop trail, lesson, quiz, and progress is available for every lesson.
+
+#### Scenario: Lesson without quiz is detected
+- **GIVEN** a copy of the repository package where one lesson has no quiz
+- **WHEN** the scope check runs on it
+- **THEN** the check fails naming that lesson
+
+#### Scenario: Full loop on a real lesson
+- **GIVEN** the content package in the repository and an empty learner store
+- **WHEN** the learner opens a lesson of an MVP trail and submits a passing quiz attempt
+- **THEN** the lesson is completed
+- **AND** the trail's progress shows one completed lesson

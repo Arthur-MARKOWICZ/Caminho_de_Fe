@@ -1,0 +1,52 @@
+id: perseguicoes
+natureza: historica
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: historia
+referencias:
+  - tipo: magisterio
+    citacao: "João Paulo II, Audiência Geral de 04/07/1979"
+    url: https://www.vatican.va/content/john-paul-ii/pt/audiences/1979/documents/hf_jp-ii_aud_19790704.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Audiência Geral de 21/03/2007 (São Justino)"
+    url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2007/documents/hf_ben-xvi_aud_20070321.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Audiência Geral de 14/03/2007 (Santo Inácio de Antioquia)"
+    url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2007/documents/hf_ben-xvi_aud_20070314.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Homilia em Bari, 29/05/2005"
+    url: https://www.vatican.va/content/benedict-xvi/pt/homilies/2005/documents/hf_ben-xvi_hom_20050529_bari.html
+  - tipo: outra
+    citacao: "Pontifícia Comissão de Arqueologia Sacra, Las catacumbas cristianas"
+    url: https://www.vatican.va/content/dam/wss/roman_curia/pontifical_commissions/archeo/spagnolo/documents/rc_com_archeo_doc_20011010_cataccrist_sp.html
+pass: 2
+questions:
+  - id: primeira-perseguicao
+    type: multiple_choice
+    prompt: "Segundo a lição, sob qual imperador houve a primeira perseguição aos cristãos em Roma?"
+    options:
+      - id: a
+        text: "Constantino."
+      - id: b
+        text: "Nero."
+      - id: c
+        text: "Marco Aurélio."
+    answer: b
+    explanation: "João Paulo II recorda a perseguição sangrenta do tempo de Nero como a primeira perseguição, mas não a última (Audiência Geral de 04/07/1979)."
+  - id: catacumbas
+    type: true_false
+    prompt: "Segundo a lição, as catacumbas de Roma eram sobretudo cemitérios onde também se guardava a memória dos mártires."
+    answer: true
+    explanation: "A Pontifícia Comissão de Arqueologia Sacra descreve as catacumbas como cemitérios subterrâneos onde foram sepultados mártires e que os peregrinos visitavam."
+  - id: abitene
+    type: multiple_choice
+    prompt: "Por que os mártires de Abitene foram presos, segundo a lição?"
+    options:
+      - id: a
+        text: "Porque se recusaram a pagar impostos."
+      - id: b
+        text: "Porque celebravam a Missa no domingo, o que tinha sido proibido."
+      - id: c
+        text: "Porque fugiram do exército romano."
+    answer: b
+    explanation: "Bento XVI conta que, sob Diocleciano, era proibido reunir-se no domingo para a Eucaristia e que 49 cristãos de Abitene foram mortos por isso (Homilia em Bari, 2005)."

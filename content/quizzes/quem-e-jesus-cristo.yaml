@@ -1,0 +1,40 @@
+id: quem-e-jesus-cristo
+natureza: doutrinaria
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: introducao
+referencias:
+  - tipo: catecismo
+    citacao: CIC §430, §436, §464, §469
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p1s2cap2_422-682_po.html
+pass: 2
+questions:
+  - id: significado-de-cristo
+    type: multiple_choice
+    prompt: Segundo a lição, o que quer dizer o título "Cristo"?
+    options:
+      - id: a
+        text: Mestre
+      - id: b
+        text: Ungido (tradução grega de "Messias")
+      - id: c
+        text: Carpinteiro
+    answer: b
+    explanation: '"Cristo" vem da tradução grega da palavra hebraica "Messias", que quer dizer "ungido" (CIC §436).'
+  - id: significado-de-jesus
+    type: multiple_choice
+    prompt: O que quer dizer o nome "Jesus" em hebraico?
+    options:
+      - id: a
+        text: Deus salva
+      - id: b
+        text: Filho do carpinteiro
+      - id: c
+        text: Rei de Israel
+    answer: a
+    explanation: Segundo o Catecismo, em hebraico "Jesus" quer dizer "Deus salva" (CIC §430).
+  - id: metade-deus-metade-homem
+    type: true_false
+    prompt: Segundo a lição, a Igreja ensina que Jesus é em parte Deus e em parte homem.
+    answer: false
+    explanation: O Catecismo diz que a Encarnação não significa que Jesus seja em parte Deus e em parte homem; ele é verdadeiro Deus e verdadeiro homem (CIC §464 e §469).

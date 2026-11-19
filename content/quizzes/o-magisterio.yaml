@@ -1,0 +1,43 @@
+id: o-magisterio
+natureza: doutrinaria
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: introducao
+referencias:
+  - tipo: catecismo
+    citacao: CIC §85–86, §88
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p1s1c2_50-141_po.html
+  - tipo: concilio
+    citacao: Dei Verbum 10
+    url: https://www.vatican.va/archive/hist_councils/ii_vatican_council/documents/vat-ii_const_19651118_dei-verbum_po.html
+pass: 2
+questions:
+  - id: quem-exerce
+    type: multiple_choice
+    prompt: Segundo a lição, a quem foi confiado o encargo de interpretar de forma autêntica a Palavra de Deus?
+    options:
+      - id: a
+        text: A cada fiel, individualmente
+      - id: b
+        text: Aos bispos em comunhão com o sucessor de Pedro, o bispo de Roma
+      - id: c
+        text: Aos professores de teologia
+    answer: b
+    explanation: A interpretação autêntica foi confiada só ao Magistério vivo da Igreja, isto é, aos bispos em comunhão com o sucessor de Pedro (CIC §85; Dei Verbum 10).
+  - id: acima-da-palavra
+    type: true_false
+    prompt: Segundo a lição, o Magistério está acima da Palavra de Deus.
+    answer: false
+    explanation: O Magistério não está acima da Palavra de Deus, mas a seu serviço, ensinando apenas o que foi transmitido (CIC §86; Dei Verbum 10).
+  - id: o-que-e-dogma
+    type: multiple_choice
+    prompt: Segundo a lição, o que é um dogma?
+    options:
+      - id: a
+        text: Uma opinião pessoal de um teólogo
+      - id: b
+        text: Uma verdade da Revelação que a Igreja propõe de modo que obriga a uma adesão irrevogável de fé
+      - id: c
+        text: Uma tradição local que pode ser abandonada a qualquer momento
+    answer: b
+    explanation: O Magistério usa plenamente a sua autoridade quando define dogmas, propondo verdades da Revelação de modo que obriga a uma adesão irrevogável de fé (CIC §88).

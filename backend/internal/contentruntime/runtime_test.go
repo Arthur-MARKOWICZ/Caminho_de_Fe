@@ -10,7 +10,7 @@ import (
 )
 
 func TestGetCatalogExposesFixtureTree(t *testing.T) {
-	rt := mustLoad(t, repoContentDir(t))
+	rt := mustLoad(t, fixtureContentDir(t))
 
 	catalog, err := rt.GetCatalog()
 	if err != nil {
@@ -125,7 +125,7 @@ func TestLoadRejectsCatalogWithUnknownLesson(t *testing.T) {
 }
 
 func TestGetLessonExposesFixtureFields(t *testing.T) {
-	rt := mustLoad(t, repoContentDir(t))
+	rt := mustLoad(t, fixtureContentDir(t))
 
 	lesson, err := rt.GetLesson("primeira-licao")
 	if err != nil {
@@ -166,7 +166,7 @@ func TestGetLessonIgnoresUnknownFrontmatterKeys(t *testing.T) {
 }
 
 func TestGetLessonUnknownIdentifierReturnsNotFound(t *testing.T) {
-	rt := mustLoad(t, repoContentDir(t))
+	rt := mustLoad(t, fixtureContentDir(t))
 
 	lesson, err := rt.GetLesson("unknown-lesson")
 	if err == nil {
@@ -213,7 +213,7 @@ func TestCompleteLessonSurvivesReload(t *testing.T) {
 }
 
 func TestCompleteLessonUnknownReturnsNotFound(t *testing.T) {
-	rt := mustLoad(t, repoContentDir(t))
+	rt := mustLoad(t, fixtureContentDir(t))
 
 	err := rt.CompleteLesson("unknown-lesson")
 	if err == nil {
@@ -233,7 +233,7 @@ func TestCompleteLessonUnknownReturnsNotFound(t *testing.T) {
 }
 
 func TestCompleteLessonIsIdempotent(t *testing.T) {
-	rt := mustLoad(t, repoContentDir(t))
+	rt := mustLoad(t, fixtureContentDir(t))
 
 	if err := rt.CompleteLesson("explorar-o-catalogo"); err != nil {
 		t.Fatalf("first CompleteLesson: %v", err)
@@ -258,7 +258,7 @@ func TestCompleteLessonIsIdempotent(t *testing.T) {
 }
 
 func TestRecordActivitySurvivesReload(t *testing.T) {
-	rtDir := repoContentDir(t)
+	rtDir := fixtureContentDir(t)
 	dbPath := filepath.Join(t.TempDir(), "progress.sqlite")
 
 	rt, err := Load(rtDir, dbPath)
@@ -297,7 +297,7 @@ func TestRecordActivitySurvivesReload(t *testing.T) {
 }
 
 func TestRecordActivityRejectsPathThatDoesNotListLesson(t *testing.T) {
-	rt := mustLoad(t, repoContentDir(t))
+	rt := mustLoad(t, fixtureContentDir(t))
 	listed := ActivityPath{
 		TrailID:  "esboco",
 		CourseID: "primeiros-passos",
@@ -329,7 +329,7 @@ func TestRecordActivityRejectsPathThatDoesNotListLesson(t *testing.T) {
 }
 
 func TestProgressEmptyStoreHasNoActivityOrCompletions(t *testing.T) {
-	rt := mustLoad(t, repoContentDir(t))
+	rt := mustLoad(t, fixtureContentDir(t))
 
 	progress, err := rt.Progress()
 	if err != nil {
@@ -352,7 +352,7 @@ func TestProgressEmptyStoreHasNoActivityOrCompletions(t *testing.T) {
 }
 
 func TestProgressFractionsCountSharedLessonOncePerTrail(t *testing.T) {
-	contentDir := repoContentDir(t)
+	contentDir := fixtureContentDir(t)
 	before := readContentFiles(t, contentDir)
 
 	rt := mustLoad(t, contentDir)
@@ -419,7 +419,7 @@ func readContentFiles(t *testing.T, contentDir string) map[string][]byte {
 }
 
 func TestCompleteLessonDoesNotReplaceLastActivity(t *testing.T) {
-	rt := mustLoad(t, repoContentDir(t))
+	rt := mustLoad(t, fixtureContentDir(t))
 	want := ActivityPath{
 		TrailID:  "esboco",
 		CourseID: "primeiros-passos",
@@ -498,11 +498,11 @@ func mustLoad(t *testing.T, contentDir string) *Runtime {
 	return rt
 }
 
-func repoContentDir(t *testing.T) string {
+func fixtureContentDir(t *testing.T) string {
 	t.Helper()
 	_, file, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("runtime.Caller failed")
 	}
-	return filepath.Clean(filepath.Join(filepath.Dir(file), "..", "..", "..", "content"))
+	return filepath.Clean(filepath.Join(filepath.Dir(file), "testdata", "fixture"))
 }

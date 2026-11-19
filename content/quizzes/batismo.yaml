@@ -1,0 +1,40 @@
+id: batismo
+natureza: doutrinaria
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: sacramentos
+referencias:
+  - tipo: catecismo
+    citacao: CIC §1213–1272
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p2s2cap1_1210-1419_po.html
+pass: 2
+questions:
+  - id: porta-dos-sacramentos
+    type: multiple_choice
+    prompt: Segundo a lição, por que o Batismo é chamado de "porta"?
+    options:
+      - id: a
+        text: Porque dá acesso aos outros sacramentos e é o fundamento da vida cristã.
+      - id: b
+        text: Porque é celebrado sempre na porta da igreja.
+      - id: c
+        text: Porque é o último sacramento que um cristão recebe.
+    answer: a
+    explanation: O Catecismo chama o Batismo de fundamento de toda a vida cristã e de porta que dá acesso aos outros sacramentos (doutrinária; CIC §1213).
+  - id: significado-do-nome
+    type: multiple_choice
+    prompt: De acordo com a lição, o que significa a palavra grega de onde vem "batizar"?
+    options:
+      - id: a
+        text: Abençoar.
+      - id: b
+        text: Mergulhar, imergir.
+      - id: c
+        text: Ungir com óleo.
+    answer: b
+    explanation: Batizar significa mergulhar ou imergir; a imersão simboliza morrer e ressuscitar com Cristo (doutrinária; CIC §1214).
+  - id: batismo-nao-se-repete
+    type: true_false
+    prompt: Segundo a lição, uma pessoa já batizada pode receber o Batismo de novo.
+    answer: false
+    explanation: O Batismo imprime um selo espiritual indelével e, por isso, não pode ser repetido (doutrinária; CIC §1272).

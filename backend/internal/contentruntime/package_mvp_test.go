@@ -1,0 +1,399 @@
+package contentruntime
+
+import (
+	"context"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+
+	"gopkg.in/yaml.v3"
+)
+
+// Pacote real do MVP (issue 09): estes testes leem o content/ do repositório,
+// não o fixture de testdata/. O conteúdo editorial é checado pelo fluxo de
+// revisão; aqui só a estrutura, a cobertura e o status editorial.
+
+
+var (
+	mvpTrailIDs        = []string{"introducao", "historia", "sacramentos"}
+	mvpSacramentLesson = []string{
+		"batismo", "confirmacao", "eucaristia", "penitencia-e-reconciliacao",
+		"uncao-dos-enfermos", "ordem", "matrimonio",
+	}
+	primaryReferenceKinds = map[string]bool{"catecismo": true, "biblia": true, "concilio": true, "magisterio": true}
+)
+
+const (
+	mvpMinLessons        = 30
+	mvpMaxLessons        = 50
+	mvpMinQuestions      = 90
+	mvpMinQuizQuestions  = 2
+	mvpSymbolsCategory   = "simbolos"
+	mvpMinSymbols        = 6
+	mvpMinTimelineEvents = 15
+)
+
+// checkMVPPackage returns one problem per violation, each naming the item.
+func checkMVPPackage(rt *Runtime) []string {
+	var problems []string
+	add := func(format string, args ...any) {
+		problems = append(problems, fmt.Sprintf(format, args...))
+	}
+
+	trails := map[string]Trail{}
+	lessonIDs := map[string]bool{}
+	for _, t := range rt.catalog.Trails {
+		trails[t.ID] = t
+		for _, c := range t.Courses {
+			for _, m := range c.Modules {
+				for _, l := range m.Lessons {
+					lessonIDs[l.ID] = true
+				}
+			}
+		}
+	}
+	for _, id := range mvpTrailIDs {
+		if _, ok := trails[id]; !ok {
+			add("trilha %q ausente do catálogo", id)
+		}
+	}
+	if n := len(lessonIDs); n < mvpMinLessons || n > mvpMaxLessons {
+		add("catálogo tem %d lições únicas, esperado entre %d e %d", n, mvpMinLessons, mvpMaxLessons)
+	}
+
+	if sac, ok := trails["sacramentos"]; ok {
+		inTrail := map[string]bool{}
+		for _, c := range sac.Courses {
+			for _, m := range c.Modules {
+				for _, l := range m.Lessons {
+					inTrail[l.ID] = true
+				}
+			}
+		}
+		for _, id := range mvpSacramentLesson {
+			if !inTrail[id] {
+				add("trilha sacramentos sem a lição %q", id)
+			}
+		}
+	}
+
+	questions := 0
+	for id := range lessonIDs {
+		lesson, ok := rt.lessons[id]
+		if !ok {
+			continue
+		}
+		if lesson.QuizID == "" {
+			add("lição %q sem quiz", id)
+			continue
+		}
+		if q := len(rt.quizzes[lesson.QuizID].Questions); q < mvpMinQuizQuestions {
+			add("quiz %q tem %d pergunta(s), esperado ao menos %d", lesson.QuizID, q, mvpMinQuizQuestions)
+		}
+	}
+	for _, quiz := range rt.quizzes {
+		questions += len(quiz.Questions)
+	}
+	if questions < mvpMinQuestions {
+		add("pacote tem %d perguntas, esperado ao menos %d", questions, mvpMinQuestions)
+	}
+
+	symbols := 0
+	for _, e := range rt.library.entries {
+		if e.CategoryID == mvpSymbolsCategory {
+			symbols++
+		}
+	}
+	if symbols < mvpMinSymbols {
+		add("categoria %q tem %d entradas, esperado ao menos %d", mvpSymbolsCategory, symbols, mvpMinSymbols)
+	}
+	if n := len(rt.timeline.events); n < mvpMinTimelineEvents {
+		add("linha do tempo tem %d eventos, esperado ao menos %d", n, mvpMinTimelineEvents)
+	}
+
+	problems = append(problems, checkPublished(rt)...)
+	return problems
+}
+
+// checkPublished reports every item that is not published and every
+// doctrinal item without a primary reference.
+func checkPublished(rt *Runtime) []string {
+	var problems []string
+	check := func(kind, id string, ed Editorial) {
+		if ed.Status != EditorialPublished {
+			problems = append(problems, fmt.Sprintf("%s %q está %s", kind, id, ed.Status))
+		}
+		if ed.Nature == NatureDoctrinal && !hasPrimaryReference(ed) {
+			problems = append(problems, fmt.Sprintf("%s %q é doutrinaria sem referência primária", kind, id))
+		}
+	}
+	for id, l := range rt.lessons {
+		check("lição", id, l.Editorial)
+	}
+	for id, q := range rt.quizzes {
+		check("quiz", id, q.Editorial)
+	}
+	for _, e := range rt.library.entries {
+		check("entrada da biblioteca", e.ID, e.Editorial)
+	}
+	for _, g := range rt.glossary {
+		check("termo do glossário", g.ID, g.Editorial)
+	}
+	for _, ev := range rt.timeline.events {
+		check("evento", ev.ID, ev.Editorial)
+	}
+	return problems
+}
+
+func hasPrimaryReference(ed Editorial) bool {
+	for _, r := range ed.References {
+		if primaryReferenceKinds[r.Kind] {
+			return true
+		}
+	}
+	return false
+}
+
+func TestRepositoryPackageMeetsMVPScope(t *testing.T) {
+	rt := mustLoad(t, repositoryContentDir(t))
+	for _, p := range checkMVPPackage(rt) {
+		t.Error(p)
+	}
+}
+
+func TestRepositoryPackageFullLoop(t *testing.T) {
+	rt := mustLoad(t, repositoryContentDir(t))
+	ctx := context.Background()
+
+	cat, err := rt.GetCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var trail Trail
+	for _, tr := range cat.Trails {
+		if tr.ID == "sacramentos" {
+			trail = tr
+		}
+	}
+	if trail.ID == "" {
+		t.Fatal("trilha sacramentos ausente")
+	}
+	lessonID := trail.Courses[0].Modules[0].Lessons[0].ID
+	lesson, err := rt.GetLesson(lessonID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	quiz := rt.quizzes[lesson.QuizID]
+	answers := make([]Answer, 0, len(quiz.Questions))
+	for _, q := range quiz.Questions {
+		answers = append(answers, Answer{QuestionID: q.ID, OptionID: q.Answer})
+	}
+	result, err := rt.SubmitQuizAttempt(ctx, quiz.ID, answers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.Passed {
+		t.Fatalf("tentativa com todas as respostas certas não passou: %+v", result)
+	}
+
+	progress, err := rt.Progress()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !containsString(progress.CompletedLessonIDs, lessonID) {
+		t.Errorf("lição %q não aparece como concluída", lessonID)
+	}
+	for _, pt := range progress.Trails {
+		if pt.ID == "sacramentos" && pt.Completed != 1 {
+			t.Errorf("trilha sacramentos com %d concluídas, want 1", pt.Completed)
+		}
+	}
+}
+
+func TestMVPCheckDetectsMissingTrail(t *testing.T) {
+	dir := copyRepositoryContent(t)
+	editCatalog(t, dir, func(c *catalogFile) {
+		kept := c.Trails[:0]
+		for _, tr := range c.Trails {
+			if tr.ID != "sacramentos" {
+				kept = append(kept, tr)
+			}
+		}
+		c.Trails = kept
+	})
+	assertProblem(t, checkMVPPackage(mustLoad(t, dir)), `trilha "sacramentos" ausente`)
+}
+
+func TestMVPCheckDetectsLessonWithoutQuiz(t *testing.T) {
+	dir := copyRepositoryContent(t)
+	lessonID := firstCatalogLesson(t, dir)
+	removeQuizFromLesson(t, dir, lessonID)
+	assertProblem(t, checkMVPPackage(mustLoad(t, dir)), `lição "`+lessonID+`" sem quiz`)
+}
+
+func TestMVPCheckDetectsDraftAndSecondaryOnlyDoctrine(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, dir, "catalog.yaml", "trails: []\n")
+	if err := os.MkdirAll(filepath.Join(dir, "lessons"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, dir, "glossary/rascunho.md", "---\nid: rascunho\ntermo: Rascunho\nnatureza: interpretativa\n---\nTermo sem referência.\n")
+	writeFile(t, dir, "glossary/doutrina.md", `---
+id: doutrina
+termo: Doutrina
+natureza: doutrinaria
+responsavelEditorial: Editor
+classificacaoTematica: glossario
+dataPublicacao: 2026-11-17
+dataUltimaRevisao: 2026-11-17
+referencias:
+  - tipo: outra
+    citacao: Obra secundária
+---
+Termo com fonte só secundária.
+`)
+	problems := checkPublished(mustLoad(t, dir))
+	assertProblem(t, problems, `termo do glossário "rascunho" está draft`)
+	assertProblem(t, problems, `termo do glossário "doutrina" é doutrinaria sem referência primária`)
+	for _, p := range problems {
+		if strings.Contains(p, `"doutrina" está`) {
+			t.Errorf("termo publicado reportado como draft: %s", p)
+		}
+	}
+}
+
+func TestFixtureKeepsDrafts(t *testing.T) {
+	rt := mustLoad(t, fixtureContentDir(t))
+	if len(checkPublished(rt)) == 0 {
+		t.Fatal("fixture de teste deveria conter drafts")
+	}
+}
+
+// --- helpers ---
+
+func repositoryContentDir(t *testing.T) string {
+	t.Helper()
+	_, file, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("runtime.Caller failed")
+	}
+	return filepath.Clean(filepath.Join(filepath.Dir(file), "..", "..", "..", "content"))
+}
+
+func copyRepositoryContent(t *testing.T) string {
+	t.Helper()
+	src := repositoryContentDir(t)
+	dst := t.TempDir()
+	err := filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(src, path)
+		target := filepath.Join(dst, rel)
+		if d.IsDir() {
+			return os.MkdirAll(target, 0o755)
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(target, data, 0o644)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dst
+}
+
+func editCatalog(t *testing.T, dir string, edit func(*catalogFile)) {
+	t.Helper()
+	path := filepath.Join(dir, "catalog.yaml")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var c catalogFile
+	if err := yaml.Unmarshal(data, &c); err != nil {
+		t.Fatal(err)
+	}
+	edit(&c)
+	out, err := yaml.Marshal(c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, out, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func firstCatalogLesson(t *testing.T, dir string) string {
+	t.Helper()
+	var id string
+	editCatalog(t, dir, func(c *catalogFile) {
+		id = c.Trails[0].Courses[0].Modules[0].Lessons[0]
+	})
+	return id
+}
+
+// removeQuizFromLesson drops the lesson's quiz reference and its quiz file,
+// so the package still loads.
+func removeQuizFromLesson(t *testing.T, dir, lessonID string) {
+	t.Helper()
+	path := filepath.Join(dir, "lessons", lessonID+".md")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var quizID string
+	var kept []string
+	for _, line := range strings.Split(string(data), "\n") {
+		if strings.HasPrefix(line, "quiz:") {
+			quizID = strings.TrimSpace(strings.TrimPrefix(line, "quiz:"))
+			continue
+		}
+		kept = append(kept, line)
+	}
+	if quizID == "" {
+		t.Fatalf("lição %q não tem quiz para remover", lessonID)
+	}
+	if err := os.WriteFile(path, []byte(strings.Join(kept, "\n")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(dir, "quizzes", quizID+".yaml")); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func writeFile(t *testing.T, dir, rel, content string) {
+	t.Helper()
+	path := filepath.Join(dir, rel)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func assertProblem(t *testing.T, problems []string, want string) {
+	t.Helper()
+	for _, p := range problems {
+		if strings.Contains(p, want) {
+			return
+		}
+	}
+	t.Errorf("nenhum problema contém %q; problemas: %v", want, problems)
+}
+
+func containsString(list []string, s string) bool {
+	for _, v := range list {
+		if v == s {
+			return true
+		}
+	}
+	return false
+}

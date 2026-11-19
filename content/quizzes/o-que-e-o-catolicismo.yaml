@@ -1,0 +1,43 @@
+id: o-que-e-o-catolicismo
+natureza: doutrinaria
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: introducao
+referencias:
+  - tipo: catecismo
+    citacao: CIC §1–3, §11, §13
+    url: https://www.vatican.va/archive/cathechism_po/index_new/prologo%201-25_po.html
+  - tipo: catecismo
+    citacao: CIC §830–831
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p1s2cap3_683-1065_po.html
+pass: 2
+questions:
+  - id: significado-de-catolico
+    type: multiple_choice
+    prompt: Segundo a lição, o que significa a palavra "católico"?
+    options:
+      - id: a
+        text: Antigo, no sentido de "o mais velho"
+      - id: b
+        text: Universal, no sentido de "segundo a totalidade"
+      - id: c
+        text: Romano, no sentido de "ligado à cidade de Roma"
+    answer: b
+    explanation: A lição explica que "católico" significa "universal", no sentido de "segundo a totalidade" ou "segundo a integridade" (CIC §830).
+  - id: quatro-pilares
+    type: multiple_choice
+    prompt: Quais são os quatro "pilares" em torno dos quais o Catecismo organiza a fé?
+    options:
+      - id: a
+        text: Credo, sacramentos, vida da fé (Mandamentos) e oração (Pai-Nosso)
+      - id: b
+        text: Bíblia, história, arte e música
+      - id: c
+        text: Papa, bispos, padres e leigos
+    answer: a
+    explanation: Segundo o Catecismo, a catequese se articula em torno da profissão de fé, dos sacramentos, da vida da fé e da oração (CIC §13).
+  - id: missao-dos-apostolos
+    type: true_false
+    prompt: Segundo a lição, Cristo enviou os Apóstolos com a missão de anunciar o Evangelho a todos os povos.
+    answer: true
+    explanation: O Catecismo lembra que Cristo enviou os Apóstolos com o mandato de anunciar o Evangelho a todas as nações (CIC §2).

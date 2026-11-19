@@ -489,7 +489,7 @@ export interface components {
             /** @description Data da última revisão (AAAA-MM-DD) */
             lastReviewedOn?: string;
             /**
-             * @description published quando há responsável, classificação, as duas datas e ao menos uma referência
+             * @description published quando há classificação, as duas datas e ao menos uma referência (o responsável é opcional)
              * @enum {string}
              */
             status: "draft" | "published";

@@ -1,0 +1,52 @@
+id: cruzadas
+natureza: historica
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: historia
+referencias:
+  - tipo: outra
+    citacao: "Vatican News, Curiosidades da Bíblia - A cidade de Jerusalém (jul. 2025)"
+    url: https://www.vaticannews.va/pt/igreja/news/2025-07/curiosidades-biblia-cidade-jerusalem.html
+  - tipo: outra
+    citacao: "Vatican News, As origens da religião da Rússia (out. 2025)"
+    url: https://www.vaticannews.va/pt/mundo/news/2025-10/origens-religiao-russia-padre-stefano-caprio.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Audiência Geral de 27/01/2010 (São Francisco de Assis)"
+    url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2010/documents/hf_ben-xvi_aud_20100127.html
+  - tipo: magisterio
+    citacao: "João Paulo II, Visita ao Arcebispo de Atenas, 04/05/2001 (em francês)"
+    url: https://www.vatican.va/content/john-paul-ii/fr/speeches/2001/may/documents/hf_jp-ii_spe_20010504_archbishop-athens.html
+  - tipo: outra
+    citacao: "Comissão Teológica Internacional, Memória e reconciliação (2000), §1.4, §4, §5.1, §5.3"
+    url: https://www.vatican.va/roman_curia/congregations/cfaith/cti_documents/rc_con_cfaith_doc_20000307_memory-reconc-itc_po.html
+pass: 2
+questions:
+  - id: inicio-cruzadas
+    type: multiple_choice
+    prompt: "Segundo a lição, quando e com quem começaram as Cruzadas?"
+    options:
+      - id: a
+        text: "Em 1095, com a pregação do Papa Urbano II em Clermont."
+      - id: b
+        text: "Em 313, com o imperador Constantino."
+      - id: c
+        text: "Em 1517, com Martinho Lutero."
+    answer: a
+    explanation: "O Vatican News situa em 1095 a pregação de Urbano II no Concílio de Clermont para a conquista de Jerusalém (histórica)."
+  - id: memoria-reconciliacao
+    type: true_false
+    prompt: "Segundo a lição, o documento Memória e reconciliação propõe julgar as Cruzadas sem levar em conta o contexto da época."
+    answer: false
+    explanation: "O documento pede primeiro um juízo histórico rigoroso, entrando no mundo de quem viveu os fatos, como base para uma avaliação teológica (Comissão Teológica Internacional, 2000, §4 e §5.1; avaliação atribuída)."
+  - id: francisco-sultao
+    type: multiple_choice
+    prompt: "Segundo a lição, o que São Francisco de Assis fez em 1219?"
+    options:
+      - id: a
+        text: "Foi ao Egito falar com o sultão muçulmano."
+      - id: b
+        text: "Pregou a primeira Cruzada em Clermont."
+      - id: c
+        text: "Participou do saque de Constantinopla."
+    answer: a
+    explanation: "Bento XVI narra que, em 1219, Francisco obteve permissão para ir ao Egito falar com o sultão (Audiência Geral de 27/01/2010)."

@@ -1,0 +1,40 @@
+id: eucaristia-na-missa
+natureza: doutrinaria
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: sacramentos
+referencias:
+  - tipo: catecismo
+    citacao: CIC §1332, §1346, §1352
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p2s2cap1_1210-1419_po.html
+pass: 2
+questions:
+  - id: dois-grandes-momentos
+    type: multiple_choice
+    prompt: Segundo a lição, quais são os dois grandes momentos da Missa?
+    options:
+      - id: a
+        text: Liturgia da Palavra e liturgia eucarística.
+      - id: b
+        text: Procissão de entrada e procissão de saída.
+      - id: c
+        text: Coleta e bênção final.
+    answer: a
+    explanation: O Catecismo ensina que a Missa se desdobra em liturgia da Palavra e liturgia eucarística, que formam um só ato de culto (doutrinária; CIC §1346).
+  - id: coracao-da-celebracao
+    type: true_false
+    prompt: Segundo a lição, a oração eucarística (anáfora) é o coração e o ponto alto da celebração.
+    answer: true
+    explanation: O Catecismo apresenta a oração eucarística, de ação de graças e de consagração, como coração e cume da celebração (doutrinária; CIC §1352).
+  - id: origem-do-nome-missa
+    type: multiple_choice
+    prompt: De acordo com a lição, de onde vem o nome "Missa"?
+    options:
+      - id: a
+        text: Do envio final dos fiéis (em latim, missio) para viver a vontade de Deus no dia a dia.
+      - id: b
+        text: Do nome do primeiro cristão que celebrou a Eucaristia.
+      - id: c
+        text: Da palavra grega para "refeição".
+    answer: a
+    explanation: O Catecismo explica que a celebração se chama Santa Missa porque termina com o envio dos fiéis (missio) (doutrinária; CIC §1332).

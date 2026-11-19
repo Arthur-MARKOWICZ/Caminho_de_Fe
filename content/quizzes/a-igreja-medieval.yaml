@@ -1,0 +1,49 @@
+id: a-igreja-medieval
+natureza: historica
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: historia
+referencias:
+  - tipo: magisterio
+    citacao: "Bento XVI, Audiência Geral de 09/04/2008 (São Bento de Núrsia)"
+    url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2008/documents/hf_ben-xvi_aud_20080409.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Audiência Geral de 28/05/2008 (São Gregório Magno)"
+    url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2008/documents/hf_ben-xvi_aud_20080528.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Audiência Geral de 18/11/2009 (As catedrais)"
+    url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2009/documents/hf_ben-xvi_aud_20091118.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Audiência Geral de 13/01/2010 (As Ordens Mendicantes)"
+    url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2010/documents/hf_ben-xvi_aud_20100113.html
+pass: 2
+questions:
+  - id: sao-bento
+    type: multiple_choice
+    prompt: "Segundo a lição, por que São Bento foi proclamado padroeiro da Europa?"
+    options:
+      - id: a
+        text: "Porque foi o primeiro Papa nascido na Europa."
+      - id: b
+        text: "Porque sua obra teve influência fundamental na civilização e na cultura europeia."
+      - id: c
+        text: "Porque liderou a primeira Cruzada."
+    answer: b
+    explanation: "Bento XVI afirma que a obra de São Bento influenciou de modo fundamental a cultura europeia; Paulo VI o proclamou padroeiro da Europa (Audiência Geral de 09/04/2008)."
+  - id: mendicantes-seculo
+    type: true_false
+    prompt: "Segundo a lição, franciscanos e dominicanos surgiram no século XIII e construíram seus conventos nas cidades."
+    answer: true
+    explanation: "Bento XVI situa as ordens mendicantes no século XIII e explica que os frades se instalaram nas cidades, que cresciam (Audiência Geral de 13/01/2010)."
+  - id: gregorio-inglaterra
+    type: multiple_choice
+    prompt: "Segundo a lição, o que fez São Gregório Magno em relação à Inglaterra?"
+    options:
+      - id: a
+        text: "Liderou pessoalmente um exército até lá."
+      - id: b
+        text: "Enviou monges para evangelizá-la."
+      - id: c
+        text: "Fundou ali a primeira universidade."
+    answer: b
+    explanation: "Bento XVI conta que Gregório enviou monges para evangelizar a Inglaterra (Audiência Geral de 28/05/2008)."

@@ -1,0 +1,46 @@
+id: classificacao-dos-sacramentos
+natureza: doutrinaria
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: sacramentos
+referencias:
+  - tipo: catecismo
+    citacao: CIC §1211–1212
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p2s2cap1_1210-1419_po.html
+  - tipo: catecismo
+    citacao: CIC §1421
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p2s2cap1_1420-1532_po.html
+  - tipo: catecismo
+    citacao: CIC §1534
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p2s2cap3_1533-1666_po.html
+pass: 2
+questions:
+  - id: grupo-da-iniciacao
+    type: multiple_choice
+    prompt: Quais sacramentos formam a iniciação cristã, segundo a lição?
+    options:
+      - id: a
+        text: Batismo, Confirmação e Eucaristia.
+      - id: b
+        text: Batismo, Penitência e Matrimônio.
+      - id: c
+        text: Ordem, Matrimônio e Unção dos Enfermos.
+    answer: a
+    explanation: A lição mostra que Batismo, Confirmação e Eucaristia lançam os alicerces da vida cristã (doutrinária; CIC §1212).
+  - id: grupo-da-cura
+    type: multiple_choice
+    prompt: Segundo a lição, quais são os dois sacramentos de cura?
+    options:
+      - id: a
+        text: Ordem e Matrimônio.
+      - id: b
+        text: Penitência e Unção dos Enfermos.
+      - id: c
+        text: Confirmação e Eucaristia.
+    answer: b
+    explanation: O Catecismo apresenta a Penitência e a Unção dos Enfermos como os sacramentos que continuam a obra de cura e de salvação de Cristo (doutrinária; CIC §1421).
+  - id: servico-da-comunhao
+    type: true_false
+    prompt: Segundo a lição, Ordem e Matrimônio são ordenados à salvação de outras pessoas, por meio do serviço.
+    answer: true
+    explanation: O Catecismo diz que Ordem e Matrimônio são ordenados à salvação de outrem e contribuem para a salvação pessoal por meio do serviço aos outros (doutrinária; CIC §1534).

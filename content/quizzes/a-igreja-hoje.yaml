@@ -1,0 +1,52 @@
+id: a-igreja-hoje
+natureza: historica
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: historia
+referencias:
+  - tipo: outra
+    citacao: "Vatican News, Anuário Pontifício 2026 e Annuarium Statisticum Ecclesiae 2024 (mar. 2026)"
+    url: https://www.vaticannews.va/pt/vaticano/news/2026-03/anuario-pontificio-2026-annuarium-statisticum-ecclesiae-2024.html
+  - tipo: outra
+    citacao: "Santa Sé, Biografia do Santo Padre Leão XIV"
+    url: https://www.vatican.va/content/leo-xiv/pt/biography/documents/biografia_leone-xiv.html
+  - tipo: outra
+    citacao: "Vatican News, Robert Francis Prevost, ecco la biografia del nuovo Papa (08/05/2025)"
+    url: https://www.vaticannews.va/it/papa/news/2025-05/nuovo-papa-prevost-agostiniano.html
+  - tipo: magisterio
+    citacao: "Leão XIV, Audiência Geral de 02/09/2026 (Gaudium et spes)"
+    url: https://www.vatican.va/content/leo-xiv/pt/audiences/2026/documents/20260902-udienza-generale.html
+  - tipo: concilio
+    citacao: "Ad Gentes 2"
+    url: https://www.vatican.va/archive/hist_councils/ii_vatican_council/documents/vat-ii_decree_19651207_ad-gentes_po.html
+pass: 2
+questions:
+  - id: crescimento-africa
+    type: multiple_choice
+    prompt: "Segundo os dados de 2024 citados na lição, quanto cresceu em um ano o número de católicos na África?"
+    options:
+      - id: a
+        text: "17,8%."
+      - id: b
+        text: "2,7%."
+      - id: c
+        text: "47,7%."
+    answer: b
+    explanation: "O Vatican News, com base no Anuário Pontifício 2026, registra crescimento de 2,7% no número de católicos na África em 2024. Os outros números da lição são outros dados: 17,8% é a parcela de católicos na população mundial, e 47,7% é a parcela dos católicos que vive na América."
+  - id: papa-atual
+    type: true_false
+    prompt: "Segundo a lição, Leão XIV, eleito em 2025, é o primeiro Papa vindo dos Estados Unidos."
+    answer: true
+    explanation: "Biografia do Santo Padre Leão XIV publicada no site do Vaticano; o Vatican News registra os mesmos dados."
+  - id: continente-mais-catolicos
+    type: multiple_choice
+    prompt: "Segundo os dados citados na lição, qual continente reúne a maior parte dos católicos do mundo?"
+    options:
+      - id: a
+        text: "A América."
+      - id: b
+        text: "A Europa."
+      - id: c
+        text: "A Ásia."
+    answer: a
+    explanation: "O Vatican News, com base no Anuário Pontifício 2026, informa que a América concentra 47,7% dos católicos (dados de 2024)."

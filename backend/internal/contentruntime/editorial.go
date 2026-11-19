@@ -102,7 +102,8 @@ func parseEditorial(fm editorialFrontmatter) (Editorial, error) {
 		LastReviewedOn: reviewed,
 		Status:         EditorialDraft,
 	}
-	if ed.Editor != "" && ed.Theme != "" && ed.PublishedOn != "" && ed.LastReviewedOn != "" && len(ed.References) > 0 {
+	// The editor is optional: an item may be published without naming one.
+	if ed.Theme != "" && ed.PublishedOn != "" && ed.LastReviewedOn != "" && len(ed.References) > 0 {
 		ed.Status = EditorialPublished
 	}
 	return ed, nil

@@ -47,12 +47,13 @@ Never present interpretativa content as doutrinária. In UI copy and markdown, k
 
 Before content is treated as publishable, ensure:
 
-- `responsavelEditorial`
 - `referencias` (bibliographic / URLs from the hierarchy)
 - `dataPublicacao`
 - `dataUltimaRevisao`
 - `classificacaoTematica`
 - `natureza` (`doutrinaria` | `historica` | `interpretativa`)
+
+`responsavelEditorial` is optional (the project may publish without naming an editor).
 
 Missing fields → content stays **draft**, not published.
 

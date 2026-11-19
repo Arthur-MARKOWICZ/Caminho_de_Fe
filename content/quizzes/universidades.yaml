@@ -1,0 +1,46 @@
+id: universidades
+natureza: historica
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: historia
+referencias:
+  - tipo: magisterio
+    citacao: "Bento XVI, Audiência Geral de 28/10/2009 (Teologia monástica e teologia escolástica)"
+    url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2009/documents/hf_ben-xvi_aud_20091028.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Audiência Geral de 13/01/2010 (As Ordens Mendicantes)"
+    url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2010/documents/hf_ben-xvi_aud_20100113.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Audiência Geral de 02/06/2010 (São Tomás de Aquino)"
+    url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2010/documents/hf_ben-xvi_aud_20100602.html
+pass: 2
+questions:
+  - id: origem-universidades
+    type: multiple_choice
+    prompt: "Segundo a lição, de onde nasceram as primeiras universidades?"
+    options:
+      - id: a
+        text: "Das escolas das cidades (scholae), no final do século XII."
+      - id: b
+        text: "Dos quartéis do exército romano."
+      - id: c
+        text: "Das academias fundadas por Constantino."
+    answer: a
+    explanation: "Bento XVI explica que algumas scholae urbanas deram origem às universidades, nascidas no final do século XII (Audiências de 28/10/2009 e 13/01/2010)."
+  - id: tomas-fe-razao
+    type: true_false
+    prompt: "Segundo a lição, São Tomás de Aquino mostrou que existe uma harmonia natural entre a fé cristã e a razão."
+    answer: true
+    explanation: "É a síntese de Bento XVI sobre São Tomás (Audiência Geral de 02/06/2010)."
+  - id: teologia-escolastica
+    type: multiple_choice
+    prompt: "Segundo a lição, o que buscava a teologia escolástica?"
+    options:
+      - id: a
+        text: "Substituir a Escritura pela filosofia grega."
+      - id: b
+        text: "Evitar qualquer debate entre mestres e alunos."
+      - id: c
+        text: "Mostrar que os mistérios da fé são razoáveis, partindo de questões (quaestio)."
+    answer: c
+    explanation: "Bento XVI descreve a escolástica como feita por pessoas apaixonadas pela pesquisa, que queriam mostrar a razoabilidade da fé, com o método da quaestio (Audiência Geral de 28/10/2009)."

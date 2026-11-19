@@ -1,22 +1,87 @@
+# Pacote real do MVP (issue 09). Ids fixados antes da redação; ver
+# openspec/changes/pacote-conteudo-mvp/design.md (Decisão 3).
 trails:
-  - id: esboco
-    title: Esboço do aplicativo
+  - id: introducao
+    title: Introdução ao Catolicismo
     courses:
-      - id: primeiros-passos
-        title: Primeiros passos
+      - id: introducao-ao-catolicismo
+        title: Introdução ao Catolicismo
         modules:
-          - id: bem-vindo
-            title: Bem-vindo
+          - id: fundamentos
+            title: Fundamentos
             lessons:
-              - primeira-licao
-              - explorar-o-catalogo
-  - id: navegacao
-    title: Navegação livre
+              - o-que-e-o-catolicismo
+              - quem-e-jesus-cristo
+              - o-que-e-a-igreja
+              - fundamentos-da-fe-crista
+              - a-santissima-trindade
+          - id: revelacao
+            title: A Revelação
+            lessons:
+              - a-biblia
+              - escritura-e-tradicao
+              - o-magisterio
+          - id: estrutura
+            title: Estrutura da Igreja
+            lessons:
+              - estrutura-da-igreja
+              - igreja-particular-e-paroquia
+  - id: historia
+    title: História da Igreja
     courses:
-      - id: catalogo
-        title: O catálogo
+      - id: historia-da-igreja
+        title: História da Igreja
         modules:
-          - id: exploracao
-            title: Exploração
+          - id: origens
+            title: Origens
             lessons:
-              - explorar-o-catalogo
+              - jesus-e-os-apostolos
+              - primeiras-comunidades
+              - perseguicoes
+              - constantino-e-a-liberdade-religiosa
+              - primeiros-concilios
+          - id: medieval
+            title: Idade Média
+            lessons:
+              - a-igreja-medieval
+              - cruzadas
+              - universidades
+          - id: moderna
+            title: Idade Moderna
+            lessons:
+              - reforma-protestante
+              - concilio-de-trento
+              - expansao-missionaria
+          - id: contemporanea
+            title: Idade Contemporânea
+            lessons:
+              - concilio-vaticano-ii
+              - a-igreja-hoje
+  - id: sacramentos
+    title: Os sete sacramentos
+    courses:
+      - id: os-sete-sacramentos
+        title: Os sete sacramentos
+        modules:
+          - id: visao-geral
+            title: Visão geral
+            lessons:
+              - o-que-sao-sacramentos
+              - classificacao-dos-sacramentos
+          - id: iniciacao
+            title: Sacramentos da iniciação cristã
+            lessons:
+              - batismo
+              - confirmacao
+              - eucaristia
+              - eucaristia-na-missa
+          - id: cura
+            title: Sacramentos de cura
+            lessons:
+              - penitencia-e-reconciliacao
+              - uncao-dos-enfermos
+          - id: servico
+            title: Sacramentos do serviço da comunhão
+            lessons:
+              - ordem
+              - matrimonio

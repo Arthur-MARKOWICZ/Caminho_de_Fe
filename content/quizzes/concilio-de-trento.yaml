@@ -1,0 +1,61 @@
+id: concilio-de-trento
+natureza: historica
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: historia
+referencias:
+  - tipo: outra
+    citacao: "Santa Sé, Jubileu 2000, Il Giubileo viaggio nella Storia (1525–1550)"
+    url: https://www.vatican.va/jubilee_2000/pilgrim/documents/ju_gp_15052000-6_it.html
+  - tipo: outra
+    citacao: "Santa Sé, Jubileu 2000, Il Giubileo viaggio nella storia (1575, Il rinnovamento della Chiesa)"
+    url: https://www.vatican.va/jubilee_2000/pilgrim/documents/ju_gp_01062000-6_it.html
+  - tipo: magisterio
+    citacao: "Paulo VI, Audiência Geral de 04/12/1963 (IV centenário do encerramento de Trento)"
+    url: https://www.vatican.va/content/paul-vi/it/audiences/1963/documents/hf_p-vi_aud_19631204.html
+  - tipo: catecismo
+    citacao: "CIC §1376"
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p2s2cap1_1210-1419_po.html
+  - tipo: magisterio
+    citacao: "João Paulo II, Catechesi Tradendae (1979), 13"
+    url: https://www.vatican.va/content/john-paul-ii/pt/apost_exhortations/documents/hf_jp-ii_exh_16101979_catechesi-tradendae.html
+  - tipo: magisterio
+    citacao: "João Paulo II, Audiência Geral de 04/11/1981"
+    url: https://www.vatican.va/content/john-paul-ii/pt/audiences/1981/documents/hf_jp-ii_aud_19811104.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Angelus de 04/11/2007"
+    url: https://www.vatican.va/content/benedict-xvi/pt/angelus/2007/documents/hf_ben-xvi_ang_20071104.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Mensagem Lumen caritatis (2010)"
+    url: https://www.vatican.va/content/benedict-xvi/pt/letters/2010/documents/hf_ben-xvi_let_20101101_lumen-caritatis.html
+pass: 2
+questions:
+  - id: datas-trento
+    type: multiple_choice
+    prompt: "Segundo a lição, entre que anos aconteceu o Concílio de Trento?"
+    options:
+      - id: a
+        text: "1517 a 1521."
+      - id: b
+        text: "1545 a 1563."
+      - id: c
+        text: "1962 a 1965."
+    answer: b
+    explanation: "Aberto em 13/12/1545 e concluído em 4/12/1563 (site do Jubileu 2000 no portal do Vaticano, páginas de 15/05/2000 e 01/06/2000)."
+  - id: seminarios
+    type: multiple_choice
+    prompt: "Qual destas instituições, segundo a lição, tem origem no Concílio de Trento?"
+    options:
+      - id: a
+        text: "As universidades."
+      - id: b
+        text: "Os seminários para a formação de padres."
+      - id: c
+        text: "As catacumbas."
+    answer: b
+    explanation: "João Paulo II afirma que a instituição dos seminários remonta ao Concílio de Trento (Audiência Geral de 04/11/1981)."
+  - id: catecismo-romano
+    type: true_false
+    prompt: "Segundo a lição, o Concílio de Trento deu prioridade à catequese e dele nasceu o Catecismo Romano."
+    answer: true
+    explanation: "João Paulo II, Catechesi Tradendae 13."

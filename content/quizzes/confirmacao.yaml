@@ -1,0 +1,40 @@
+id: confirmacao
+natureza: doutrinaria
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: sacramentos
+referencias:
+  - tipo: catecismo
+    citacao: CIC §1285–1313
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p2s2cap1_1210-1419_po.html
+pass: 2
+questions:
+  - id: origem-imposicao-das-maos
+    type: multiple_choice
+    prompt: Segundo a lição, que gesto dos Apóstolos a Tradição católica reconhece como origem da Confirmação?
+    options:
+      - id: a
+        text: A imposição das mãos para comunicar o dom do Espírito Santo.
+      - id: b
+        text: O lava-pés na Última Ceia.
+      - id: c
+        text: A partilha dos bens entre os primeiros cristãos.
+    answer: a
+    explanation: A lição mostra, com At 8,14-17, que os Apóstolos impunham as mãos para comunicar o Espírito Santo, gesto reconhecido como origem da Confirmação (doutrinária; CIC §1288 e §1315).
+  - id: ministro-ordinario
+    type: multiple_choice
+    prompt: Na Igreja latina, quem é o ministro ordinário da Confirmação, de acordo com a lição?
+    options:
+      - id: a
+        text: O diácono.
+      - id: b
+        text: O bispo.
+      - id: c
+        text: O padrinho do confirmando.
+    answer: b
+    explanation: No rito latino, o ministro ordinário da Confirmação é o bispo, que pode, em caso de necessidade, dar essa faculdade a padres (doutrinária; CIC §1313).
+  - id: confirmacao-uma-vez
+    type: true_false
+    prompt: Segundo a lição, a Confirmação é recebida uma só vez porque imprime um caráter.
+    answer: true
+    explanation: Como o Batismo, a Confirmação imprime um caráter indelével e é dada uma só vez (doutrinária; CIC §1304).

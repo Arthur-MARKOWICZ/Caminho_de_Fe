@@ -1,0 +1,40 @@
+id: penitencia-e-reconciliacao
+natureza: doutrinaria
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: sacramentos
+referencias:
+  - tipo: catecismo
+    citacao: CIC §1448–1467
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p2s2cap1_1420-1532_po.html
+pass: 2
+questions:
+  - id: atos-do-penitente
+    type: multiple_choice
+    prompt: Segundo a lição, quais são os três atos de quem se converte neste sacramento?
+    options:
+      - id: a
+        text: Contrição, confissão e satisfação.
+      - id: b
+        text: Jejum, peregrinação e esmola.
+      - id: c
+        text: Unção, imposição das mãos e bênção da água.
+    answer: a
+    explanation: O Catecismo apresenta a contrição, a confissão e a satisfação como atos do penitente, ao lado da absolvição dada pelo sacerdote (doutrinária; CIC §1448).
+  - id: quem-absolve
+    type: multiple_choice
+    prompt: De acordo com a lição, quem celebra o sacramento e concede a absolvição?
+    options:
+      - id: a
+        text: Qualquer fiel batizado.
+      - id: b
+        text: Os bispos e os presbíteros.
+      - id: c
+        text: Somente o Papa.
+    answer: b
+    explanation: Os bispos e os presbíteros, pelo sacramento da Ordem, têm o poder de perdoar os pecados (doutrinária; CIC §1461).
+  - id: sigilo-sacramental
+    type: true_false
+    prompt: Segundo a lição, o sigilo sacramental admite exceções.
+    answer: false
+    explanation: O Catecismo diz que o sacerdote está obrigado a segredo absoluto sobre o que foi confessado, e que esse segredo não admite exceções (doutrinária; CIC §1467).

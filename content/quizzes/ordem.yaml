@@ -1,0 +1,40 @@
+id: ordem
+natureza: doutrinaria
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: sacramentos
+referencias:
+  - tipo: catecismo
+    citacao: CIC §1536, §1573, §1576
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p2s2cap3_1533-1666_po.html
+pass: 2
+questions:
+  - id: tres-graus
+    type: multiple_choice
+    prompt: Segundo a lição, quais são os três graus do sacramento da Ordem?
+    options:
+      - id: a
+        text: Episcopado, presbiterado e diaconado.
+      - id: b
+        text: Papado, cardinalato e episcopado.
+      - id: c
+        text: Catequista, leitor e acólito.
+    answer: a
+    explanation: O Catecismo ensina que a Ordem compreende três graus — episcopado, presbiterado e diaconado (doutrinária; CIC §1536).
+  - id: rito-essencial
+    type: multiple_choice
+    prompt: De acordo com a lição, qual é o rito essencial da Ordem?
+    options:
+      - id: a
+        text: A unção da fronte e das mãos com óleo dos enfermos.
+      - id: b
+        text: A imposição das mãos do bispo com a oração consecratória.
+      - id: c
+        text: A troca de consentimentos diante de testemunhas.
+    answer: b
+    explanation: Para os três graus, o rito essencial é a imposição das mãos do bispo sobre a cabeça do ordinando, com a oração consecratória própria (doutrinária; CIC §1573).
+  - id: quem-confere
+    type: true_false
+    prompt: Segundo a lição, cabe aos bispos conferir o sacramento da Ordem.
+    answer: true
+    explanation: Como sucessores dos Apóstolos, os bispos conferem os três graus do sacramento da Ordem (doutrinária; CIC §1576 e §1600).

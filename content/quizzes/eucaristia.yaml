@@ -1,0 +1,40 @@
+id: eucaristia
+natureza: doutrinaria
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: sacramentos
+referencias:
+  - tipo: catecismo
+    citacao: CIC §1323–1412
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p2s2cap1_1210-1419_po.html
+pass: 2
+questions:
+  - id: quando-foi-instituida
+    type: multiple_choice
+    prompt: Segundo a lição, quando Jesus instituiu a Eucaristia?
+    options:
+      - id: a
+        text: No batismo no rio Jordão.
+      - id: b
+        text: Na Última Ceia, na noite em que foi entregue.
+      - id: c
+        text: No dia de Pentecostes.
+    answer: b
+    explanation: O Catecismo ensina que Jesus instituiu a Eucaristia na Última Ceia, como memorial da sua morte e ressurreição (doutrinária; CIC §1323 e §1337).
+  - id: sinais-essenciais
+    type: multiple_choice
+    prompt: Quais são os sinais essenciais da Eucaristia, de acordo com a lição?
+    options:
+      - id: a
+        text: Água e óleo.
+      - id: b
+        text: Pão de trigo e vinho da videira, com as palavras da consagração.
+      - id: c
+        text: Velas e incenso.
+    answer: b
+    explanation: Os sinais essenciais são o pão de trigo e o vinho da videira, sobre os quais se invoca o Espírito Santo, e as palavras da consagração (doutrinária; CIC §1412).
+  - id: nome-eucaristia
+    type: true_false
+    prompt: Segundo a lição, a palavra "Eucaristia" significa ação de graças.
+    answer: true
+    explanation: O Catecismo explica que o sacramento se chama Eucaristia porque é ação de graças a Deus (doutrinária; CIC §1328).

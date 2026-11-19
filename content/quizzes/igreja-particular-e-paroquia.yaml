@@ -1,0 +1,36 @@
+id: igreja-particular-e-paroquia
+natureza: doutrinaria
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: introducao
+referencias:
+  - tipo: catecismo
+    citacao: CIC §833, §835
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p1s2cap3_683-1065_po.html
+  - tipo: catecismo
+    citacao: CIC §2179
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p3s2cap1_2083-2195_po.html
+pass: 2
+questions:
+  - id: o-que-e-diocese
+    type: multiple_choice
+    prompt: Segundo a lição, o que é, em primeiro lugar, uma Igreja particular?
+    options:
+      - id: a
+        text: A diocese, comunidade de fiéis em comunhão de fé e de sacramentos com o seu bispo
+      - id: b
+        text: Qualquer grupo de oração, mesmo sem ligação com um bispo
+      - id: c
+        text: O prédio da catedral
+    answer: a
+    explanation: Por Igreja particular entende-se em primeiro lugar a diocese, comunidade de fiéis em comunhão de fé e de sacramentos com o seu bispo (CIC §833).
+  - id: quem-cuida-da-paroquia
+    type: true_false
+    prompt: Segundo a lição, o cuidado pastoral da paróquia é confiado a um pároco, sob a autoridade do bispo diocesano.
+    answer: true
+    explanation: A paróquia é uma comunidade estável de fiéis na Igreja particular, cujo cuidado pastoral, sob a autoridade do bispo diocesano, é confiado ao pároco (CIC §2179).
+  - id: soma-de-dioceses
+    type: true_false
+    prompt: Segundo a lição, a Igreja universal é uma simples soma ou federação de Igrejas particulares.
+    answer: false
+    explanation: O Catecismo diz que a Igreja universal não deve ser entendida como simples somatório ou federação de Igrejas particulares (CIC §835).

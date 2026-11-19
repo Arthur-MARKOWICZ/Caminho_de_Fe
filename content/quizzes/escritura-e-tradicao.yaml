@@ -1,0 +1,43 @@
+id: escritura-e-tradicao
+natureza: doutrinaria
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: introducao
+referencias:
+  - tipo: catecismo
+    citacao: CIC §76, §82–84
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p1s1c2_50-141_po.html
+  - tipo: concilio
+    citacao: Dei Verbum 7, 9–10
+    url: https://www.vatican.va/archive/hist_councils/ii_vatican_council/documents/vat-ii_const_19651118_dei-verbum_po.html
+pass: 2
+questions:
+  - id: duas-maneiras
+    type: multiple_choice
+    prompt: Segundo a lição, de que maneiras o Evangelho foi transmitido pelos Apóstolos?
+    options:
+      - id: a
+        text: Só por escrito, nos livros do Novo Testamento
+      - id: b
+        text: Oralmente e por escrito
+      - id: c
+        text: Só oralmente, sem nada escrito
+    answer: b
+    explanation: O Catecismo diz que a transmissão do Evangelho se fez oralmente (pregação, exemplos, instituições) e por escrito (CIC §76; Dei Verbum 7).
+  - id: igual-reverencia
+    type: true_false
+    prompt: Segundo a lição, a Igreja ensina que a Escritura e a Tradição devem ser recebidas com igual espírito de piedade e reverência.
+    answer: true
+    explanation: Como vêm da mesma fonte divina, ambas devem ser recebidas e veneradas com igual piedade e reverência (CIC §82; Dei Verbum 9).
+  - id: tradicoes-locais
+    type: multiple_choice
+    prompt: Segundo a lição, o que pode acontecer com as "tradições" devocionais ou litúrgicas surgidas nas Igrejas locais?
+    options:
+      - id: a
+        text: Nunca podem ser alteradas, pois são iguais à Tradição apostólica
+      - id: b
+        text: Podem ser mantidas, modificadas ou até abandonadas, sob a direção do Magistério
+      - id: c
+        text: Substituem a Sagrada Escritura
+    answer: b
+    explanation: O Catecismo distingue a Tradição apostólica das "tradições" locais, que podem ser mantidas, modificadas ou abandonadas sob a direção do Magistério (CIC §83).

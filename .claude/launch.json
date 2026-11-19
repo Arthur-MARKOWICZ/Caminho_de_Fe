@@ -119,6 +119,19 @@
         "up"
       ],
       "port": 8080
+    },
+    {
+      "name": "caminhos-mvp-check",
+      "runtimeExecutable": "go",
+      "runtimeArgs": [
+        "run",
+        "./backend/cmd/server",
+        "-addr",
+        "127.0.0.1:8099",
+        "-db",
+        "/tmp/claude-1000/-home-arthurmarkowiczlopes-Documents-projeto-pessoal-Caminho-de-fe/722e78f9-b5b4-429e-8cdc-50783c2eaf9b/scratchpad/mvp-check.sqlite"
+      ],
+      "port": 8099
     }
   ]
 }

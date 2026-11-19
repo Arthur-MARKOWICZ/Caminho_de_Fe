@@ -1,0 +1,49 @@
+id: constantino-e-a-liberdade-religiosa
+natureza: historica
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: historia
+referencias:
+  - tipo: magisterio
+    citacao: "Leão XIV, Carta Apostólica In unitate fidei (2025), §3–4, §8"
+    url: https://www.vatican.va/content/leo-xiv/pt/apost_letters/documents/20251123-in-unitate-fidei.html
+  - tipo: outra
+    citacao: "Basílica Papal de São Paulo fora dos Muros, O edifício de Constantino"
+    url: https://www.vatican.va/various/basiliche/san_paolo/po/basilica/costantino.htm
+  - tipo: magisterio
+    citacao: "João Paulo II, Homilia em Núrsia, 23/03/1980"
+    url: https://www.vatican.va/content/john-paul-ii/pt/homilies/1980/documents/hf_jp-ii_hom_19800323_norcia.html
+  - tipo: magisterio
+    citacao: "Francisco, Discurso ao Presidente da República Italiana, 08/06/2013"
+    url: https://www.vatican.va/content/francesco/pt/speeches/2013/june/documents/papa-francesco_20130608_presidente-napolitano.html
+pass: 2
+questions:
+  - id: quem-promulgou
+    type: multiple_choice
+    prompt: "Segundo a lição, quem promulgou o Édito de Milão?"
+    options:
+      - id: a
+        text: "Os imperadores Constantino e Licínio."
+      - id: b
+        text: "O Papa Silvestre I."
+      - id: c
+        text: "O imperador Nero."
+    answer: a
+    explanation: "A carta In unitate fidei (§3) atribui o Édito aos imperadores Constantino e Licínio."
+  - id: ano-edito
+    type: multiple_choice
+    prompt: "Em que ano foi promulgado o Édito de Milão?"
+    options:
+      - id: a
+        text: "107."
+      - id: b
+        text: "313."
+      - id: c
+        text: "451."
+    answer: b
+    explanation: "O Édito de Milão é de 313 (In unitate fidei §3; Basílica de São Paulo fora dos Muros)."
+  - id: liberdade-ad-intra
+    type: true_false
+    prompt: "Segundo a leitura de São João Paulo II apresentada na lição, o Édito de 313 deu à Igreja tanto a liberdade exterior quanto a liberdade interior."
+    answer: false
+    explanation: "João Paulo II disse que o édito reconheceu a liberdade \"ad extra\" (exterior), mas não dava a liberdade \"ad intra\", que vem do Espírito (Homilia em Núrsia, 1980)."

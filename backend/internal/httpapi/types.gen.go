@@ -101,7 +101,7 @@ type Editorial struct {
 	// References Referências na ordem do pacote
 	References []Reference `json:"references"`
 
-	// Status published quando há responsável, classificação, as duas datas e ao menos uma referência
+	// Status published quando há classificação, as duas datas e ao menos uma referência (o responsável é opcional)
 	Status EditorialStatus `json:"status"`
 
 	// Theme Classificação temática, ausente quando não informada
@@ -111,7 +111,7 @@ type Editorial struct {
 // EditorialNature defines model for Editorial.Nature.
 type EditorialNature string
 
-// EditorialStatus published quando há responsável, classificação, as duas datas e ao menos uma referência
+// EditorialStatus published quando há classificação, as duas datas e ao menos uma referência (o responsável é opcional)
 type EditorialStatus string
 
 // Error defines model for Error.

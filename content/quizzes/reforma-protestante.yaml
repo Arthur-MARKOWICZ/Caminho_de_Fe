@@ -1,0 +1,55 @@
+id: reforma-protestante
+natureza: historica
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: historia
+referencias:
+  - tipo: outra
+    citacao: "Santa Sé, Jubileu 2000, Il Giubileo viaggio nella Storia (1525–1550)"
+    url: https://www.vatican.va/jubilee_2000/pilgrim/documents/ju_gp_15052000-6_it.html
+  - tipo: magisterio
+    citacao: "Francisco, Oração ecumênica na Catedral Luterana de Lund, 31/10/2016"
+    url: https://www.vatican.va/content/francesco/pt/homilies/2016/documents/papa-francesco_20161031_omelia-svezia-lund.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Angelus de 01/11/2009"
+    url: https://www.vatican.va/content/benedict-xvi/pt/angelus/2009/documents/hf_ben-xvi_ang_20091101_all-saints.html
+  - tipo: outra
+    citacao: "Comissão Teológica Internacional, Memória e reconciliação (2000), §5.2"
+    url: https://www.vatican.va/roman_curia/congregations/cfaith/cti_documents/rc_con_cfaith_doc_20000307_memory-reconc-itc_po.html
+  - tipo: outra
+    citacao: "Vatican News, Catholics and Lutherans mark 500th anniversary of Reformation (out. 2017)"
+    url: https://www.vaticannews.va/en/vatican-city/news/2017-10/catholics-and-lutherans-mark-500th-anniversary-of-reformation.html
+  - tipo: outra
+    citacao: "L'Osservatore Romano, Kurt Koch, O caminho ecuménico rumo a Augsburgo 2030 (fev. 2026)"
+    url: https://www.osservatoreromano.va/pt/news/2026-02/por-002/o-caminho-ecumenico-rumo-a-augsburgo-2030.html
+pass: 2
+questions:
+  - id: teses-1517
+    type: multiple_choice
+    prompt: "Segundo a lição, sobre que tema eram as 95 teses publicadas por Lutero em 1517?"
+    options:
+      - id: a
+        text: "Sobre as indulgências."
+      - id: b
+        text: "Sobre o celibato dos padres."
+      - id: c
+        text: "Sobre a data da Páscoa."
+    answer: a
+    explanation: "Uma página do site do Jubileu 2000, no portal do Vaticano, registra as 95 teses sobre as indulgências, de 31 de outubro de 1517; o Vatican News lembra a mesma data no quinto centenário, em 2017."
+  - id: declaracao-1999
+    type: multiple_choice
+    prompt: "O que católicos e luteranos assinaram em Augsburgo, em 1999?"
+    options:
+      - id: a
+        text: "Um acordo para unir as duas Igrejas em uma só."
+      - id: b
+        text: "A Declaração Conjunta sobre a Doutrina da Justificação."
+      - id: c
+        text: "Um novo Credo comum."
+    answer: b
+    explanation: "Bento XVI lembra a assinatura da Declaração Conjunta sobre a Doutrina da Justificação em 31/10/1999 (Angelus de 01/11/2009)."
+  - id: lund-escritura
+    type: true_false
+    prompt: "Em Lund, em 2016, o Papa Francisco disse que a Reforma contribuiu para dar maior centralidade à Sagrada Escritura na vida da Igreja."
+    answer: true
+    explanation: "É uma avaliação do Papa Francisco na oração ecumênica de Lund (31/10/2016), apresentada na lição como atribuída."

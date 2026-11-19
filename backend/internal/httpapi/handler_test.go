@@ -229,7 +229,7 @@ func TestGetLessonUnknownReturns404(t *testing.T) {
 
 func newTestHandler(t *testing.T) http.Handler {
 	t.Helper()
-	rt, err := contentruntime.Load(repoContentDir(t), filepath.Join(t.TempDir(), "progress.sqlite"))
+	rt, err := contentruntime.Load(fixtureContentDir(t), filepath.Join(t.TempDir(), "progress.sqlite"))
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
@@ -244,7 +244,7 @@ func TestSingleProcessServesSPAAndLesson(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rt, err := contentruntime.Load(repoContentDir(t), filepath.Join(t.TempDir(), "progress.sqlite"))
+	rt, err := contentruntime.Load(fixtureContentDir(t), filepath.Join(t.TempDir(), "progress.sqlite"))
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
@@ -267,11 +267,11 @@ func TestSingleProcessServesSPAAndLesson(t *testing.T) {
 	}
 }
 
-func repoContentDir(t *testing.T) string {
+func fixtureContentDir(t *testing.T) string {
 	t.Helper()
 	_, file, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("runtime.Caller failed")
 	}
-	return filepath.Clean(filepath.Join(filepath.Dir(file), "..", "..", "..", "content"))
+	return filepath.Clean(filepath.Join(filepath.Dir(file), "..", "contentruntime", "testdata", "fixture"))
 }

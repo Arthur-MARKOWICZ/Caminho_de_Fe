@@ -1,0 +1,43 @@
+id: a-biblia
+natureza: doutrinaria
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: introducao
+referencias:
+  - tipo: catecismo
+    citacao: CIC §105–106, §125, §138
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p1s1c2_50-141_po.html
+  - tipo: concilio
+    citacao: Dei Verbum 11
+    url: https://www.vatican.va/archive/hist_councils/ii_vatican_council/documents/vat-ii_const_19651118_dei-verbum_po.html
+pass: 2
+questions:
+  - id: numero-de-livros
+    type: multiple_choice
+    prompt: Segundo a lição, quantos livros a Igreja Católica reconhece como inspirados?
+    options:
+      - id: a
+        text: 46 no Antigo Testamento e 27 no Novo Testamento
+      - id: b
+        text: 39 no Antigo Testamento e 27 no Novo Testamento
+      - id: c
+        text: 27 no Antigo Testamento e 46 no Novo Testamento
+    answer: a
+    explanation: A Igreja recebe e venera como inspirados os 46 livros do Antigo e os 27 do Novo Testamento (CIC §138).
+  - id: autores-humanos
+    type: true_false
+    prompt: Segundo a lição, como Deus é o autor da Bíblia, os escritores humanos não foram verdadeiros autores.
+    answer: false
+    explanation: A Igreja ensina que Deus é o autor da Escritura e que os escritores humanos, usando suas próprias capacidades, escreveram, eles mesmos, como verdadeiros autores (CIC §105–106; Dei Verbum 11).
+  - id: coracao-das-escrituras
+    type: multiple_choice
+    prompt: Que parte da Bíblia a lição apresenta como o centro de todas as Escrituras?
+    options:
+      - id: a
+        text: Os Salmos
+      - id: b
+        text: Os Evangelhos
+      - id: c
+        text: O livro do Gênesis
+    answer: b
+    explanation: Os Evangelhos são o coração das Escrituras por serem o principal testemunho da vida e da doutrina de Jesus (CIC §125).

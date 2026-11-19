@@ -1,0 +1,40 @@
+id: o-que-e-a-igreja
+natureza: doutrinaria
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: introducao
+referencias:
+  - tipo: catecismo
+    citacao: CIC §751–752, §779, §811
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p1s2cap3_683-1065_po.html
+pass: 2
+questions:
+  - id: significado-de-igreja
+    type: multiple_choice
+    prompt: Segundo a lição, o que significa a palavra grega "ekklesía", de onde vem "Igreja"?
+    options:
+      - id: a
+        text: Templo
+      - id: b
+        text: Convocação
+      - id: c
+        text: Hierarquia
+    answer: b
+    explanation: '"Igreja" vem de "ekklesía" ("chamar para fora") e significa "convocação" (CIC §751).'
+  - id: tres-sentidos
+    type: multiple_choice
+    prompt: Quais são os três sentidos da palavra "Igreja" na linguagem cristã, segundo a lição?
+    options:
+      - id: a
+        text: Prédio, escritório e museu
+      - id: b
+        text: Assembleia litúrgica, comunidade local e comunidade universal dos que creem
+      - id: c
+        text: Papa, bispos e padres
+    answer: b
+    explanation: O Catecismo diz que "Igreja" designa a assembleia litúrgica, a comunidade local e a comunidade universal dos crentes, sentidos inseparáveis (CIC §752).
+  - id: visivel-e-espiritual
+    type: true_false
+    prompt: Segundo a lição, a Igreja ensina que é ao mesmo tempo visível e espiritual, com um elemento humano e um divino.
+    answer: true
+    explanation: A Igreja é, ao mesmo tempo, visível e espiritual, formada por um elemento humano e um divino (CIC §779; Lumen Gentium 8).

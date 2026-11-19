@@ -1,0 +1,49 @@
+id: primeiros-concilios
+natureza: historica
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: historia
+referencias:
+  - tipo: magisterio
+    citacao: "Leão XIV, Carta Apostólica In unitate fidei (2025), §2–8"
+    url: https://www.vatican.va/content/leo-xiv/pt/apost_letters/documents/20251123-in-unitate-fidei.html
+  - tipo: catecismo
+    citacao: "CIC §465–467, §495"
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p1s2cap2_422-682_po.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Audiência Geral de 03/10/2007 (São Cirilo de Alexandria)"
+    url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2007/documents/hf_ben-xvi_aud_20071003.html
+  - tipo: magisterio
+    citacao: "Bento XVI, Audiência Geral de 05/03/2008 (São Leão Magno)"
+    url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2008/documents/hf_ben-xvi_aud_20080305.html
+pass: 2
+questions:
+  - id: niceia-ario
+    type: multiple_choice
+    prompt: "Segundo a lição, o que o Concílio de Niceia (325) afirmou contra Ário?"
+    options:
+      - id: a
+        text: "Que o Filho é consubstancial ao Pai, \"gerado, não criado\"."
+      - id: b
+        text: "Que o Filho foi criado antes do mundo, mas não é Deus."
+      - id: c
+        text: "Que Maria é Mãe de Deus."
+    answer: a
+    explanation: "O Catecismo resume Niceia: o Filho é \"gerado, não criado, consubstancial (homoúsios) ao Pai\" (CIC §465)."
+  - id: efeso-theotokos
+    type: multiple_choice
+    prompt: "Qual concílio condenou Nestório e proclamou Maria Mãe de Deus?"
+    options:
+      - id: a
+        text: "Niceia (325)."
+      - id: b
+        text: "Éfeso (431)."
+      - id: c
+        text: "Constantinopla I (381)."
+    answer: b
+    explanation: "Foi o Concílio de Éfeso, em 431. Bento XVI conta que o concílio terminou com o exílio de Nestório, bispo de Constantinopla, e o Catecismo ensina que, contra Nestório, Éfeso confessou Maria verdadeiramente Mãe de Deus (CIC §466; Bento XVI, Audiência Geral de 03/10/2007). Niceia (325) tratou da divindade do Filho contra Ário, e Constantinopla (381), do Espírito Santo."
+  - id: calcedonia-naturezas
+    type: true_false
+    prompt: "Segundo a lição, o Concílio de Calcedônia ensinou que Cristo é uma só pessoa em duas naturezas, divina e humana."
+    answer: true
+    explanation: "Calcedônia (451) confessou Cristo como verdadeiro Deus e verdadeiro homem, em duas naturezas sem confusão nem separação (CIC §467)."

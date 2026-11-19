@@ -1,0 +1,40 @@
+id: fundamentos-da-fe-crista
+natureza: doutrinaria
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: introducao
+referencias:
+  - tipo: catecismo
+    citacao: CIC §187–190, §195
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p1s2_185-197_po.html
+pass: 2
+questions:
+  - id: por-que-simbolo
+    type: multiple_choice
+    prompt: Segundo a lição, por que o Credo também é chamado de "Símbolo da fé"?
+    options:
+      - id: a
+        text: Porque a palavra grega "symbolon" indicava um sinal de identificação e também um resumo
+      - id: b
+        text: Porque o Credo só pode ser entendido como linguagem figurada
+      - id: c
+        text: Porque o Credo é desenhado em imagens nas igrejas
+    answer: a
+    explanation: '"Symbolon" era a metade de um objeto partido usada como sinal de identificação, e também significa resumo; por isso o Símbolo da fé é sinal de comunhão entre os crentes e sumário da fé (CIC §188).'
+  - id: tres-partes
+    type: true_false
+    prompt: Segundo a lição, o Credo se divide em três partes, ligadas ao Pai, ao Filho e ao Espírito Santo.
+    answer: true
+    explanation: Como o Batismo é dado em nome do Pai, do Filho e do Espírito Santo, o Credo trata da criação (Pai), da redenção (Filho) e da santificação (Espírito Santo) (CIC §189–190).
+  - id: dois-credos
+    type: multiple_choice
+    prompt: Segundo a lição, de onde vem o Símbolo de Niceia-Constantinopla?
+    options:
+      - id: a
+        text: De ter sido escrito por um único Papa no século XX
+      - id: b
+        text: De vir dos dois primeiros concílios ecumênicos, nos anos de 325 e 381
+      - id: c
+        text: De ser usado só na Igreja de Roma
+    answer: b
+    explanation: O Símbolo de Niceia-Constantinopla vem dos dois primeiros concílios ecumênicos (325 e 381) e ainda hoje é comum às grandes Igrejas do Oriente e do Ocidente (CIC §195).

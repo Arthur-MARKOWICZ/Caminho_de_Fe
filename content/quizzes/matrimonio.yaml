@@ -1,0 +1,40 @@
+id: matrimonio
+natureza: doutrinaria
+dataPublicacao: 2026-11-19
+dataUltimaRevisao: 2026-11-19
+classificacaoTematica: sacramentos
+referencias:
+  - tipo: catecismo
+    citacao: CIC §1613, §1623, §1626, §1664
+    url: https://www.vatican.va/archive/cathechism_po/index_new/p2s2cap3_1533-1666_po.html
+pass: 2
+questions:
+  - id: ministros-do-matrimonio
+    type: multiple_choice
+    prompt: Segundo a tradição latina apresentada na lição, quem são os ministros do sacramento do Matrimônio?
+    options:
+      - id: a
+        text: Os padrinhos.
+      - id: b
+        text: Os próprios esposos, ao expressarem o consentimento diante da Igreja.
+      - id: c
+        text: Somente o bispo da diocese.
+    answer: b
+    explanation: Na tradição latina, os esposos conferem um ao outro o sacramento ao expressarem o consentimento diante da Igreja (doutrinária; CIC §1623).
+  - id: elemento-indispensavel
+    type: multiple_choice
+    prompt: De acordo com a lição, qual é o elemento que a Igreja considera indispensável para que haja Matrimônio?
+    options:
+      - id: a
+        text: A troca de consentimentos entre os esposos.
+      - id: b
+        text: A troca de alianças de ouro.
+      - id: c
+        text: A presença de um coral.
+    answer: a
+    explanation: A Igreja considera a troca de consentimentos o elemento indispensável; sem consentimento, não há Matrimônio (doutrinária; CIC §1626).
+  - id: propriedades-essenciais
+    type: true_false
+    prompt: Segundo a lição, unidade, indissolubilidade e abertura à fecundidade são essenciais ao Matrimônio.
+    answer: true
+    explanation: O Catecismo ensina que essas três propriedades são essenciais ao Matrimônio (doutrinária; CIC §1664).

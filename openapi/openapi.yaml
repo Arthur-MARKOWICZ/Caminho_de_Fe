@@ -981,7 +981,7 @@ components:
         status:
           type: string
           enum: [draft, published]
-          description: published quando há responsável, classificação, as duas datas e ao menos uma referência
+          description: published quando há classificação, as duas datas e ao menos uma referência (o responsável é opcional)
     Reference:
       type: object
       required:
