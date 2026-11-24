@@ -1,0 +1,50 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+Do iniciante curioso, sem formação teológica, ao católico que quer estudo sério. O design precisa acolher quem chega sem vocabulário e, ao mesmo tempo, sustentar leitura longa, referências e história para quem aprofunda. Também jovens e pessoas em preparação para sacramentos (catequese). Uso em celular e desktop com o mesmo peso.
+
+## Product Purpose
+
+Plataforma educacional que ensina o Catolicismo de forma organizada e progressiva: trilhas → cursos → módulos → lições, com quiz por lição, biblioteca, glossário, linha do tempo histórica, favoritos e revisão. Sucesso é o aprendiz continuar estudando e entender a conexão entre história e ensinamento.
+
+## Positioning
+
+Não é biblioteca digital nem app de devoção: é um percurso de estudo com política editorial explícita. Cada conteúdo declara sua natureza (doutrina, histórico, interpretativo) e traz referências (Bíblia, Catecismo, documentos oficiais), com metadados de revisão.
+
+## Operating Context
+
+MVP local: SPA Vite + React + TypeScript (Tailwind v4, shadcn/ui) servida por um processo Go com SQLite local. Conteúdo editorial em `content/` (catálogo YAML, lições Markdown, quizzes YAML, glossário, biblioteca, linha do tempo).
+
+## Capabilities and Constraints
+
+- Rotas: home (continuar, nível/XP, trilhas), trilha, curso, módulo, lição, quiz, revisão, favoritos, biblioteca e entrada, glossário, linha do tempo e evento.
+- Selo de natureza editorial (NatureBadge), bloco editorial e lista de referências por conteúdo.
+- XP e níveis locais; gamificação deve ser discreta, o estudo vem primeiro.
+- Light e dark mode obrigatórios.
+- Interface em português do Brasil.
+
+## Brand Commitments
+
+Nome: Caminhos da Fé. Sem logo ou identidade visual definidos. O usuário pediu explicitamente que o design não pareça feito por IA.
+
+## Evidence on Hand
+
+Conteúdo real do MVP em `content/` (lições, glossário com ~30 termos, biblioteca, linha do tempo, quizzes). Não há depoimentos, números de usuários ou imagens próprias; não inventar.
+
+## Product Principles
+
+1. Clareza antes de ornamento: quem não sabe nada precisa entender.
+2. Fonte visível: toda afirmação mostra de onde vem e qual sua natureza.
+3. Profundidade disponível, nunca imposta.
+4. Progresso como companhia discreta, não como jogo.
+
+## Accessibility & Inclusion
+
+Leitura longa confortável em ambos os temas; contraste WCAG AA no mínimo; público de todas as idades.
