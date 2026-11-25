@@ -1,14 +1,24 @@
+/**
+ * NatureBadge — etiqueta de natureza editorial (DESIGN.md › Tags).
+ *
+ * Props
+ * - nature: Editorial['nature'] — 'doutrinaria' | 'historica' | 'interpretativa'.
+ * - className?: string
+ *
+ * Contorno 1.5px tinta, texto Label, sem preenchimento. A natureza é dita
+ * pelo glifo e pelo texto (`natureLabels`), nunca por cor:
+ * ■ Doutrinária · ▲ Histórica · ● Interpretativa.
+ */
 import type { Editorial } from '@/lib/api'
 import { natureLabels } from '@/lib/editorial'
 import { cn } from '@/lib/utils'
 
-const natureStyles: Record<Editorial['nature'], string> = {
-  doutrinaria: 'border-sky-300 bg-sky-50 text-sky-900 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-200',
-  historica: 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200',
-  interpretativa: 'border-violet-300 bg-violet-50 text-violet-900 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-200',
+const natureGlyphs: Record<Editorial['nature'], string> = {
+  doutrinaria: '■',
+  historica: '▲',
+  interpretativa: '●',
 }
 
-// NatureBadge shows the nature label as text; color only reinforces it.
 export function NatureBadge({
   nature,
   className,
@@ -19,12 +29,12 @@ export function NatureBadge({
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
-        natureStyles[nature],
+        'type-label inline-flex items-center gap-1.5 border-[1.5px] border-foreground px-2 py-[3px] text-foreground',
         className,
       )}
     >
-      {natureLabels[nature]}
+      <span aria-hidden="true">{natureGlyphs[nature]}</span>
+      <span>{natureLabels[nature]}</span>
     </span>
   )
 }

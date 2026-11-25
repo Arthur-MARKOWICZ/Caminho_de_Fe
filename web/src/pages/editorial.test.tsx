@@ -35,21 +35,27 @@ describe('editorial block on detail screens', () => {
       { ...lesson('sem-quiz', null), editorial: published },
     ])
     await screen.findByText('Corpo.')
+    // The nature is a tag above the title; dates and sources close the article.
+    const article = screen.getByRole('article')
+    expect(within(article).getByText('Histórica')).toBeTruthy()
     const region = editorialRegion()
-    expect(within(region).getByText('Histórica')).toBeTruthy()
     expect(within(region).getByText('01/05/2026')).toBeTruthy()
     expect(within(region).getByText('10/06/2026')).toBeTruthy()
+    expect(within(region).getByRole('heading', { name: 'Fontes' })).toBeTruthy()
     const groups = within(region)
       .getAllByText(/^(Catecismo|Bíblia)$/)
       .map((el) => el.textContent)
     expect(groups).toEqual(['Catecismo', 'Bíblia'])
+    expect(screen.getByRole('link', { name: '2 fontes' }).getAttribute('href')).toBe('#fontes')
   })
 
   it('does not show the draft status', async () => {
     renderApp(`${lessonPath}/sem-quiz`, empty, [lesson('sem-quiz', null)])
     await screen.findByText('Corpo.')
-    expect(within(editorialRegion()).getByText('Interpretativa')).toBeTruthy()
+    expect(within(screen.getByRole('article')).getByText('Interpretativa')).toBeTruthy()
     expect(screen.queryByText(/rascunho|draft/i)).toBeNull()
+    // Without sources or dates there is nothing to close the article with.
+    expect(screen.queryByRole('region', { name: 'Informações editoriais' })).toBeNull()
   })
 
   it('shows the nature on a library entry', async () => {
@@ -63,7 +69,7 @@ describe('editorial block on detail screens', () => {
     }
     renderApp('/biblioteca/cruz', empty, [], { libraryEntries: [entry] })
     await screen.findByText('Texto da cruz.')
-    expect(within(editorialRegion()).getByText('Doutrinária')).toBeTruthy()
+    expect(within(screen.getByRole('article')).getByText('Doutrinária')).toBeTruthy()
   })
 
   it('shows only the nature on a timeline event without revision data', async () => {
@@ -79,9 +85,8 @@ describe('editorial block on detail screens', () => {
     }
     renderApp('/linha-do-tempo/niceia', empty, [], { timelineEvents: [event] })
     await screen.findByText('Explicação.')
-    const region = editorialRegion()
-    expect(within(region).getByText('Histórica')).toBeTruthy()
-    expect(within(region).queryByText(/Publicado em|Revisado em|Referências/)).toBeNull()
+    expect(within(screen.getByRole('article')).getByText('Histórica')).toBeTruthy()
+    expect(screen.queryByText(/Publicado em|Revisado em|Fontes|fontes/)).toBeNull()
   })
 
   it('shows the nature on the quiz screen', async () => {
@@ -95,7 +100,7 @@ describe('editorial block on detail screens', () => {
     renderApp(`${lessonPath}/com-erros/quiz`, empty, [lesson('com-erros', 'com-erros')], {
       quizzes: [quiz],
     })
-    const region = await screen.findByRole('region', { name: 'Informações editoriais' })
-    expect(within(region).getByText('Interpretativa')).toBeTruthy()
+    expect(await screen.findByText('Interpretativa')).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'Informações editoriais' })).toBeNull()
   })
 })

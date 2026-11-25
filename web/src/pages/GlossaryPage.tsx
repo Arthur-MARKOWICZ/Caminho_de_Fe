@@ -2,94 +2,235 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
 
+import { ErrorState } from '@/components/ErrorState'
 import { FavoriteToggle } from '@/components/FavoriteToggle'
 import { MarkdownBody } from '@/components/MarkdownBody'
 import { NatureBadge } from '@/components/NatureBadge'
 import { ReferenceList } from '@/components/ReferenceList'
-import { fetchGlossary } from '@/lib/api'
-import { markdownText, matches } from '@/lib/search'
+import { Skeleton } from '@/components/Skeleton'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { fetchGlossary, type Glossary, type GlossaryTerm } from '@/lib/api'
+import { firstSentence, initialLetter, markdownText, matches } from '@/lib/search'
+import { cn } from '@/lib/utils'
+
+const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
+
+function letterAnchor(letter: string): string {
+  return letter === '#' ? 'letra-outros' : `letra-${letter.toLowerCase()}`
+}
+
+type LetterGroup = { letter: string; terms: GlossaryTerm[] }
+
+// groupByLetter keeps the server's alphabetical order (accents ignored) and
+// starts a new group whenever the initial letter changes.
+function groupByLetter(terms: GlossaryTerm[]): LetterGroup[] {
+  const groups: LetterGroup[] = []
+  for (const term of terms) {
+    const letter = initialLetter(term.term)
+    const group = groups.find((g) => g.letter === letter)
+    if (group) {
+      group.terms.push(term)
+    } else {
+      groups.push({ letter, terms: [term] })
+    }
+  }
+  return groups
+}
 
 export function GlossaryPage() {
-  const [query, setQuery] = useState('')
   const glossaryQuery = useQuery({ queryKey: ['glossary'], queryFn: fetchGlossary })
+  useDocumentTitle('Glossário')
+
+  if (glossaryQuery.isPending) {
+    return <Skeleton label="Carregando o glossário…" rows={5} />
+  }
+  if (glossaryQuery.isError) {
+    return (
+      <ErrorState
+        title="Não foi possível carregar o glossário."
+        onRetry={() => void glossaryQuery.refetch()}
+      />
+    )
+  }
+  return <GlossaryIndex glossary={glossaryQuery.data} />
+}
+
+function GlossaryIndex({ glossary }: { glossary: Glossary }) {
+  const [query, setQuery] = useState('')
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set())
   const { hash } = useLocation()
-  const loaded = glossaryQuery.isSuccess
+
+  // A hash naming a term ("/glossario#bispo") opens that term and clears a
+  // search that would hide it. Adjusted while rendering, so the effect below
+  // already finds the expanded term in the DOM.
+  const [handledHash, setHandledHash] = useState('')
+  if (hash !== handledHash) {
+    setHandledHash(hash)
+    const id = decodeURIComponent(hash.slice(1))
+    if (glossary.terms.some((term) => term.id === id)) {
+      setOpen((prev) => new Set(prev).add(id))
+      setQuery('')
+    }
+  }
 
   // React Router does not scroll to anchors; do it once the terms are rendered.
   useEffect(() => {
-    if (!loaded || !hash) {
+    if (!hash) {
       return
     }
     const target = document.getElementById(decodeURIComponent(hash.slice(1)))
     target?.scrollIntoView?.({ block: 'start' })
     target?.focus({ preventScroll: true })
-  }, [loaded, hash])
+  }, [hash])
 
-  if (glossaryQuery.isPending) {
-    return <p className="text-muted-foreground">Carregando o glossário…</p>
-  }
-  if (glossaryQuery.isError) {
-    return (
-      <p className="text-destructive">
-        Não foi possível carregar o glossário. Confirme que a API local está no ar.
-      </p>
-    )
+  function toggle(id: string) {
+    setOpen((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(id)) {
+        next.add(id)
+      }
+      return next
+    })
   }
 
-  const terms = glossaryQuery.data.terms.filter((term) =>
+  const terms = glossary.terms.filter((term) =>
     matches(query, term.term, markdownText(term.definitionMarkdown)),
   )
+  const groups = groupByLetter(terms)
+  const present = new Set(groups.map((group) => group.letter))
+  const letters = present.has('#') ? [...alphabet, '#'] : alphabet
 
   return (
-    <section className="space-y-6">
-      <h1 className="font-heading text-3xl font-semibold tracking-tight">
-        Glossário
-      </h1>
+    <div className="space-y-10">
+      <header className="space-y-8">
+        <h1 className="type-display text-foreground">Glossário</h1>
 
-      <label className="block space-y-1">
-        <span className="text-sm font-medium">Buscar no glossário</span>
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Termo ou definição"
-          className="w-full rounded-lg border bg-background px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        />
-      </label>
+        <label className="block max-w-[640px] space-y-2">
+          <span className="type-label block text-muted-foreground">Buscar no glossário</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Termo ou definição"
+            className="type-ui block w-full border-0 border-b-2 border-foreground bg-card px-3 py-3 text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+          />
+        </label>
 
-      {terms.length === 0 ? (
-        <p className="text-muted-foreground">Nada encontrado.</p>
+        <nav aria-label="Índice alfabético">
+          <ol className="flex flex-wrap border-t-2 border-rule">
+            {letters.map((letter) => (
+              <li key={letter}>
+                {present.has(letter) ? (
+                  <a
+                    href={`#${letterAnchor(letter)}`}
+                    className="type-title flex min-h-11 min-w-11 items-center justify-center text-foreground no-underline hover:underline"
+                  >
+                    {letter}
+                  </a>
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="type-title flex min-h-11 min-w-11 items-center justify-center text-border"
+                  >
+                    {letter}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </header>
+
+      {groups.length === 0 ? (
+        <p className="type-title text-foreground">Nada encontrado.</p>
       ) : (
-        <dl className="divide-y rounded-xl border">
-          {terms.map((term) => (
-            <div
-              key={term.id}
-              id={term.id}
+        groups.map((group) => {
+          const anchor = letterAnchor(group.letter)
+          return (
+            <section
+              key={group.letter}
+              id={anchor}
               tabIndex={-1}
-              className="space-y-2 px-5 py-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-labelledby={`${anchor}-titulo`}
+              className="grid-12 scroll-mt-6 border-t-2 border-rule pt-4 outline-none"
             >
-              <dt className="flex flex-wrap items-center gap-2 font-heading text-lg font-semibold">
-                {term.term}
-                <NatureBadge nature={term.editorial.nature} className="font-sans" />
-                <FavoriteToggle kind="glossary" id={term.id} label={term.term} className="ml-auto" />
-              </dt>
-              <dd className="space-y-2">
-                <MarkdownBody markdown={term.definitionMarkdown} className="space-y-2" />
-                {term.editorial.references.length > 0 ? (
-                  <details className="text-sm">
-                    <summary className="cursor-pointer font-medium text-muted-foreground">
-                      Referências
-                    </summary>
-                    <div className="pt-2">
-                      <ReferenceList references={term.editorial.references} />
-                    </div>
-                  </details>
-                ) : null}
-              </dd>
-            </div>
-          ))}
-        </dl>
+              <h2
+                id={`${anchor}-titulo`}
+                className="type-numeral col-span-12 text-foreground md:col-span-3"
+              >
+                {group.letter}
+              </h2>
+              <ul className="col-span-12 md:col-span-9">
+                {group.terms.map((term) => (
+                  <TermItem
+                    key={term.id}
+                    term={term}
+                    open={open.has(term.id)}
+                    onToggle={() => toggle(term.id)}
+                  />
+                ))}
+              </ul>
+            </section>
+          )
+        })
       )}
-    </section>
+    </div>
+  )
+}
+
+function TermItem({
+  term,
+  open,
+  onToggle,
+}: {
+  term: GlossaryTerm
+  open: boolean
+  onToggle: () => void
+}) {
+  const panelId = `${term.id}-verbete`
+  return (
+    <li
+      id={term.id}
+      tabIndex={-1}
+      className="scroll-mt-6 border-b border-border py-5 first:pt-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+    >
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h3 className="type-section text-foreground">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={open ? panelId : undefined}
+            onClick={onToggle}
+            className="inline-flex min-h-11 items-center gap-2 text-left hover:underline"
+          >
+            <span>{term.term}</span>
+            <span
+              aria-hidden="true"
+              className={cn('inline-block text-muted-foreground', open && 'rotate-180')}
+            >
+              ▾
+            </span>
+          </button>
+        </h3>
+        <NatureBadge nature={term.editorial.nature} />
+      </div>
+
+      {open ? (
+        <div id={panelId} className="mt-3 space-y-5">
+          <MarkdownBody markdown={term.definitionMarkdown} />
+          {term.editorial.references.length > 0 ? (
+            <section aria-label={`Referências de ${term.term}`} className="max-w-[640px]">
+              <h4 className="type-label mb-2 text-muted-foreground">Referências</h4>
+              <ReferenceList references={term.editorial.references} />
+            </section>
+          ) : null}
+          <FavoriteToggle kind="glossary" id={term.id} label={term.term} />
+        </div>
+      ) : (
+        <p className="type-body mt-1 max-w-[640px] text-body">
+          {firstSentence(term.definitionMarkdown)}
+        </p>
+      )}
+    </li>
   )
 }

@@ -26,11 +26,15 @@ type Lesson struct {
 	BodyMarkdown string
 	QuizID       string
 	Editorial    Editorial
+	// ReadingMinutes is computed once from BodyMarkdown when the package loads.
+	ReadingMinutes int
 }
 
 type CatalogLesson struct {
-	ID    string
-	Title string
+	ID             string
+	Title          string
+	ReadingMinutes int
+	HasQuiz        bool
 }
 
 type Module struct {
@@ -260,7 +264,12 @@ func resolveModule(m moduleFile, lessons map[string]Lesson) (Module, error) {
 		if !ok {
 			return Module{}, fmt.Errorf("%w: lesson %q not in package", ErrInvalidCatalog, lessonID)
 		}
-		mod.Lessons = append(mod.Lessons, CatalogLesson{ID: lesson.ID, Title: lesson.Title})
+		mod.Lessons = append(mod.Lessons, CatalogLesson{
+			ID:             lesson.ID,
+			Title:          lesson.Title,
+			ReadingMinutes: lesson.ReadingMinutes,
+			HasQuiz:        lesson.QuizID != "",
+		})
 	}
 	return mod, nil
 }
@@ -483,11 +492,12 @@ func parseLessonFile(path string) (Lesson, error) {
 	}
 
 	return Lesson{
-		ID:           meta.ID,
-		Title:        meta.Title,
-		BodyMarkdown: body,
-		QuizID:       meta.Quiz,
-		Editorial:    editorial,
+		ID:             meta.ID,
+		Title:          meta.Title,
+		BodyMarkdown:   body,
+		QuizID:         meta.Quiz,
+		Editorial:      editorial,
+		ReadingMinutes: readingMinutes(body),
 	}, nil
 }
 

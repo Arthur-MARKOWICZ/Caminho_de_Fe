@@ -1,8 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 
-import { Card, CardHeader, CardTitle } from '@/components/ui/card'
+import { ErrorState } from '@/components/ErrorState'
+import { NatureBadge } from '@/components/NatureBadge'
+import { NumberedList, type NumberedListItem } from '@/components/NumberedList'
+import { Skeleton } from '@/components/Skeleton'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { fetchLibrary, type Library } from '@/lib/api'
 import { matches } from '@/lib/search'
 import { cn } from '@/lib/utils'
@@ -12,15 +16,17 @@ const queryParam = 'q'
 
 export function LibraryPage() {
   const libraryQuery = useQuery({ queryKey: ['library'], queryFn: fetchLibrary })
+  useDocumentTitle('Biblioteca')
 
   if (libraryQuery.isPending) {
-    return <p className="text-muted-foreground">Carregando a biblioteca…</p>
+    return <Skeleton label="Carregando a biblioteca…" rows={5} />
   }
   if (libraryQuery.isError) {
     return (
-      <p className="text-destructive">
-        Não foi possível carregar a biblioteca. Confirme que a API local está no ar.
-      </p>
+      <ErrorState
+        title="Não foi possível carregar a biblioteca."
+        onRetry={() => void libraryQuery.refetch()}
+      />
     )
   }
   return <LibraryList library={libraryQuery.data} />
@@ -46,70 +52,68 @@ function LibraryList({ library }: { library: Library }) {
       matches(query, entry.title, entry.summary),
   )
 
+  const items: NumberedListItem[] = entries.map((entry) => ({
+    key: entry.id,
+    title: entry.title,
+    href: `/biblioteca/${encodeURIComponent(entry.id)}`,
+    // The link carries the filter in its state so the entry's "Voltar"
+    // returns to this same view.
+    linkState: { librarySearch: search },
+    description: entry.summary,
+    // Every row names its editorial nature (DESIGN.md › Biblioteca); the
+    // category is shown only when the list mixes categories.
+    aside: (
+      <div className="flex flex-col items-end gap-2">
+        {category === '' ? (
+          <span className="type-label text-muted-foreground">
+            {titles.get(entry.categoryId) ?? entry.categoryId}
+          </span>
+        ) : null}
+        <NatureBadge nature={entry.nature} />
+      </div>
+    ),
+  }))
+
   return (
-    <section className="space-y-6">
-      <h1 className="font-heading text-3xl font-semibold tracking-tight">
-        Biblioteca
-      </h1>
+    <div className="space-y-10">
+      <header className="space-y-8">
+        <h1 className="type-display text-foreground">Biblioteca</h1>
 
-      <div className="space-y-4">
-        <div role="group" aria-label="Categorias" className="flex flex-wrap gap-2">
-          <FilterButton pressed={category === ''} onClick={() => setCategory('')}>
-            Todas
-          </FilterButton>
-          {library.categories.map((c) => (
-            <FilterButton
-              key={c.id}
-              pressed={category === c.id}
-              onClick={() => setCategory(c.id)}
-            >
-              {c.title}
-            </FilterButton>
-          ))}
-        </div>
-
-        <label className="block space-y-1">
-          <span className="text-sm font-medium">Buscar na biblioteca</span>
+        <label className="block max-w-[640px] space-y-2">
+          <span className="type-label block text-muted-foreground">Buscar na biblioteca</span>
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Título ou resumo"
-            className="w-full rounded-lg border bg-background px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="type-ui block w-full border-0 border-b-2 border-foreground bg-card px-3 py-3 text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
           />
         </label>
-      </div>
+
+        <div role="group" aria-label="Classificação temática" className="flex flex-wrap gap-2">
+          <FilterTag pressed={category === ''} onClick={() => setCategory('')}>
+            Todas
+          </FilterTag>
+          {library.categories.map((c) => (
+            <FilterTag key={c.id} pressed={category === c.id} onClick={() => setCategory(c.id)}>
+              {c.title}
+            </FilterTag>
+          ))}
+        </div>
+      </header>
 
       {entries.length === 0 ? (
-        <p className="text-muted-foreground">Nada encontrado.</p>
+        <p className="type-title text-foreground">Nada encontrado.</p>
       ) : (
-        <ul className="space-y-3">
-          {entries.map((entry) => (
-            <li key={entry.id}>
-              <Link
-                to={`/biblioteca/${encodeURIComponent(entry.id)}`}
-                state={{ librarySearch: search }}
-                className="block text-inherit no-underline"
-              >
-                <Card className="transition-colors hover:bg-accent/50">
-                  <CardHeader className="space-y-1">
-                    <p className="text-sm font-medium text-muted-foreground">
-                      {titles.get(entry.categoryId) ?? entry.categoryId}
-                    </p>
-                    <CardTitle className="font-heading text-lg">{entry.title}</CardTitle>
-                    <p className="text-sm text-foreground/80">{entry.summary}</p>
-                  </CardHeader>
-                </Card>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <NumberedList items={items} label="Verbetes" />
       )}
-    </section>
+    </div>
   )
 }
 
-function FilterButton({
+// FilterTag is a toggle tag (DESIGN.md › Tags): outlined in ink; pressed is
+// filled in ink, so the state reads by form, not by color.
+function FilterTag({
   pressed,
   onClick,
   children,
@@ -124,8 +128,10 @@ function FilterButton({
       aria-pressed={pressed}
       onClick={onClick}
       className={cn(
-        'rounded-full border px-3 py-1 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        pressed ? 'bg-primary text-primary-foreground' : 'hover:bg-accent/50',
+        'type-label inline-flex min-h-11 items-center border-[1.5px] border-foreground px-3 py-2',
+        pressed
+          ? 'bg-foreground text-background'
+          : 'text-foreground hover:underline',
       )}
     >
       {children}

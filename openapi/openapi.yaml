@@ -453,17 +453,27 @@ components:
       required:
         - id
         - title
+        - readingMinutes
+        - hasQuiz
       properties:
         id:
           type: string
         title:
           type: string
+        readingMinutes:
+          type: integer
+          minimum: 1
+          description: Tempo estimado de leitura do corpo da lição em minutos (palavras ÷ 200, arredondado para cima, mínimo 1).
+        hasQuiz:
+          type: boolean
+          description: A lição aponta para um quiz no frontmatter.
     Lesson:
       type: object
       required:
         - id
         - title
         - bodyMarkdown
+        - readingMinutes
         - quizId
         - editorial
       properties:
@@ -473,6 +483,10 @@ components:
           type: string
         bodyMarkdown:
           type: string
+        readingMinutes:
+          type: integer
+          minimum: 1
+          description: Tempo estimado de leitura do corpo da lição em minutos (palavras ÷ 200, arredondado para cima, mínimo 1).
         quizId:
           type: string
           nullable: true
@@ -805,6 +819,7 @@ components:
         - title
         - categoryId
         - summary
+        - nature
       properties:
         id:
           type: string
@@ -814,6 +829,8 @@ components:
           type: string
         summary:
           type: string
+        nature:
+          $ref: "#/components/schemas/EditorialNature"
     Library:
       type: object
       required:
@@ -948,6 +965,10 @@ components:
           description: Acontecimentos em ordem cronológica
           items:
             $ref: "#/components/schemas/TimelineEventSummary"
+    EditorialNature:
+      type: string
+      description: Natureza editorial do conteúdo
+      enum: [doutrinaria, historica, interpretativa]
     Editorial:
       type: object
       description: Metadados editoriais de um conteúdo do pacote
@@ -957,8 +978,7 @@ components:
         - status
       properties:
         nature:
-          type: string
-          enum: [doutrinaria, historica, interpretativa]
+          $ref: "#/components/schemas/EditorialNature"
         references:
           type: array
           description: Referências na ordem do pacote

@@ -22,11 +22,11 @@ const reviewProgress = progressWith(
 )
 
 function lessonCard(title: string): HTMLElement {
-  const link = screen.getByText(title).closest('a')
-  if (!link) {
-    throw new Error(`no link for ${title}`)
+  const row = screen.getByText(title).closest('li')
+  if (!row) {
+    throw new Error(`no row for ${title}`)
   }
-  return link
+  return row
 }
 
 describe('module lesson list', () => {
@@ -36,7 +36,7 @@ describe('module lesson list', () => {
     await screen.findByText('Lição com erros')
     const card = lessonCard('Lição com erros')
     expect(within(card).getByText('Concluída')).toBeTruthy()
-    expect(within(card).getByText('Revisar')).toBeTruthy()
+    expect(within(card).getByText('Quiz 2/3 · revisar')).toBeTruthy()
   })
 
   it('does not mark a perfect lesson or a lesson without attempts for review', async () => {
@@ -45,11 +45,11 @@ describe('module lesson list', () => {
 
     const perfect = lessonCard('Lição perfeita')
     expect(within(perfect).getByText('Concluída')).toBeTruthy()
-    expect(within(perfect).queryByText('Revisar')).toBeNull()
+    expect(within(perfect).queryByText(/revisar/i)).toBeNull()
 
     const noQuiz = lessonCard('Lição sem quiz')
     expect(within(noQuiz).queryByText('Concluída')).toBeNull()
-    expect(within(noQuiz).queryByText('Revisar')).toBeNull()
+    expect(within(noQuiz).queryByText(/revisar/i)).toBeNull()
   })
 })
 
@@ -61,7 +61,7 @@ describe('lesson screen', () => {
       [lesson('com-erros', 'com-erros')],
     )
 
-    const quizLink = await screen.findByRole('link', { name: 'Refazer quiz' })
+    const quizLink = await screen.findByRole('link', { name: 'Refazer o quiz (3 perguntas)' })
     expect(quizLink.getAttribute('href')).toBe(
       '/trilhas/t1/cursos/c1/modulos/m1/licoes/com-erros/quiz',
     )
@@ -80,7 +80,7 @@ describe('lesson screen', () => {
     expect(
       await screen.findByRole('button', { name: 'Marcar como concluída' }),
     ).toBeTruthy()
-    expect(screen.queryByRole('link', { name: /quiz/i })).toBeNull()
+    expect(screen.queryByRole('link', { name: /fazer o quiz/i })).toBeNull()
   })
 })
 
@@ -100,7 +100,7 @@ describe('review page', () => {
     expect(screen.getByText(/Reprovado · melhor resultado 0\/2/)).toBeTruthy()
     expect(screen.queryByText('Lição perfeita')).toBeNull()
 
-    const links = screen.getAllByRole('link', { name: 'Refazer quiz' })
+    const links = screen.getAllByRole('link', { name: /^Refazer quiz/ })
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/trilhas/t1/cursos/c1/modulos/m1/licoes/com-erros/quiz',
       '/trilhas/t1/cursos/c1/modulos/m1/licoes/sem-quiz/quiz',
@@ -114,6 +114,36 @@ describe('review page', () => {
     )
 
     expect(await screen.findByText('Nada para revisar.')).toBeTruthy()
+    expect(
+      screen.getByText('Quando você passar num quiz sem acertar tudo, a lição aparece aqui.'),
+    ).toBeTruthy()
+  })
+
+  it('offers to continue the trail when there is nothing to review', async () => {
+    renderApp('/revisar', {
+      ...progressWith([quizProgress('perfeita', 'perfect', 3, 3)], ['perfeita']),
+      lastActivity: { trailId: 't1', courseId: 'c1', moduleId: 'm1', lessonId: 'perfeita' },
+    })
+
+    const link = await screen.findByRole('link', { name: /^Continuar Trilha/ })
+    expect(link.getAttribute('href')).toBe('/trilhas/t1/cursos/c1/modulos/m1/licoes/com-erros')
+  })
+
+  it('offers to start the first trail on a first visit', async () => {
+    renderApp('/revisar', progressWith([]))
+
+    const link = await screen.findByRole('link', { name: /^Começar Trilha/ })
+    expect(link.getAttribute('href')).toBe('/trilhas/t1')
+  })
+
+  it('has no link to continue when everything is complete', async () => {
+    renderApp('/revisar', {
+      ...progressWith([quizProgress('perfeita', 'perfect', 3, 3)], ['com-erros', 'perfeita', 'sem-quiz']),
+      lastActivity: { trailId: 't1', courseId: 'c1', moduleId: 'm1', lessonId: 'sem-quiz' },
+    })
+
+    expect(await screen.findByText('Nada para revisar.')).toBeTruthy()
+    expect(within(screen.getByRole('main')).queryAllByRole('link')).toEqual([])
   })
 
   it('is reachable from the header on every screen', async () => {

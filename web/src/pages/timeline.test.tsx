@@ -47,6 +47,33 @@ describe('timeline page', () => {
     expect(screen.getByText('c. 4 a.C.')).toBeTruthy()
   })
 
+  it('gives each century an anchor and a link in the century strip', async () => {
+    renderTimeline()
+    await screen.findByText('Edito de Milão')
+
+    const strip = screen.getByRole('navigation', { name: 'Séculos' })
+    const links = within(strip).getAllByRole('link')
+    expect(links.map((a) => a.textContent)).toEqual(['Século I a.C.', 'Século IV', 'Século XI'])
+    expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '#seculo-i-ac',
+      '#seculo-iv',
+      '#seculo-xi',
+    ])
+    expect(document.getElementById('seculo-iv')?.textContent).toContain('Edito de Milão')
+
+    // The first century starts as the visible one; choosing another moves the mark.
+    expect(links[0].getAttribute('aria-current')).toBe('true')
+    fireEvent.click(links[2])
+    expect(links[2].getAttribute('aria-current')).toBe('true')
+    expect(links[0].getAttribute('aria-current')).toBeNull()
+  })
+
+  it('links each event to its page', async () => {
+    renderTimeline()
+    const link = await screen.findByRole('link', { name: 'Edito de Milão' })
+    expect(link.getAttribute('href')).toBe('/linha-do-tempo/edito-de-milao')
+  })
+
   it('says when there are no events', async () => {
     renderTimeline('/linha-do-tempo', { events: [] })
     expect(await screen.findByText('Nenhum acontecimento ainda.')).toBeTruthy()

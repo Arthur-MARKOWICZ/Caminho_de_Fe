@@ -1,13 +1,25 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/schibsted-grotesk";
+@import "@fontsource-variable/source-serif-4";
+@import "@fontsource-variable/source-serif-4/wght-italic.css";
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Grade Suíça (DESIGN.md). Tokens shadcn com os valores da tabela
+ * "Implementação"; --rule, --body e --correct são novos.
+ * Raio 0, sem sombras e sem gradientes em todo o sistema.
+ */
+
 @theme inline {
-    --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
+    --font-sans: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', Arial, sans-serif;
+    --font-heading: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', Arial, sans-serif;
+    --font-serif: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif;
+    --color-rule: var(--rule);
+    --color-body: var(--body);
+    --color-correct: var(--correct);
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -33,6 +45,7 @@
     --color-secondary: var(--secondary);
     --color-primary-foreground: var(--primary-foreground);
     --color-primary: var(--primary);
+    --color-primary-hover: var(--primary-hover);
     --color-popover-foreground: var(--popover-foreground);
     --color-popover: var(--popover);
     --color-card-foreground: var(--card-foreground);
@@ -46,99 +59,267 @@
     --radius-2xl: calc(var(--radius) * 1.8);
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+    --animate-skeleton: skeleton-pulse 1.2s ease-in-out infinite;
 }
 
+@keyframes skeleton-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+}
+
+/* Tema claro: papel de cartaz, tinta preta, vermelho de sinal. */
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --background: #F7F6F2;
+    --foreground: #111111;
+    --card: #FFFFFF;
+    --card-foreground: #111111;
+    --popover: #FFFFFF;
+    --popover-foreground: #111111;
+    --primary: #D42A18;
+    --primary-hover: color-mix(in srgb, var(--primary) 92%, black);
+    --primary-foreground: #FFFFFF;
+    --secondary: #FFFFFF;
+    --secondary-foreground: #111111;
+    --muted: #FFFFFF;
+    --muted-foreground: #5A5A56;
+    --accent: #FFFFFF;
+    --accent-foreground: #111111;
+    /* Erro é tinta com "✕", nunca vermelho (A Regra do Sinal Único). */
+    --destructive: #111111;
+    --border: #D6D4CC;
+    --input: #D6D4CC;
+    --ring: #D42A18;
+    --rule: #111111;
+    --body: #1F1F1D;
+    --correct: #1E7A45;
+    --chart-1: #111111;
+    --chart-2: #5A5A56;
+    --chart-3: #D6D4CC;
+    --chart-4: #D42A18;
+    --chart-5: #1F1F1D;
+    --radius: 0rem;
+    --sidebar: #F7F6F2;
+    --sidebar-foreground: #111111;
+    --sidebar-primary: #D42A18;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: #FFFFFF;
+    --sidebar-accent-foreground: #111111;
+    --sidebar-border: #D6D4CC;
+    --sidebar-ring: #D42A18;
+    color-scheme: light;
 }
 
+/* Tema escuro Azul-Noite: o mesmo cartaz impresso em azul. */
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --background: #0C1320;
+    --foreground: #ECEFF4;
+    --card: #121B2B;
+    --card-foreground: #ECEFF4;
+    --popover: #121B2B;
+    --popover-foreground: #ECEFF4;
+    --primary: #FF6A4D;
+    --primary-hover: color-mix(in srgb, var(--primary) 92%, white);
+    --primary-foreground: #0C1320;
+    --secondary: #121B2B;
+    --secondary-foreground: #ECEFF4;
+    --muted: #121B2B;
+    --muted-foreground: #98A2B3;
+    --accent: #121B2B;
+    --accent-foreground: #ECEFF4;
+    --destructive: #ECEFF4;
+    --border: #26324A;
+    --input: #26324A;
+    --ring: #FF6A4D;
+    --rule: #ECEFF4;
+    --body: #D8DEE8;
+    --correct: #6FD3A8;
+    --chart-1: #ECEFF4;
+    --chart-2: #98A2B3;
+    --chart-3: #26324A;
+    --chart-4: #FF6A4D;
+    --chart-5: #D8DEE8;
+    --radius: 0rem;
+    --sidebar: #0C1320;
+    --sidebar-foreground: #ECEFF4;
+    --sidebar-primary: #FF6A4D;
+    --sidebar-primary-foreground: #0C1320;
+    --sidebar-accent: #121B2B;
+    --sidebar-accent-foreground: #ECEFF4;
+    --sidebar-border: #26324A;
+    --sidebar-ring: #FF6A4D;
+    color-scheme: dark;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
-    }
-  body {
-    @apply bg-background text-foreground;
-    }
+    @apply border-border;
+  }
   html {
     @apply font-sans;
-    }
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  /* Foco: 2px na cor de sinal, offset 2px, sempre visível no teclado. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* Alvos de foco programático (main, h1) não ganham contorno. */
+  [tabindex="-1"]:focus:not(:focus-visible) {
+    outline: none;
+  }
+}
+
+/*
+ * Escala tipográfica do DESIGN.md › Typography. Use estas classes nas
+ * páginas em vez de montar tamanhos soltos.
+ */
+@utility type-numeral {
+  font-family: var(--font-heading);
+  font-size: 4.5rem;
+  font-weight: 800;
+  line-height: 0.85;
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums;
+  @media (width >= 48rem) {
+    font-size: 8rem;
+  }
+}
+
+@utility type-display {
+  font-family: var(--font-heading);
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+  @media (width >= 48rem) {
+    font-size: 4.75rem;
+  }
+}
+
+@utility type-headline {
+  font-family: var(--font-heading);
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  @media (width >= 48rem) {
+    font-size: 3.5rem;
+  }
+}
+
+@utility type-title {
+  font-family: var(--font-heading);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  @media (width >= 48rem) {
+    font-size: 1.75rem;
+  }
+}
+
+@utility type-section {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+@utility type-lead {
+  font-family: var(--font-serif);
+  font-size: 1.3125rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+@utility type-body {
+  font-family: var(--font-serif);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.65;
+  @media (width >= 48rem) {
+    font-size: 1.125rem;
+  }
+}
+
+@utility type-ui {
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+@utility type-label {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/*
+ * Grade do layout: 12 colunas, gutter 20px, margens 20/32/56px,
+ * conteúdo com no máximo 1328px centralizado.
+ */
+@utility page-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 20px;
+  width: 100%;
+  max-width: calc(1328px + 2 * 56px);
+  margin-inline: auto;
+  padding-inline: 20px;
+  @media (width >= 40rem) {
+    padding-inline: 32px;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 56px;
+  }
+}
+
+/* Grade de 12 colunas sem margens, para as colunas internas das páginas. */
+@utility grid-12 {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 20px;
+}
+
+/* Texto corrido: serifa de livro, 18px/1.65, coluna de até 640px. */
+.lesson-body {
+  @apply type-body max-w-[640px] text-body;
 }
 
 .lesson-body h1 {
-  @apply font-heading text-2xl font-semibold tracking-tight;
+  @apply type-headline text-foreground;
 }
 
 .lesson-body h2 {
-  @apply font-heading text-xl font-semibold tracking-tight;
+  @apply type-section border-t-2 border-rule pt-4 text-foreground;
+}
+
+.lesson-body h3 {
+  @apply font-sans text-lg font-bold text-foreground;
 }
 
 .lesson-body p {
-  @apply text-foreground/90;
+  @apply text-body;
+}
+
+.lesson-body a {
+  @apply text-foreground underline decoration-1 underline-offset-2;
+}
+
+.lesson-body strong {
+  @apply font-semibold text-foreground;
+}
+
+.lesson-body blockquote {
+  @apply border-l-4 border-rule pl-4;
 }
 
 .lesson-body ol {
@@ -147,4 +328,37 @@
 
 .lesson-body ul {
   @apply list-disc space-y-1 pl-5;
+}
+
+/*
+ * Artigo (lição, verbete, evento): MarkdownBody variant="article".
+ * DESIGN.md › Seção de lição: fio de 2px, numeral em Sinal + título Section
+ * numa grade de 40px + resto. "Para guardar" vira bloco de resumo.
+ */
+.lesson-body--article > h2 {
+  margin-top: 2.5rem;
+}
+
+.lesson-body .lesson-lead {
+  @apply type-lead text-foreground;
+}
+
+.lesson-body .lesson-section {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  padding-top: 0.75rem;
+}
+
+.lesson-body .lesson-section-number {
+  @apply text-primary;
+  font-variant-numeric: tabular-nums;
+}
+
+.lesson-body .lesson-summary {
+  @apply space-y-3 border-[1.5px] border-foreground px-5 py-5 md:px-6;
+  margin-top: 2.5rem;
+}
+
+.lesson-body .lesson-summary > h2 {
+  @apply type-label border-t-0 pt-0 text-foreground;
 }

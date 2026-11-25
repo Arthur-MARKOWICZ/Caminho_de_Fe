@@ -29,6 +29,11 @@ func TestGetLibraryReturnsOrderedCategoriesAndSummariesWithoutBody(t *testing.T)
 	if lib.Entries[0].CategoryId != "uso-do-app" || lib.Entries[0].Summary == "" {
 		t.Errorf("entry = %+v", lib.Entries[0])
 	}
+	for _, e := range lib.Entries {
+		if e.Nature != Interpretativa {
+			t.Errorf("entry %s nature = %q, want %q", e.Id, e.Nature, Interpretativa)
+		}
+	}
 }
 
 func TestGetLibraryEntryReturns200AndUnknown404(t *testing.T) {

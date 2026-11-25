@@ -39,6 +39,8 @@ type LibraryEntrySummary struct {
 	Title      string
 	CategoryID string
 	Summary    string
+	// Nature is the entry's editorial nature (Editorial.Nature).
+	Nature string
 }
 
 // Library is the list view: categories in package order and every entry
@@ -228,6 +230,7 @@ func (r *Runtime) ListLibrary() Library {
 			Title:      e.Title,
 			CategoryID: e.CategoryID,
 			Summary:    e.Summary,
+			Nature:     e.Editorial.Nature,
 		})
 	}
 	return Library{Categories: categories, Entries: entries}

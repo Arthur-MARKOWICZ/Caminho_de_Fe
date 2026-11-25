@@ -1,6 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
+import { ErrorState } from '@/components/ErrorState'
+import { Skeleton } from '@/components/Skeleton'
+
 import {
   fetchCatalog,
   fetchProgress,
@@ -23,15 +26,26 @@ export function CatalogQuery({ children }: CatalogQueryProps) {
   })
 
   if (catalogQuery.isPending || progressQuery.isPending) {
-    return <p className="text-muted-foreground">Carregando o catálogo…</p>
+    return <Skeleton label="Carregando o catálogo…" />
   }
 
   if (catalogQuery.isError || progressQuery.isError) {
     return (
-      <p className="text-destructive">
-        Não foi possível carregar o catálogo. Confirme que a API local está no
-        ar.
-      </p>
+      <ErrorState
+        onRetry={() => {
+          if (catalogQuery.isError) {
+            void catalogQuery.refetch()
+          }
+          if (progressQuery.isError) {
+            void progressQuery.refetch()
+          }
+        }}
+      >
+        <p>
+          Não foi possível carregar o catálogo. Confirme que a API local está
+          no ar.
+        </p>
+      </ErrorState>
     )
   }
 

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { centuryLabel, centuryOf, toRoman } from '@/lib/century'
+import {
+  centuryAnchor,
+  centuryLabel,
+  centuryNumeral,
+  centuryOf,
+  groupByCentury,
+  toRoman,
+} from '@/lib/century'
 
 describe('century', () => {
   it('places the boundary years in the right century', () => {
@@ -25,5 +32,21 @@ describe('century', () => {
     expect(toRoman(9)).toBe('IX')
     expect(toRoman(14)).toBe('XIV')
     expect(toRoman(21)).toBe('XXI')
+  })
+
+  it('names each century for the index strip and its anchor', () => {
+    expect(centuryNumeral(centuryOf(1215))).toBe('XIII')
+    expect(centuryNumeral(centuryOf(-4))).toBe('I a.C.')
+    expect(centuryAnchor(centuryOf(313))).toBe('seculo-iv')
+    expect(centuryAnchor(centuryOf(-4))).toBe('seculo-i-ac')
+  })
+
+  it('groups consecutive events by century without reordering', () => {
+    const groups = groupByCentury([{ year: -4 }, { year: 313 }, { year: 325 }, { year: 1054 }])
+    expect(groups.map((g) => [g.key, g.events.length])).toEqual([
+      ['-1', 1],
+      ['4', 2],
+      ['11', 1],
+    ])
   })
 })

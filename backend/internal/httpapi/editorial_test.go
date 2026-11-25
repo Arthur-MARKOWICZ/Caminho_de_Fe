@@ -96,6 +96,17 @@ func TestDraftEditorialOmitsAbsentRevisionFields(t *testing.T) {
 	}
 }
 
+func TestLibrarySummaryCarriesNatureWithoutEditorial(t *testing.T) {
+	body := get(t, editorialTestHandler(t), "/api/v1/library").Body.String()
+	want := `{"categoryId":"simbolos","id":"cruz","nature":"doutrinaria","summary":"Sinal.","title":"Cruz"}`
+	if !strings.Contains(body, want) {
+		t.Errorf("GET /api/v1/library body = %s, want entry %s", body, want)
+	}
+	if strings.Contains(body, `"editorial"`) || strings.Contains(body, "bodyMarkdown") {
+		t.Errorf("library list carries editorial or body: %s", body)
+	}
+}
+
 func TestGlossaryTermsReturnEditorial(t *testing.T) {
 	g := decode[Glossary](t, get(t, editorialTestHandler(t), "/api/v1/glossary"))
 	if len(g.Terms) != 1 {

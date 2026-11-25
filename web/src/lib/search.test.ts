@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { markdownText, matches, normalize } from '@/lib/search'
+import { firstSentence, initialLetter, markdownText, matches, normalize } from '@/lib/search'
 
 describe('search', () => {
   it('ignores accents', () => {
@@ -30,5 +30,20 @@ describe('search', () => {
     expect(matches('vatican', markdownText(md))).toBe(false)
     expect(matches('catecismo', markdownText(md))).toBe(true)
     expect(matches('calice', markdownText(md))).toBe(true)
+  })
+
+  it('takes the first sentence of the first paragraph as plain text', () => {
+    expect(firstSentence('**Bispo** é um pastor. O Catecismo ensina.\n\nOutro.')).toBe(
+      'Bispo é um pastor.',
+    )
+    expect(firstSentence('Nasceu c. 4 a.C. em Belém. Depois.')).toBe('Nasceu c. 4 a.C. em Belém.')
+    expect(firstSentence('Sem ponto final')).toBe('Sem ponto final')
+    expect(firstSentence('Uma só.\n\nSegundo parágrafo.')).toBe('Uma só.')
+  })
+
+  it('indexes words by their unaccented first letter', () => {
+    expect(initialLetter('Ágape')).toBe('A')
+    expect(initialLetter('eucaristia')).toBe('E')
+    expect(initialLetter('3º Concílio')).toBe('#')
   })
 })

@@ -185,3 +185,204 @@ export function firstLessonLocation(
   }
   return undefined
 }
+
+// trailHasSingleCourse is true when the trail lists exactly one course. The
+// trail page then shows that course's modules directly, and generated links
+// skip the course level (the course route itself stays valid).
+export function trailHasSingleCourse(trail: CatalogTrail): boolean {
+  return trail.courses.length === 1
+}
+
+// courseLinkPath is the link to show for a course of the trail: the trail
+// page when the course is the only one, the course page otherwise.
+export function courseLinkPath(trail: CatalogTrail, courseId: string): string {
+  return trailHasSingleCourse(trail)
+    ? trailPath(trail.id)
+    : coursePath(trail.id, courseId)
+}
+
+// NextLessonScope says where nextLesson starts looking: a lesson path (its
+// module), a module, a course (its first module) or a whole trail.
+export type NextLessonScope =
+  | ActivityPath
+  | { trailId: string; courseId?: string; moduleId?: string }
+
+// nextLesson returns the first lesson not yet completed, in catalog order,
+// starting at the module given by the scope (from the module's first lesson).
+// When that module is complete it moves on to the following modules of the
+// same trail, across courses, and then wraps around to the start of that
+// trail. Only a complete trail (or a scope the catalog does not list) yields
+// undefined.
+export function nextLesson(
+  catalog: Catalog,
+  progress: Progress,
+  from: NextLessonScope,
+): LessonLocation | undefined {
+  const trail = findTrail(catalog, from.trailId)
+  if (!trail) {
+    return undefined
+  }
+  const modules = trail.courses.flatMap((course) =>
+    course.modules.map((mod) => ({ course, mod })),
+  )
+  let start = 0
+  if (from.courseId !== undefined || from.moduleId !== undefined) {
+    start = modules.findIndex(
+      ({ course, mod }) =>
+        (from.courseId === undefined || course.id === from.courseId) &&
+        (from.moduleId === undefined || mod.id === from.moduleId),
+    )
+    if (start < 0) {
+      return undefined
+    }
+  }
+  const completed = completedLessonSet(progress)
+  for (const { course, mod } of [...modules.slice(start), ...modules.slice(0, start)]) {
+    const lesson = mod.lessons.find((item) => !completed.has(item.id))
+    if (lesson) {
+      return {
+        trailId: trail.id,
+        courseId: course.id,
+        moduleId: mod.id,
+        lessonId: lesson.id,
+        title: lesson.title,
+      }
+    }
+  }
+  return undefined
+}
+
+// ContinueTarget is the one "next step" suggestion (Home, Para revisar): the
+// last activity itself while it is not complete ('continue'), or the next
+// open lesson after it — in its trail or, when that trail is finished, in
+// another trail ('next').
+export type ContinueTarget = {
+  kind: 'continue' | 'next'
+  lesson: LessonLocation
+}
+
+// continueTarget applies the single "next step" rule:
+//  1. no last activity → undefined (the caller shows its welcome state);
+//  2. last activity listed and not complete → 'continue' with it;
+//  3. otherwise the next open lesson of its trail (wrapping around);
+//  4. otherwise another trail: the following trails first, then the earlier
+//     ones (catalog order when the activity's trail is no longer listed);
+//     a trail not started yet wins over one already started;
+//  5. nothing open anywhere → undefined.
+// A last activity the catalog no longer lists goes straight to step 4.
+export function continueTarget(
+  catalog: Catalog,
+  progress: Progress,
+): ContinueTarget | undefined {
+  const last = progress.lastActivity
+  if (!last) {
+    return undefined
+  }
+  const completed = completedLessonSet(progress)
+  const title = lessonTitle(catalog, last)
+  if (title !== undefined) {
+    if (!completed.has(last.lessonId)) {
+      return {
+        kind: 'continue',
+        lesson: {
+          trailId: last.trailId,
+          courseId: last.courseId,
+          moduleId: last.moduleId,
+          lessonId: last.lessonId,
+          title,
+        },
+      }
+    }
+    const next = nextLesson(catalog, progress, last)
+    if (next) {
+      return { kind: 'next', lesson: next }
+    }
+  }
+  // A last activity the catalog no longer lists searches in catalog order.
+  const index =
+    title === undefined ? -1 : catalog.trails.findIndex((trail) => trail.id === last.trailId)
+  const others =
+    index < 0
+      ? catalog.trails
+      : [...catalog.trails.slice(index + 1), ...catalog.trails.slice(0, index)]
+  const started = (trail: CatalogTrail) =>
+    trail.courses.some((course) =>
+      course.modules.some((mod) => mod.lessons.some((lesson) => completed.has(lesson.id))),
+    )
+  for (const pass of [others.filter((trail) => !started(trail)), others]) {
+    for (const trail of pass) {
+      const lesson = nextLesson(catalog, progress, { trailId: trail.id })
+      if (lesson) {
+        return { kind: 'next', lesson }
+      }
+    }
+  }
+  return undefined
+}
+
+// lessonNumberLabel renders a 1-based position as two digits ("01").
+export function lessonNumberLabel(position: number): string {
+  return String(position).padStart(2, '0')
+}
+
+export type Crumb = { label: string; href: string }
+
+// CrumbPath is the place a page shows: any prefix of a lesson path, plus
+// `quiz` for the quiz screen of the lesson.
+export type CrumbPath = {
+  trailId: string
+  courseId?: string
+  moduleId?: string
+  lessonId?: string
+  quiz?: boolean
+}
+
+// breadcrumbsFor builds Início / Trilha / [Curso] / Módulo / Lição NN /
+// [Quiz]. The course level is left out when its title equals the trail's,
+// unless the course is the page itself. Levels the catalog does not list
+// end the trail early. The last crumb is the current page: render it as
+// text with aria-current="page" (see Breadcrumbs).
+export function breadcrumbsFor(catalog: Catalog, path: CrumbPath): Crumb[] {
+  const crumbs: Crumb[] = [{ label: 'Início', href: '/' }]
+  const trail = findTrail(catalog, path.trailId)
+  if (!trail) {
+    return crumbs
+  }
+  crumbs.push({ label: trail.title, href: trailPath(trail.id) })
+  const course =
+    path.courseId === undefined ? undefined : findCourse(trail, path.courseId)
+  if (!course) {
+    return crumbs
+  }
+  const courseIsPage = path.moduleId === undefined
+  if (courseIsPage || course.title !== trail.title) {
+    crumbs.push({ label: course.title, href: courseLinkPath(trail, course.id) })
+  }
+  const mod =
+    path.moduleId === undefined ? undefined : findModule(course, path.moduleId)
+  if (!mod) {
+    return crumbs
+  }
+  crumbs.push({
+    label: mod.title,
+    href: modulePath(trail.id, course.id, mod.id),
+  })
+  if (path.lessonId === undefined) {
+    return crumbs
+  }
+  const index = mod.lessons.findIndex((item) => item.id === path.lessonId)
+  if (index < 0) {
+    return crumbs
+  }
+  crumbs.push({
+    label: `Lição ${lessonNumberLabel(index + 1)}`,
+    href: lessonPath(trail.id, course.id, mod.id, path.lessonId),
+  })
+  if (path.quiz) {
+    crumbs.push({
+      label: 'Quiz',
+      href: quizPath(trail.id, course.id, mod.id, path.lessonId),
+    })
+  }
+  return crumbs
+}

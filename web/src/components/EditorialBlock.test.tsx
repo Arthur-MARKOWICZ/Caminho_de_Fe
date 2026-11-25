@@ -48,4 +48,22 @@ describe('EditorialBlock', () => {
     expect(screen.queryByText(/Publicado em|Revisado em|Responsável|Referências/)).toBeNull()
     expect(screen.queryByText(/rascunho|draft|publicado$/i)).toBeNull()
   })
+
+  it('details variant leaves the nature out and titles the sources "Fontes"', () => {
+    render(<EditorialBlock editorial={complete} variant="details" sourcesId="fontes" />)
+    expect(screen.queryByText('Histórica')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Fontes' }).id).toBe('fontes')
+    expect(screen.getByText('10/06/2026')).toBeTruthy()
+    expect(screen.getByRole('link', { name: '§1213' }).textContent).toContain('↗')
+  })
+
+  it('details variant renders nothing without sources or dates', () => {
+    const { container } = render(
+      <EditorialBlock
+        editorial={{ nature: 'historica', references: [], status: 'draft' }}
+        variant="details"
+      />,
+    )
+    expect(container.innerHTML).toBe('')
+  })
 })

@@ -295,11 +295,17 @@ export interface components {
         CatalogLesson: {
             id: string;
             title: string;
+            /** @description Tempo estimado de leitura do corpo da lição em minutos (palavras ÷ 200, arredondado para cima, mínimo 1). */
+            readingMinutes: number;
+            /** @description A lição aponta para um quiz no frontmatter. */
+            hasQuiz: boolean;
         };
         Lesson: {
             id: string;
             title: string;
             bodyMarkdown: string;
+            /** @description Tempo estimado de leitura do corpo da lição em minutos (palavras ÷ 200, arredondado para cima, mínimo 1). */
+            readingMinutes: number;
             quizId: string | null;
             editorial: components["schemas"]["Editorial"];
         };
@@ -419,6 +425,7 @@ export interface components {
             title: string;
             categoryId: string;
             summary: string;
+            nature: components["schemas"]["EditorialNature"];
         };
         Library: {
             /** @description Categorias na ordem declarada no pacote */
@@ -474,10 +481,14 @@ export interface components {
             /** @description Acontecimentos em ordem cronológica */
             events: components["schemas"]["TimelineEventSummary"][];
         };
+        /**
+         * @description Natureza editorial do conteúdo
+         * @enum {string}
+         */
+        EditorialNature: "doutrinaria" | "historica" | "interpretativa";
         /** @description Metadados editoriais de um conteúdo do pacote */
         Editorial: {
-            /** @enum {string} */
-            nature: "doutrinaria" | "historica" | "interpretativa";
+            nature: components["schemas"]["EditorialNature"];
             /** @description Referências na ordem do pacote */
             references: components["schemas"]["Reference"][];
             /** @description Responsável editorial, ausente quando não informado */

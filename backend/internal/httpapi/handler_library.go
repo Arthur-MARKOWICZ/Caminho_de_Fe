@@ -69,6 +69,7 @@ func toAPILibrary(lib contentruntime.Library) Library {
 			Title:      e.Title,
 			CategoryId: e.CategoryID,
 			Summary:    e.Summary,
+			Nature:     EditorialNature(e.Nature),
 		})
 	}
 	return out

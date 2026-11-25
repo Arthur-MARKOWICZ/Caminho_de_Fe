@@ -11,7 +11,37 @@ export function centuryKey(century: Century): string {
 }
 
 export function centuryLabel(century: Century): string {
-  return `Século ${toRoman(century.number)}${century.beforeChrist ? ' a.C.' : ''}`
+  return `Século ${centuryNumeral(century)}`
+}
+
+// centuryNumeral is the short label of a century: "IV", "I a.C.".
+export function centuryNumeral(century: Century): string {
+  return `${toRoman(century.number)}${century.beforeChrist ? ' a.C.' : ''}`
+}
+
+// centuryAnchor is the fragment id of a century's group: "seculo-iv",
+// "seculo-i-ac".
+export function centuryAnchor(century: Century): string {
+  return `seculo-${toRoman(century.number).toLowerCase()}${century.beforeChrist ? '-ac' : ''}`
+}
+
+export type CenturyGroup<T> = { key: string; century: Century; events: T[] }
+
+// groupByCentury groups consecutive events by the century of their start
+// year. It keeps the given (chronological) order and never reorders.
+export function groupByCentury<T extends { year: number }>(events: T[]): CenturyGroup<T>[] {
+  const groups: CenturyGroup<T>[] = []
+  for (const event of events) {
+    const century = centuryOf(event.year)
+    const key = centuryKey(century)
+    const last = groups.at(-1)
+    if (last && last.key === key) {
+      last.events.push(event)
+    } else {
+      groups.push({ key, century, events: [event] })
+    }
+  }
+  return groups
 }
 
 const romanDigits: [number, string][] = [

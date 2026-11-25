@@ -97,7 +97,12 @@ func toAPICourse(course contentruntime.Course) CatalogCourse {
 func toAPIModule(mod contentruntime.Module) CatalogModule {
 	lessons := make([]CatalogLesson, 0, len(mod.Lessons))
 	for _, lesson := range mod.Lessons {
-		lessons = append(lessons, CatalogLesson{Id: lesson.ID, Title: lesson.Title})
+		lessons = append(lessons, CatalogLesson{
+			Id:             lesson.ID,
+			Title:          lesson.Title,
+			ReadingMinutes: lesson.ReadingMinutes,
+			HasQuiz:        lesson.HasQuiz,
+		})
 	}
 	return CatalogModule{Id: mod.ID, Title: mod.Title, Lessons: lessons}
 }
@@ -242,11 +247,12 @@ func getLesson(rt *contentruntime.Runtime) http.HandlerFunc {
 			return
 		}
 		writeJSON(w, http.StatusOK, Lesson{
-			BodyMarkdown: lesson.BodyMarkdown,
-			Id:           lesson.ID,
-			Title:        lesson.Title,
-			QuizId:       optionalString(lesson.QuizID),
-			Editorial:    toAPIEditorial(lesson.Editorial),
+			BodyMarkdown:   lesson.BodyMarkdown,
+			Id:             lesson.ID,
+			Title:          lesson.Title,
+			ReadingMinutes: lesson.ReadingMinutes,
+			QuizId:         optionalString(lesson.QuizID),
+			Editorial:      toAPIEditorial(lesson.Editorial),
 		})
 	}
 }

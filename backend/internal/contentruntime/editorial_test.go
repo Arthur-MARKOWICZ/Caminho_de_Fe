@@ -215,7 +215,7 @@ func TestLibraryEntryExposesEditorial(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertPublishedComplete(t, entry.Editorial)
-	if list := rt.ListLibrary(); len(list.Entries) != 1 || list.Entries[0].Summary != "Sinal." {
+	if list := rt.ListLibrary(); len(list.Entries) != 1 || list.Entries[0].Summary != "Sinal." || list.Entries[0].Nature != entry.Editorial.Nature {
 		t.Errorf("ListLibrary = %+v", list)
 	}
 }

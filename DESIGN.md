@@ -232,7 +232,7 @@ Sem sombras, em nenhum tema. A profundidade é construída só com fios e com a 
 - **Primário:** fundo Sinal, texto "Sobre o sinal", UI 800, padding 14px 16px, rótulo à esquerda e "→" à direita quando avança ("Próxima pergunta →"). Um por tela.
 - **Secundário:** contorno 1.5px Tinta, texto Tinta, fundo transparente.
 - **Link de ação:** texto Sinal em UI 700 com "→" ("Retomar →"). Usado em listas e no bloco "Continuar".
-- **Hover:** primário escurece 8% (claro) / clareia 8% (escuro); secundário inverte (fundo Tinta, texto Fundo). **Foco:** contorno 2px Sinal com offset 2px, sempre visível no teclado.
+- **Hover:** primário escurece 8% (claro) / clareia 8% (escuro), sempre pelo token `--primary-hover` (classe `hover:bg-primary-hover`), nunca com opacidade; secundário inverte (fundo Tinta, texto Fundo). **Foco:** contorno 2px Sinal com offset 2px, sempre visível no teclado.
 
 ### Tags (natureza editorial)
 - **Estilo:** contorno 1.5px Tinta, texto Label, sem preenchimento.
@@ -272,16 +272,16 @@ Coluna de 3 colunas à esquerda da lição: Label "MÓDULO · IDADE MÉDIA", fio
 Fio principal de 2px, e então `numeral em Sinal + título Section` numa grade de 40px + resto. Os numerais das seções são gerados a partir dos `##` do Markdown.
 
 ### Referências
-Lista numerada no fim da lição e chamadas `[1]` no texto, em UI 13px Secundário, autor em Tinta. Links abrem em nova aba, com "↗".
+Seção "Fontes" no fim da lição, **agrupada por tipo de fonte** (Magistério, Escritura…), em UI 13px Secundário, autor em Tinta. Links abrem em nova aba, com "↗". Sem numeração enquanto o conteúdo não marcar chamadas `[n]` no texto (decisão de 25/11/2026; o plano de UX proíbe inferir chamadas).
 
 ### Termo do glossário no texto
 Sublinhado pontilhado de 1.5px em Sinal. Ao tocar/clicar, abre popover (Superfície, borda 2px Tinta) com o termo em Title e a definição em Body.
 
 ### Quiz
-- **Cabeçalho:** Label "QUIZ · IDADE MÉDIA" e "01/04" à direita; barra segmentada de 4px.
+- **Cabeçalho:** Label "QUIZ · IDADE MÉDIA" e o contador "1 / 4" à direita; barra segmentada de 4px.
 - **Pergunta:** Title.
 - **Opções:** linhas separadas por fio fino; letra (A, B, C) em UI 800 numa coluna de 30px; a linha inteira é alvo de clique (mín. 48px de altura).
-- **Correta:** fio superior de 2px Verde, letra em Verde, explicação com borda esquerda de 4px Verde, rótulo "CORRETA".
+- **Correta:** fio superior de 2px Verde, "✓" em Verde no lugar da letra (na tela de resultado), explicação com borda esquerda de 4px Verde, rótulo "CORRETA".
 - **Incorreta:** "✕" no lugar da letra, rótulo "INCORRETA" em Tinta, explicação com borda esquerda tracejada de 4px Tinta.
 - **Ação:** botão primário em largura total no mobile ("Próxima pergunta →", "Ver resultado →").
 
@@ -320,7 +320,7 @@ Todas compartilham o cabeçalho e a grade. Descrição no desktop; o mobile segu
 Numeral da trilha gigante ("02") à esquerda em Numeral, título em Display ao lado, descrição em Lead. Abaixo, cursos como lista numerada. Se a trilha tem um só curso, mostra direto os módulos do curso.
 
 ### 3. Curso (`/…/cursos/:courseId`)
-Migalhas, título em Display, e módulos como lista numerada; cada linha de módulo expande (sem navegar) para mostrar as lições numeradas com ✓ e minutos.
+Migalhas, título em Display, e módulos como lista numerada; cada linha leva à página do módulo. *(Pendente: expandir a linha no lugar para mostrar as lições. Hoje toda trilha tem um curso só, então esta página só é alcançada por URL antiga.)*
 
 ### 4. Módulo (`/…/modulos/:moduleId`)
 Título do módulo em Headline e lições como lista numerada: `01 · título · 9 min · ✓/→`. A lição atual fica marcada em Sinal. Botão primário "Começar lição 01 →" ou "Retomar lição 03 →".
@@ -328,9 +328,9 @@ Título do módulo em Headline e lições como lista numerada: `01 · título ·
 ### 5. Lição (`/…/licoes/:lessonId`)
 1. Migalhas + "☆ Favoritar" à direita.
 2. Sumário do módulo (3 col) | coluna de leitura (≤640px).
-3. Barra de sinal de 10px, tags (natureza com glifo · revisado em · minutos), título em Headline, Lead.
+3. Barra de sinal de 10px, uma linha de tags (natureza com glifo · minutos · "N fontes ↓"), título em Headline, Lead. A data de revisão fica no fim, junto das fontes.
 4. Seções numeradas, referências `[n]`, termos do glossário pontilhados.
-5. Fim: lista de referências; bloco editorial; navegação "← Lição anterior" / "Próxima lição →" presa às bordas; se há quiz, botão primário "Fazer o quiz →" no lugar de "Próxima lição".
+5. Fim: bloco de resumo "Para guardar" (quando existe); fontes e datas; ação da lição (com quiz: botão primário "Fazer o quiz (N perguntas) →"; sem quiz: "Marcar como concluída"); e a navegação "← Lição anterior" / "Próxima lição →" presa às bordas, como link (não botão), abaixo da ação.
 
 ### 6. Quiz (`/…/licoes/:lessonId/quiz`)
 Uma pergunta por tela, em coluna de 640px (largura total no mobile). Resultado final: numeral gigante com os acertos ("3/4"), texto "Aprovado" ou "Revise e tente de novo" em Title, lista das perguntas com ✓/✕, e "Voltar à lição" / "Próxima lição →".
@@ -342,7 +342,7 @@ Lista numerada das lições com quiz não aprovado, cada uma com a data da últi
 Lista numerada agrupada por tipo (Lições, Biblioteca, Glossário) com rótulos Label. Remover com "✕ Remover" em texto, sem ícone de lixeira. Vazio: "Você ainda não favoritou nada." e explicação de onde fica o "☆".
 
 ### 9. Biblioteca (`/biblioteca` e `/biblioteca/:entryId`)
-Índice: busca (campo com fio inferior) + filtros como tags clicáveis por classificação temática + lista numerada de verbetes com tag de natureza. Verbete: mesma estrutura da lição, sem sumário de módulo (no lugar, "Verbetes relacionados").
+Índice: busca (campo com fio inferior) + filtros como tags clicáveis por classificação temática + lista numerada de verbetes com tag de natureza. Verbete: mesma estrutura da lição, sem sumário de módulo. *(Pendente: "Verbetes relacionados" no lugar do sumário; a API ainda não oferece esse dado.)*
 
 ### 10. Glossário (`/glossario`)
 Índice alfabético: letras A–Z como faixa de navegação em Title; cada letra abre uma seção com a letra em Numeral à esquerda (3 col) e os termos à direita (termo em Section, definição em Body). Letras sem termos ficam em Fio fino e não são clicáveis.
@@ -373,6 +373,7 @@ O app usa Tailwind v4 + shadcn com variáveis em [web/src/index.css](web/src/ind
 | novo `--rule` (fio principal) | `#111111` | `#ECEFF4` |
 | novo `--body` (texto corrido) | `#1F1F1D` | `#D8DEE8` |
 | novo `--correct` | `#1E7A45` | `#6FD3A8` |
+| novo `--primary-hover` | sinal 8% mais escuro (`color-mix`) | sinal 8% mais claro (`color-mix`) |
 
 - Fontes: `--font-sans` = Schibsted Grotesk Variable; novo `--font-serif` = Source Serif 4 Variable, aplicado em `.lesson-body` e nos Leads.
 - Tema: adicionar o alternador "◑" no cabeçalho, alternando a classe `.dark` no `<html>`, com padrão em `prefers-color-scheme`.

@@ -46,7 +46,7 @@ describe('favorite toggle', () => {
   it('favorites and unfavorites a lesson, exposing the state with aria-pressed', async () => {
     renderApp(`${lessonUrl}/sem-quiz`, empty, [lesson('sem-quiz', null)])
 
-    const toggle = await screen.findByRole('button', { name: 'Favorito' })
+    const toggle = await screen.findByRole('button', { name: 'Favoritar' })
     await waitFor(() => expect(toggle.hasAttribute('disabled')).toBe(false))
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
 
@@ -69,7 +69,9 @@ describe('favorite toggle', () => {
       favorites: [favorite('glossary', 'trilha')],
     })
 
-    const toggle = await screen.findByRole('button', { name: 'Favorito: Trilha' })
+    // The favorite lives in the expanded entry.
+    fireEvent.click(await screen.findByRole('button', { name: 'Trilha' }))
+    const toggle = await screen.findByRole('button', { name: /^Favoritar:?\s*Trilha$/ })
     await waitFor(() => expect(toggle.getAttribute('aria-pressed')).toBe('true'))
     fireEvent.click(toggle)
     await waitFor(() => expect(fetchCalls('DELETE')).toContain('/api/v1/favorites/glossary/trilha'))
@@ -106,7 +108,7 @@ describe('favorite toggle on other detail screens', () => {
       timelineEvents: [event],
     })
 
-    const toggle = await screen.findByRole('button', { name: 'Favorito' })
+    const toggle = await screen.findByRole('button', { name: 'Favoritar' })
     await waitFor(() => expect(toggle.hasAttribute('disabled')).toBe(false))
     fireEvent.click(toggle)
     await waitFor(() => expect(toggle.getAttribute('aria-pressed')).toBe('true'))
@@ -127,6 +129,7 @@ describe('glossary anchor', () => {
 
     await screen.findByText('Módulo')
     await waitFor(() => expect(document.activeElement?.id).toBe('modulo'))
+    expect(screen.getByRole('button', { name: 'Módulo' }).getAttribute('aria-expanded')).toBe('true')
   })
 })
 
@@ -149,9 +152,10 @@ describe('favorites page', () => {
     expect((await link('Título trilha')).getAttribute('href')).toBe('/glossario#trilha')
     expect((await link('Título niceia')).getAttribute('href')).toBe('/linha-do-tempo/niceia')
     const main = screen.getByRole('main')
-    for (const label of ['Lição', 'Biblioteca', 'Glossário', 'Linha do tempo']) {
-      expect(within(main).getByText(label)).toBeTruthy()
+    for (const label of ['Lições', 'Biblioteca', 'Glossário', 'Linha do tempo']) {
+      expect(within(main).getByRole('heading', { level: 2, name: label })).toBeTruthy()
     }
+    expect(within(main).getAllByRole('button', { name: /^Remover/ })).toHaveLength(4)
   })
 
   it('shows an unavailable favorite without a link and removes it', async () => {
@@ -181,8 +185,26 @@ describe('level and XP', () => {
   it('shows the level, total XP and what is missing on home', async () => {
     renderApp('/', progressWith([], ['sem-quiz'], { total: 30, level: 1, levelStart: 0, nextLevelAt: 100 }))
 
-    expect(await screen.findByText('Nível 1 · 30 XP')).toBeTruthy()
-    expect(screen.getByText(/Faltam 70 XP para o Nível 2/)).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Nível 01' })).toBeTruthy()
+    expect(screen.getByText('30/100 XP · falta 70')).toBeTruthy()
+  })
+
+  it('keeps the XP explanation behind the "?" disclosure', async () => {
+    renderApp('/', progressWith([], ['sem-quiz'], { total: 30, level: 1, levelStart: 0, nextLevelAt: 100 }))
+
+    const toggle = await screen.findByRole('button', { name: 'O que é XP?' })
+    const explanation = screen.getByText(/Faltam 70 XP para o Nível 2/)
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(toggle.getAttribute('aria-controls')).toBe(explanation.id)
+    expect(explanation.hidden).toBe(true)
+
+    fireEvent.click(toggle)
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(explanation.hidden).toBe(false)
+    expect(explanation.textContent?.replace(/\s+/g, ' ')).toBe(
+      'Faltam 70 XP para o Nível 2. XP (pontos de experiência) mede só o seu progresso de estudo: você ganha ao concluir lições e ao melhorar sua nota nos quizzes.',
+    )
   })
 
   async function submitQuiz(xpAwarded: number) {

@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Star } from 'lucide-react'
 
 import {
   addFavorite,
@@ -17,8 +16,10 @@ type FavoriteToggleProps = {
   className?: string
 }
 
-// FavoriteToggle is a toggle button: its name stays "Favorito" and
-// aria-pressed carries the state, as the WAI-ARIA toggle pattern expects.
+// FavoriteToggle is a text toggle "☆ Favoritar" (DESIGN.md › Telas 5): its
+// name stays "Favoritar" and aria-pressed carries the state, as the
+// WAI-ARIA toggle pattern expects. The star (☆ empty, ★ filled) is the
+// visual mark of the state and is hidden from screen readers.
 export function FavoriteToggle({ kind, id, label, className }: FavoriteToggleProps) {
   const queryClient = useQueryClient()
   const favoritesQuery = useQuery({ queryKey: ['favorites'], queryFn: fetchFavorites })
@@ -37,15 +38,12 @@ export function FavoriteToggle({ kind, id, label, className }: FavoriteTogglePro
       disabled={favoritesQuery.isPending || toggle.isPending}
       onClick={() => toggle.mutate()}
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-sm font-medium font-sans transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60',
+        'type-ui inline-flex min-h-11 shrink-0 items-center gap-1.5 text-muted-foreground hover:text-foreground hover:underline aria-pressed:text-foreground disabled:opacity-60',
         className,
       )}
     >
-      <Star
-        aria-hidden="true"
-        className={cn('size-4', isFavorite ? 'fill-amber-400 text-amber-500' : 'text-muted-foreground')}
-      />
-      Favorito
+      <span aria-hidden="true">{isFavorite ? '★' : '☆'}</span>
+      Favoritar
       {label ? <span className="sr-only">: {label}</span> : null}
     </button>
   )

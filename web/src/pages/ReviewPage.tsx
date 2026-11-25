@@ -1,68 +1,100 @@
 import { Link } from 'react-router'
 
 import { CatalogQuery } from '@/components/CatalogQuery'
-import { Card, CardHeader, CardTitle } from '@/components/ui/card'
+import { NumberedList } from '@/components/NumberedList'
+import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import {
+  continueTarget,
+  findTrail,
   firstLessonLocation,
+  lessonPath,
   needsReview,
   quizPath,
   quizStateLabel,
+  trailPath,
 } from '@/lib/catalog'
 
 export function ReviewPage() {
+  useDocumentTitle('Para revisar')
+
   return (
     <CatalogQuery>
       {(catalog, progress) => {
         const items = progress.quizzes.filter(needsReview)
+        const target = items.length === 0 ? continueTarget(catalog, progress) : undefined
+        const targetTrail = target ? findTrail(catalog, target.lesson.trailId) : undefined
+        // First visit (no activity yet): point at the first trail. With activity
+        // and nothing open, everything is complete and there is no link.
+        const firstTrail =
+          items.length === 0 && !target && !progress.lastActivity ? catalog.trails[0] : undefined
+        const linkClass =
+          'type-ui inline-flex min-h-11 items-center font-bold text-primary hover:underline'
+
         return (
-          <section className="space-y-6">
-            <h1 className="font-heading text-3xl font-semibold tracking-tight">
-              Para revisar
-            </h1>
+          <div className="space-y-10">
+            <h1 className="type-headline text-foreground">Para revisar</h1>
             {items.length === 0 ? (
-              <p className="text-muted-foreground">Nada para revisar.</p>
+              <section className="space-y-4 border-t-2 border-rule pt-6">
+                <p className="type-title text-foreground">Nada para revisar.</p>
+                <p className="type-body max-w-[640px] text-body">
+                  Quando você passar num quiz sem acertar tudo, a lição aparece aqui.
+                </p>
+                {target && targetTrail ? (
+                  <p>
+                    <Link
+                      to={lessonPath(
+                        target.lesson.trailId,
+                        target.lesson.courseId,
+                        target.lesson.moduleId,
+                        target.lesson.lessonId,
+                      )}
+                      className={linkClass}
+                    >
+                      Continuar {targetTrail.title}
+                      <span aria-hidden="true">&nbsp;→</span>
+                    </Link>
+                  </p>
+                ) : firstTrail ? (
+                  <p>
+                    <Link to={trailPath(firstTrail.id)} className={linkClass}>
+                      Começar {firstTrail.title}
+                      <span aria-hidden="true">&nbsp;→</span>
+                    </Link>
+                  </p>
+                ) : null}
+              </section>
             ) : (
-              <ul className="space-y-3">
-                {items.map((quiz) => {
+              <NumberedList
+                label="Lições para revisar"
+                items={items.map((quiz) => {
                   const location = firstLessonLocation(catalog, quiz.lessonId)
-                  return (
-                    <li key={quiz.quizId}>
-                      <Card>
-                        <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-                          <div className="space-y-1">
-                            <CardTitle className="font-heading text-lg">
-                              {location?.title ?? quiz.lessonId}
-                            </CardTitle>
-                            <p className="text-sm text-muted-foreground">
-                              {quizStateLabel(quiz)} · melhor resultado{' '}
-                              {quiz.bestCorrect}/{quiz.bestTotal}
-                            </p>
-                          </div>
-                          {location ? (
-                            <Link
-                              to={quizPath(
-                                location.trailId,
-                                location.courseId,
-                                location.moduleId,
-                                location.lessonId,
-                              )}
-                              className="rounded-lg border px-4 py-2 font-medium text-inherit no-underline transition-colors hover:bg-accent/50"
-                            >
-                              Refazer quiz
-                            </Link>
-                          ) : (
-                            <span className="text-sm text-muted-foreground">
-                              Lição fora do catálogo
-                            </span>
-                          )}
-                        </CardHeader>
-                      </Card>
-                    </li>
-                  )
+                  return {
+                    key: quiz.quizId,
+                    title: location?.title ?? quiz.lessonId,
+                    description: `${quizStateLabel(quiz)} · melhor resultado ${quiz.bestCorrect}/${quiz.bestTotal}`,
+                    aside: location ? (
+                      <Link
+                        to={quizPath(
+                          location.trailId,
+                          location.courseId,
+                          location.moduleId,
+                          location.lessonId,
+                        )}
+                        className="inline-flex min-h-11 items-center text-primary hover:underline"
+                      >
+                        Refazer quiz<span className="sr-only">: {location.title}</span>
+                        <span aria-hidden="true">&nbsp;→</span>
+                      </Link>
+                    ) : (
+                      <span className="font-medium text-muted-foreground">
+                        Lição fora do catálogo
+                      </span>
+                    ),
+                  }
                 })}
-              </ul>
+              />
             )}
-          </section>
+          </div>
         )
       }}
     </CatalogQuery>

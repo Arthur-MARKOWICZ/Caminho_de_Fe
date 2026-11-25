@@ -275,3 +275,44 @@ func fixtureContentDir(t *testing.T) string {
 	}
 	return filepath.Clean(filepath.Join(filepath.Dir(file), "..", "contentruntime", "testdata", "fixture"))
 }
+
+func TestCatalogAndLessonExposeReadingMinutesAndHasQuiz(t *testing.T) {
+	handler := newTestHandler(t)
+
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/catalog", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("catalog status = %d, want 200; body = %s", rec.Code, rec.Body.String())
+	}
+	for _, field := range []string{`"readingMinutes":`, `"hasQuiz":`} {
+		if !strings.Contains(rec.Body.String(), field) {
+			t.Errorf("catalog body missing %s", field)
+		}
+	}
+	var catalog Catalog
+	if err := json.Unmarshal(rec.Body.Bytes(), &catalog); err != nil {
+		t.Fatalf("decode catalog: %v", err)
+	}
+	want := map[string]bool{"primeira-licao": true, "explorar-o-catalogo": false}
+	for _, lesson := range catalog.Trails[0].Courses[0].Modules[0].Lessons {
+		if lesson.ReadingMinutes != 1 {
+			t.Errorf("%s readingMinutes = %d, want 1", lesson.Id, lesson.ReadingMinutes)
+		}
+		if lesson.HasQuiz != want[lesson.Id] {
+			t.Errorf("%s hasQuiz = %v, want %v", lesson.Id, lesson.HasQuiz, want[lesson.Id])
+		}
+	}
+
+	rec = httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/lessons/primeira-licao", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("lesson status = %d, want 200; body = %s", rec.Code, rec.Body.String())
+	}
+	var lesson Lesson
+	if err := json.Unmarshal(rec.Body.Bytes(), &lesson); err != nil {
+		t.Fatalf("decode lesson: %v", err)
+	}
+	if lesson.ReadingMinutes != 1 {
+		t.Errorf("lesson readingMinutes = %d, want 1", lesson.ReadingMinutes)
+	}
+}

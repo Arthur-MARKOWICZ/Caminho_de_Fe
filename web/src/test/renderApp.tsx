@@ -39,9 +39,9 @@ export const catalog: Catalog = {
               id: 'm1',
               title: 'Módulo',
               lessons: [
-                { id: 'com-erros', title: 'Lição com erros' },
-                { id: 'perfeita', title: 'Lição perfeita' },
-                { id: 'sem-quiz', title: 'Lição sem quiz' },
+                { id: 'com-erros', title: 'Lição com erros', readingMinutes: 1, hasQuiz: true },
+                { id: 'perfeita', title: 'Lição perfeita', readingMinutes: 1, hasQuiz: true },
+                { id: 'sem-quiz', title: 'Lição sem quiz', readingMinutes: 1, hasQuiz: false },
               ],
             },
           ],
@@ -81,7 +81,7 @@ export function draftEditorial(nature: Editorial['nature'] = 'interpretativa'): 
 }
 
 export function lesson(id: string, quizId: string | null): Lesson {
-  return { id, title: id, bodyMarkdown: 'Corpo.', quizId, editorial: draftEditorial() }
+  return { id, title: id, bodyMarkdown: 'Corpo.', quizId, readingMinutes: 1, editorial: draftEditorial() }
 }
 
 // renderApp renders the real routes at `path` with fetch answering the
