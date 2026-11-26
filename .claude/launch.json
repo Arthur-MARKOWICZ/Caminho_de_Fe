@@ -9,8 +9,8 @@
         "./backend/cmd/server",
         "-addr",
         "127.0.0.1:8091",
-        "-db",
-        "/tmp/claude-1000/-home-arthurmarkowiczlopes--claude-spares-spare-B7moNB/984c6dbc-91cc-42f9-9d78-36d5cde4c5f2/scratchpad/quiz-check.sqlite"
+        "-database-url",
+        "postgres://caminhos:caminhos@127.0.0.1:5433/caminhos"
       ],
       "port": 8091
     },
@@ -22,8 +22,8 @@
         "./backend/cmd/server",
         "-addr",
         "127.0.0.1:8092",
-        "-db",
-        "/tmp/claude-1000/-home-arthurmarkowiczlopes-Documents-projeto-pessoal-Caminho-de-fe/0a3ffcde-2280-44c7-a2a7-aec7ccc655fc/scratchpad/biblioteca-check.sqlite"
+        "-database-url",
+        "postgres://caminhos:caminhos@127.0.0.1:5433/caminhos"
       ],
       "port": 8092
     },
@@ -37,8 +37,8 @@
         "127.0.0.1:8093",
         "-content",
         "/tmp/claude-1000/-home-arthurmarkowiczlopes-Documents-projeto-pessoal-Caminho-de-fe/0a3ffcde-2280-44c7-a2a7-aec7ccc655fc/scratchpad/empty-pkg",
-        "-db",
-        "/tmp/claude-1000/-home-arthurmarkowiczlopes-Documents-projeto-pessoal-Caminho-de-fe/0a3ffcde-2280-44c7-a2a7-aec7ccc655fc/scratchpad/biblioteca-vazia.sqlite"
+        "-database-url",
+        "postgres://caminhos:caminhos@127.0.0.1:5433/caminhos"
       ],
       "port": 8093
     },
@@ -50,8 +50,8 @@
         "./backend/cmd/server",
         "-addr",
         "127.0.0.1:8094",
-        "-db",
-        "/tmp/claude-1000/-home-arthurmarkowiczlopes--claude-spares-spare-nKVNva/4f55e650-a28e-4847-9859-a3aab704e003/scratchpad/timeline-check.sqlite"
+        "-database-url",
+        "postgres://caminhos:caminhos@127.0.0.1:5433/caminhos"
       ],
       "port": 8094
     },
@@ -65,8 +65,8 @@
         "127.0.0.1:8095",
         "-content",
         "/tmp/claude-1000/-home-arthurmarkowiczlopes--claude-spares-spare-nKVNva/4f55e650-a28e-4847-9859-a3aab704e003/scratchpad/no-timeline-pkg",
-        "-db",
-        "/tmp/claude-1000/-home-arthurmarkowiczlopes--claude-spares-spare-nKVNva/4f55e650-a28e-4847-9859-a3aab704e003/scratchpad/timeline-vazia.sqlite"
+        "-database-url",
+        "postgres://caminhos:caminhos@127.0.0.1:5433/caminhos"
       ],
       "port": 8095
     },
@@ -80,8 +80,8 @@
         "127.0.0.1:8096",
         "-content",
         "/tmp/claude-1000/-home-arthurmarkowiczlopes--claude-spares-spare-sEVYP8/0c4d3d3a-fe8f-4e6c-ad2c-a4ba73686d50/scratchpad/pkg",
-        "-db",
-        "/tmp/claude-1000/-home-arthurmarkowiczlopes--claude-spares-spare-sEVYP8/0c4d3d3a-fe8f-4e6c-ad2c-a4ba73686d50/scratchpad/editorial-check.sqlite"
+        "-database-url",
+        "postgres://caminhos:caminhos@127.0.0.1:5433/caminhos"
       ],
       "port": 8096
     },
@@ -93,8 +93,8 @@
         "./backend/cmd/server",
         "-addr",
         "127.0.0.1:8097",
-        "-db",
-        "/tmp/claude-1000/-home-arthurmarkowiczlopes--claude-spares-spare-rmqenu/e7421b35-41bf-4dab-b7e9-757a4dadcd4c/scratchpad/xp-check.sqlite"
+        "-database-url",
+        "postgres://caminhos:caminhos@127.0.0.1:5433/caminhos"
       ],
       "port": 8097
     },
@@ -106,8 +106,8 @@
         "./backend/cmd/server",
         "-addr",
         "127.0.0.1:8098",
-        "-db",
-        "/tmp/claude-1000/-home-arthurmarkowiczlopes--claude-spares-spare-rmqenu/e7421b35-41bf-4dab-b7e9-757a4dadcd4c/scratchpad/v2-copy.sqlite"
+        "-database-url",
+        "postgres://caminhos:caminhos@127.0.0.1:5433/caminhos"
       ],
       "port": 8098
     },
@@ -128,10 +128,23 @@
         "./backend/cmd/server",
         "-addr",
         "127.0.0.1:8099",
-        "-db",
-        "/tmp/claude-1000/-home-arthurmarkowiczlopes-Documents-projeto-pessoal-Caminho-de-fe/722e78f9-b5b4-429e-8cdc-50783c2eaf9b/scratchpad/mvp-check.sqlite"
+        "-database-url",
+        "postgres://caminhos:caminhos@127.0.0.1:5433/caminhos"
       ],
       "port": 8099
+    },
+    {
+      "name": "caminhos-ux-review",
+      "runtimeExecutable": "go",
+      "runtimeArgs": [
+        "run",
+        "./backend/cmd/server",
+        "-addr",
+        "127.0.0.1:8100",
+        "-database-url",
+        "postgres://caminhos:caminhos@127.0.0.1:5433/caminhos"
+      ],
+      "port": 8100
     }
   ]
 }

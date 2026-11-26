@@ -60,7 +60,7 @@ func (r *Runtime) AddFavorite(ctx context.Context, kind FavoriteKind, id string)
 	if err := r.queries.InsertFavorite(ctx, db.InsertFavoriteParams{
 		Kind:    string(kind),
 		ItemID:  id,
-		AddedAt: time.Now().UTC().Format(favoriteTimeFormat),
+		AddedAt: time.Now().UTC().Truncate(time.Microsecond),
 	}); err != nil {
 		return fmt.Errorf("add favorite %s/%s: %w", kind, id, err)
 	}
@@ -87,7 +87,7 @@ func (r *Runtime) ListFavorites(ctx context.Context) ([]Favorite, error) {
 	}
 	favorites := make([]Favorite, 0, len(rows))
 	for _, row := range rows {
-		fav := Favorite{Kind: FavoriteKind(row.Kind), ID: row.ItemID, AddedAt: row.AddedAt}
+		fav := Favorite{Kind: FavoriteKind(row.Kind), ID: row.ItemID, AddedAt: row.AddedAt.UTC().Format(favoriteTimeFormat)}
 		fav.Title, fav.Available = r.favoriteTitle(fav.Kind, fav.ID)
 		if fav.Available && fav.Kind == FavoriteLesson {
 			fav.LessonPath = r.firstLessonPath(fav.ID)

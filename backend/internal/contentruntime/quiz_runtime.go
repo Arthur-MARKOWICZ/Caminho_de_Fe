@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"time"
 
 	"caminho-de-fe/backend/internal/db"
 )
@@ -123,8 +122,9 @@ func (r *Runtime) SubmitQuizAttempt(ctx context.Context, quizID string, answers 
 		return AttemptResult{}, err
 	}
 
+	submittedAt := nowSecond()
 	result := AttemptResult{
-		SubmittedAt: time.Now().UTC().Format(time.RFC3339),
+		SubmittedAt: formatTime(submittedAt),
 		Total:       len(quiz.Questions),
 		Pass:        quiz.Pass,
 		Results:     make([]QuestionResult, 0, len(quiz.Questions)),
@@ -158,8 +158,8 @@ func (r *Runtime) SubmitQuizAttempt(ctx context.Context, quizID string, answers 
 		Correct:     int64(result.Correct),
 		Total:       int64(result.Total),
 		Pass:        int64(result.Pass),
-		Passed:      boolToInt(result.Passed),
-		SubmittedAt: result.SubmittedAt,
+		Passed:      result.Passed,
+		SubmittedAt: submittedAt,
 	})
 	if err != nil {
 		return AttemptResult{}, fmt.Errorf("insert attempt %s: %w", quizID, err)
@@ -172,13 +172,13 @@ func (r *Runtime) SubmitQuizAttempt(ctx context.Context, quizID string, answers 
 			QuestionID:      res.QuestionID,
 			ChosenOptionID:  res.ChosenOptionID,
 			CorrectOptionID: res.CorrectOptionID,
-			IsCorrect:       boolToInt(res.IsCorrect),
+			IsCorrect:       res.IsCorrect,
 		}); err != nil {
 			return AttemptResult{}, fmt.Errorf("insert answer %s/%s: %w", quizID, res.QuestionID, err)
 		}
 	}
 
-	gain, err := awardQuizXP(ctx, q, quiz.ID, id, scorePercent(result.Correct, result.Total), result.SubmittedAt)
+	gain, err := awardQuizXP(ctx, q, quiz.ID, id, scorePercent(result.Correct, result.Total), submittedAt)
 	if err != nil {
 		return AttemptResult{}, err
 	}
@@ -187,11 +187,11 @@ func (r *Runtime) SubmitQuizAttempt(ctx context.Context, quizID string, answers 
 	if result.Passed {
 		if err := q.InsertLessonCompletion(ctx, db.InsertLessonCompletionParams{
 			LessonID:    quiz.LessonID,
-			CompletedAt: result.SubmittedAt,
+			CompletedAt: submittedAt,
 		}); err != nil {
 			return AttemptResult{}, fmt.Errorf("complete lesson %s: %w", quiz.LessonID, err)
 		}
-		lessonXP, err := awardLessonXP(ctx, q, quiz.LessonID, result.SubmittedAt)
+		lessonXP, err := awardLessonXP(ctx, q, quiz.LessonID, submittedAt)
 		if err != nil {
 			return AttemptResult{}, err
 		}
@@ -264,11 +264,11 @@ func (r *Runtime) ListQuizAttempts(ctx context.Context, quizID string) ([]Attemp
 	for _, row := range rows {
 		attempts = append(attempts, Attempt{
 			ID:          row.ID,
-			SubmittedAt: row.SubmittedAt,
+			SubmittedAt: formatTime(row.SubmittedAt),
 			Correct:     int(row.Correct),
 			Total:       int(row.Total),
 			Pass:        int(row.Pass),
-			Passed:      row.Passed == 1,
+			Passed:      row.Passed,
 			Answers:     attemptAnswers(quiz, byAttempt[row.ID], order[row.ID]),
 		})
 	}
@@ -293,7 +293,7 @@ func attemptAnswers(quiz Quiz, recorded map[string]db.QuizAttemptAnswer, recorde
 			ChosenText:      chosen.Text,
 			CorrectOptionID: a.CorrectOptionID,
 			CorrectText:     correct.Text,
-			IsCorrect:       a.IsCorrect == 1,
+			IsCorrect:       a.IsCorrect,
 		})
 	}
 	for _, questionID := range recordedOrder {
@@ -305,7 +305,7 @@ func attemptAnswers(quiz Quiz, recorded map[string]db.QuizAttemptAnswer, recorde
 			QuestionID:      a.QuestionID,
 			ChosenOptionID:  a.ChosenOptionID,
 			CorrectOptionID: a.CorrectOptionID,
-			IsCorrect:       a.IsCorrect == 1,
+			IsCorrect:       a.IsCorrect,
 			Removed:         true,
 		})
 	}
@@ -339,7 +339,7 @@ func (r *Runtime) quizProgress(ctx context.Context) ([]QuizProgress, error) {
 		if correct == total {
 			a.perfect = true
 		}
-		if row.Passed == 1 {
+		if row.Passed {
 			a.passed = true
 		}
 		// Rows come oldest first, so >= keeps the most recent on ties.
@@ -367,11 +367,4 @@ func (r *Runtime) quizProgress(ctx context.Context) ([]QuizProgress, error) {
 		})
 	}
 	return out, nil
-}
-
-func boolToInt(b bool) int64 {
-	if b {
-		return 1
-	}
-	return 0
 }

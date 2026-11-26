@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"caminho-de-fe/backend/internal/db"
 
@@ -134,7 +133,9 @@ type moduleFile struct {
 	Lessons []string `yaml:"lessons"`
 }
 
-func Load(contentDir, dbPath string) (*Runtime, error) {
+// Load reads the content package in contentDir and opens the learner store
+// described by store, applying pending migrations.
+func Load(contentDir string, store db.Config) (*Runtime, error) {
 	lessonsDir := filepath.Join(contentDir, "lessons")
 	if _, err := os.Stat(lessonsDir); err != nil {
 		return nil, fmt.Errorf("content lessons dir %s: %w", lessonsDir, err)
@@ -185,7 +186,7 @@ func Load(contentDir, dbPath string) (*Runtime, error) {
 	}
 	rt.timeline = tl
 
-	sqlDB, err := db.Open(dbPath)
+	sqlDB, err := db.Open(context.Background(), store)
 	if err != nil {
 		return nil, err
 	}
@@ -295,7 +296,7 @@ func (r *Runtime) CompleteLesson(id string) error {
 		return ErrQuizRequired
 	}
 	ctx := context.Background()
-	at := time.Now().UTC().Format(time.RFC3339)
+	at := nowSecond()
 
 	tx, err := r.sqlDB.BeginTx(ctx, nil)
 	if err != nil {
@@ -325,7 +326,7 @@ func (r *Runtime) RecordActivity(trailID, courseID, moduleID, lessonID string) e
 		CourseID:  courseID,
 		ModuleID:  moduleID,
 		LessonID:  lessonID,
-		UpdatedAt: time.Now().UTC().Format(time.RFC3339),
+		UpdatedAt: nowSecond(),
 	})
 }
 

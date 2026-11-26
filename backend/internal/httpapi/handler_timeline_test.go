@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"caminho-de-fe/backend/internal/contentruntime"
+	"caminho-de-fe/backend/internal/db/dbtest"
 )
 
 // timelineTestHandler loads a minimal package plus the given timeline files
@@ -29,7 +30,7 @@ func timelineTestHandler(t *testing.T, events map[string]string) http.Handler {
 	for id, content := range events {
 		write(filepath.Join("timeline", id+".md"), content)
 	}
-	rt, err := contentruntime.Load(dir, filepath.Join(t.TempDir(), "progress.sqlite"))
+	rt, err := contentruntime.Load(dir, dbtest.Config(t))
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}

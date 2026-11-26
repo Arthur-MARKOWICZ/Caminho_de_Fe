@@ -17,7 +17,6 @@ import (
 // não o fixture de testdata/. O conteúdo editorial é checado pelo fluxo de
 // revisão; aqui só a estrutura, a cobertura e o status editorial.
 
-
 var (
 	mvpTrailIDs        = []string{"introducao", "historia", "sacramentos"}
 	mvpSacramentLesson = []string{

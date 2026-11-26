@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"caminho-de-fe/backend/internal/db/dbtest"
 )
 
 func totalXP(t *testing.T, rt *Runtime) XP {
@@ -80,9 +82,9 @@ func TestRejectedCompletionsAwardNoXP(t *testing.T) {
 
 func TestQuizAwardsImprovementOverBestScore(t *testing.T) {
 	dir := quizFixture(t, twoQuestionQuiz)
-	dbPath := filepath.Join(t.TempDir(), "progress.sqlite")
+	store := dbtest.Config(t)
 
-	rt := loadAt(t, dir, dbPath)
+	rt := loadAt(t, dir, store)
 	// 1/2 = 50, fails the default threshold: XP is still paid.
 	res, err := rt.SubmitQuizAttempt(ctx, "qa", []Answer{{"q1", "a"}, {"q2", "true"}})
 	if err != nil {
@@ -97,7 +99,7 @@ func TestQuizAwardsImprovementOverBestScore(t *testing.T) {
 
 	// The quiz grows to three questions (pass 2) before the next attempts.
 	writeQuizFile(t, dir, "qa", threeQuestionQuiz)
-	rt = loadAt(t, dir, dbPath)
+	rt = loadAt(t, dir, store)
 	t.Cleanup(func() { _ = rt.Close() })
 
 	steps := []struct {
@@ -140,9 +142,9 @@ func TestFirstPerfectPassAwards130(t *testing.T) {
 
 func TestXPSurvivesReloadAndLessonRemoval(t *testing.T) {
 	dir := quizFixture(t, twoQuestionQuiz)
-	dbPath := filepath.Join(t.TempDir(), "progress.sqlite")
+	store := dbtest.Config(t)
 
-	rt := loadAt(t, dir, dbPath)
+	rt := loadAt(t, dir, store)
 	if err := rt.CompleteLesson("beta"); err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +155,7 @@ func TestXPSurvivesReloadAndLessonRemoval(t *testing.T) {
 	// beta leaves the package; its XP stays.
 	writeCatalogListing(t, dir, "alpha")
 	removeFile(t, filepath.Join(dir, "lessons", "beta.md"))
-	rt = loadAt(t, dir, dbPath)
+	rt = loadAt(t, dir, store)
 	t.Cleanup(func() { _ = rt.Close() })
 	if got := totalXP(t, rt).Total; got != 30 {
 		t.Errorf("total after removing beta = %d, want 30", got)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"time"
 
 	"caminho-de-fe/backend/internal/db"
 )
@@ -40,7 +41,7 @@ func scorePercent(correct, total int) int {
 
 // awardLessonXP records the lesson's XP if it was never awarded and reports
 // how much was awarded now (LessonXP or 0).
-func awardLessonXP(ctx context.Context, q *db.Queries, lessonID, at string) (int, error) {
+func awardLessonXP(ctx context.Context, q *db.Queries, lessonID string, at time.Time) (int, error) {
 	n, err := q.InsertLessonXP(ctx, db.InsertLessonXPParams{SourceID: lessonID, CreatedAt: at})
 	if err != nil {
 		return 0, fmt.Errorf("award lesson xp %s: %w", lessonID, err)
@@ -54,7 +55,7 @@ func awardLessonXP(ctx context.Context, q *db.Queries, lessonID, at string) (int
 // awardQuizXP records the improvement of this attempt's score over the best
 // previous score of the quiz. The ledger keeps only gains, so the sum of a
 // quiz's rows is its best score so far.
-func awardQuizXP(ctx context.Context, q *db.Queries, quizID string, attemptID int64, pct int, at string) (int, error) {
+func awardQuizXP(ctx context.Context, q *db.Queries, quizID string, attemptID int64, pct int, at time.Time) (int, error) {
 	best, err := q.SumQuizXP(ctx, quizID)
 	if err != nil {
 		return 0, fmt.Errorf("read quiz xp %s: %w", quizID, err)

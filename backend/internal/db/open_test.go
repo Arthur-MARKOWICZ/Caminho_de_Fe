@@ -1,157 +1,141 @@
-package db
+package db_test
 
 import (
 	"context"
-	"database/sql"
-	"path/filepath"
+	"errors"
+	"strings"
 	"testing"
+	"time"
 
-	"github.com/pressly/goose/v3"
+	"caminho-de-fe/backend/internal/db"
+	"caminho-de-fe/backend/internal/db/dbtest"
 )
 
-func TestOpenMigratesV1StoreKeepingCompletions(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "v1.sqlite")
-
-	v1, err := sql.Open("sqlite", path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	goose.SetBaseFS(migrationsFS)
-	if err := goose.SetDialect("sqlite3"); err != nil {
-		t.Fatal(err)
-	}
-	if err := goose.UpTo(v1, "migrations", 1); err != nil {
-		t.Fatalf("goose up to v1: %v", err)
-	}
-	if _, err := v1.Exec(`INSERT INTO lesson_completion (lesson_id, completed_at) VALUES ('alpha', '2026-11-13T00:00:00Z')`); err != nil {
-		t.Fatal(err)
-	}
-	_ = v1.Close()
-
-	sqlDB, err := Open(path)
-	if err != nil {
-		t.Fatalf("Open v1 store: %v", err)
-	}
-	defer sqlDB.Close()
-	q := New(sqlDB)
-	ctx := context.Background()
-
-	if _, err := q.GetLessonCompletion(ctx, "alpha"); err != nil {
-		t.Errorf("completion lost after migration: %v", err)
-	}
-	id, err := q.InsertQuizAttempt(ctx, InsertQuizAttemptParams{
-		QuizID: "qa", LessonID: "alpha", Correct: 1, Total: 2, Pass: 2, Passed: 0,
-		SubmittedAt: "2026-11-14T00:00:00Z",
-	})
-	if err != nil {
-		t.Fatalf("InsertQuizAttempt: %v", err)
-	}
-	if err := q.InsertQuizAttemptAnswer(ctx, InsertQuizAttemptAnswerParams{
-		AttemptID: id, QuestionID: "q1", ChosenOptionID: "b", CorrectOptionID: "a", IsCorrect: 0,
-	}); err != nil {
-		t.Fatalf("InsertQuizAttemptAnswer: %v", err)
-	}
-	attempts, err := q.ListQuizAttempts(ctx, "qa")
-	if err != nil || len(attempts) != 1 {
-		t.Fatalf("ListQuizAttempts = %v, %v; want one", attempts, err)
-	}
-}
-
-func openAt(t *testing.T, path string, version int64) *sql.DB {
+func open(t *testing.T, cfg db.Config) *db.Queries {
 	t.Helper()
-	conn, err := sql.Open("sqlite", path)
+	sqlDB, err := db.Open(context.Background(), cfg)
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("Open: %v", err)
 	}
-	goose.SetBaseFS(migrationsFS)
-	if err := goose.SetDialect("sqlite3"); err != nil {
-		t.Fatal(err)
-	}
-	if err := goose.UpTo(conn, "migrations", version); err != nil {
-		t.Fatalf("goose up to v%d: %v", version, err)
-	}
-	return conn
+	t.Cleanup(func() { _ = sqlDB.Close() })
+	return db.New(sqlDB)
 }
 
-func TestOpenNewStoreHasEmptyXPLedger(t *testing.T) {
-	sqlDB, err := Open(filepath.Join(t.TempDir(), "new.sqlite"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer sqlDB.Close()
-	total, err := New(sqlDB).SumXP(context.Background())
+func TestOpenEmptyDatabaseHasEmptyStore(t *testing.T) {
+	q := open(t, dbtest.Config(t))
+	ctx := context.Background()
+	total, err := q.SumXP(ctx)
 	if err != nil || total != 0 {
 		t.Fatalf("SumXP = %d, %v; want 0", total, err)
 	}
+	completions, err := q.ListLessonCompletions(ctx)
+	if err != nil || len(completions) != 0 {
+		t.Fatalf("ListLessonCompletions = %v, %v; want none", completions, err)
+	}
 }
 
-func TestOpenBackfillsXPFromV2Store(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "v2.sqlite")
-	v2 := openAt(t, path, 2)
-	for _, stmt := range []string{
-		`INSERT INTO lesson_completion (lesson_id, completed_at) VALUES ('sem-quiz', '2026-11-13T00:00:00Z')`,
-		`INSERT INTO quiz_attempt (quiz_id, lesson_id, correct, total, pass, passed, submitted_at)
-		 VALUES ('qz', 'com-quiz', 1, 2, 2, 0, '2026-11-14T00:00:00Z')`,
-		`INSERT INTO quiz_attempt (quiz_id, lesson_id, correct, total, pass, passed, submitted_at)
-		 VALUES ('qz', 'com-quiz', 2, 2, 2, 1, '2026-11-14T00:01:00Z')`,
-		`INSERT INTO lesson_completion (lesson_id, completed_at) VALUES ('com-quiz', '2026-11-14T00:01:00Z')`,
-	} {
-		if _, err := v2.Exec(stmt); err != nil {
-			t.Fatal(err)
-		}
-	}
-	_ = v2.Close()
-
-	sqlDB, err := Open(path)
-	if err != nil {
-		t.Fatalf("Open v2 store: %v", err)
-	}
+func TestOpenTwiceKeepsData(t *testing.T) {
+	cfg := dbtest.Config(t)
 	ctx := context.Background()
-	q := New(sqlDB)
-	total, err := q.SumXP(ctx)
-	if err != nil || total != 160 {
-		t.Fatalf("SumXP = %d, %v; want 160", total, err)
+	at := time.Date(2026, 11, 13, 0, 0, 0, 0, time.UTC)
+	if err := open(t, cfg).InsertLessonCompletion(ctx, db.InsertLessonCompletionParams{LessonID: "alpha", CompletedAt: at}); err != nil {
+		t.Fatal(err)
 	}
-	quiz, err := q.SumQuizXP(ctx, "qz")
-	if err != nil || quiz != 100 {
-		t.Fatalf("SumQuizXP = %d, %v; want 100", quiz, err)
+	got, err := open(t, cfg).GetLessonCompletion(ctx, "alpha")
+	if err != nil {
+		t.Fatalf("completion lost on second Open: %v", err)
 	}
-	var gains []int64
-	rows, err := sqlDB.Query(`SELECT xp FROM xp_event WHERE kind = 'quiz' ORDER BY attempt_id`)
+	if !got.CompletedAt.Equal(at) {
+		t.Errorf("CompletedAt = %v; want %v", got.CompletedAt, at)
+	}
+}
+
+func TestMigrationsGoDownAndUpAgain(t *testing.T) {
+	cfg := dbtest.Config(t)
+	ctx := context.Background()
+	sqlDB, err := db.Open(ctx, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for rows.Next() {
-		var xp int64
-		if err := rows.Scan(&xp); err != nil {
-			t.Fatal(err)
+	defer sqlDB.Close()
+	p, err := db.NewMigrationProvider(sqlDB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.DownTo(ctx, 0); err != nil {
+		t.Fatalf("down: %v", err)
+	}
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatalf("up again: %v", err)
+	}
+	if total, err := db.New(sqlDB).SumXP(ctx); err != nil || total != 0 {
+		t.Fatalf("SumXP after down/up = %d, %v", total, err)
+	}
+}
+
+func TestLessonXPIsAwardedOnce(t *testing.T) {
+	q := open(t, dbtest.Config(t))
+	ctx := context.Background()
+	at := time.Now().UTC().Truncate(time.Second)
+	for i, want := range []int64{1, 0} {
+		n, err := q.InsertLessonXP(ctx, db.InsertLessonXPParams{SourceID: "alpha", CreatedAt: at})
+		if err != nil || n != want {
+			t.Fatalf("InsertLessonXP #%d = %d, %v; want %d", i+1, n, err, want)
 		}
-		gains = append(gains, xp)
 	}
-	_ = rows.Close()
-	if len(gains) != 2 || gains[0] != 50 || gains[1] != 50 {
-		t.Errorf("quiz gains = %v; want [50 50]", gains)
-	}
+}
 
-	if err := goose.Down(sqlDB, "migrations"); err != nil {
-		t.Fatalf("goose down v3: %v", err)
+func TestOpenWithoutURL(t *testing.T) {
+	_, err := db.Open(context.Background(), db.Config{})
+	if !errors.Is(err, db.ErrMissingURL) || !strings.Contains(err.Error(), "DATABASE_URL não definida") {
+		t.Fatalf("err = %v; want ErrMissingURL", err)
 	}
-	if err := goose.Up(sqlDB, "migrations"); err != nil {
-		t.Fatalf("goose up again: %v", err)
-	}
-	total, err = q.SumXP(ctx)
-	if err != nil || total != 160 {
-		t.Fatalf("SumXP after down/up = %d, %v; want 160", total, err)
-	}
-	_ = sqlDB.Close()
+}
 
-	reopened, err := Open(path)
+func TestOpenUnreachableDatabaseHidesPassword(t *testing.T) {
+	// Porta 1 no loopback: nada escuta ali, a conexão é recusada na hora.
+	_, err := db.Open(context.Background(), db.Config{URL: "postgres://caminhos:segredo-super@127.0.0.1:1/caminhos?connect_timeout=2"})
+	if err == nil {
+		t.Fatal("Open succeeded against a closed port")
+	}
+	if strings.Contains(err.Error(), "segredo-super") {
+		t.Fatalf("error leaks the password: %v", err)
+	}
+	if !strings.Contains(err.Error(), "127.0.0.1:1") {
+		t.Errorf("error should name the server: %v", err)
+	}
+}
+
+func TestOpenErrorKeepsShortPasswordWordsIntact(t *testing.T) {
+	// Senha "p": a mensagem do driver ("dial tcp …") não pode virar "dial tcxxxxx".
+	_, err := db.Open(context.Background(), db.Config{URL: "postgres://u:p@127.0.0.1:1/x?connect_timeout=2"})
+	if err == nil {
+		t.Fatal("Open succeeded against a closed port")
+	}
+	if strings.Contains(err.Error(), "u:p@") || !strings.Contains(err.Error(), "dial tcp") {
+		t.Fatalf("error = %v; want password hidden and driver text intact", err)
+	}
+}
+
+func TestOpenBoundsConnections(t *testing.T) {
+	cfg := dbtest.Config(t)
+	cfg.MaxConns = 3
+	sqlDB, err := db.Open(context.Background(), cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer reopened.Close()
-	total, err = New(reopened).SumXP(ctx)
-	if err != nil || total != 160 {
-		t.Fatalf("SumXP after reopen = %d, %v; want 160 (backfill runs once)", total, err)
+	defer sqlDB.Close()
+	if got := sqlDB.Stats().MaxOpenConnections; got != 3 {
+		t.Errorf("MaxOpenConnections = %d; want 3", got)
+	}
+
+	cfg.MaxConns = 0
+	def, err := db.Open(context.Background(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer def.Close()
+	if got := def.Stats().MaxOpenConnections; got != db.DefaultMaxConns {
+		t.Errorf("default MaxOpenConnections = %d; want %d", got, db.DefaultMaxConns)
 	}
 }

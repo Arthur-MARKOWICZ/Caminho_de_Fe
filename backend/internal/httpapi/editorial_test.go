@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"caminho-de-fe/backend/internal/contentruntime"
+	"caminho-de-fe/backend/internal/db/dbtest"
 )
 
 const completeEditorial = `natureza: historica
@@ -47,7 +48,7 @@ func editorialTestHandler(t *testing.T) http.Handler {
 			t.Fatal(err)
 		}
 	}
-	rt, err := contentruntime.Load(dir, filepath.Join(t.TempDir(), "progress.sqlite"))
+	rt, err := contentruntime.Load(dir, dbtest.Config(t))
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}

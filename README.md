@@ -2,19 +2,24 @@
 
 MVP local: um aplicativo web que abre no navegador da sua máquina, **sem backend remoto**. A API e o Content Runtime estão em **Go**; a interface é uma SPA **Vite + React + TypeScript**.
 
-O conteúdo editorial vive em `content/` (`catalog.yaml`, `lessons/*.md` e `quizzes/*.yaml`) e só o processo Go o lê. O progresso do aprendiz (conclusões, última atividade, tentativas de quiz, favoritos e XP) fica num SQLite local. A home lista as trilhas do catálogo e pode mostrar **Continuar**; o React consome `GET /api/v1/catalog`, `GET /api/v1/lessons/{id}` e `GET /api/v1/progress` e não acessa o filesystem editorial nem o arquivo SQLite.
+O conteúdo editorial vive em `content/` (`catalog.yaml`, `lessons/*.md` e `quizzes/*.yaml`) e só o processo Go o lê. O progresso do aprendiz (conclusões, última atividade, tentativas de quiz, favoritos e XP) fica num **PostgreSQL** indicado por `DATABASE_URL`. O processo aplica as migrações ao subir e não sobe sem um banco acessível. A home lista as trilhas do catálogo e pode mostrar **Continuar**; o React consome `GET /api/v1/catalog`, `GET /api/v1/lessons/{id}` e `GET /api/v1/progress` e não acessa o filesystem editorial nem o banco.
+
+> O progresso que estava no SQLite (`data/caminho-de-fe.sqlite` no modo `go run`, ou o volume Docker `caminho_de_fe_progresso` no modo compose) não é copiado automaticamente. O arquivo e o volume ficam intactos (o compose não usa nem apaga mais esse volume) e serão importados pelo comando `import-sqlite` da issue 01 (contas de aprendiz).
 
 ## Requisitos
 
-- Go 1.22+
+- Go 1.26+
 - Node.js 22+ e [pnpm](https://pnpm.io/)
+- PostgreSQL 17+ (o jeito mais simples é o serviço `postgres` do `compose.yaml`, via Docker)
 - Um navegador
 
 ## Modo canônico (um processo)
 
-Na raiz do repositório:
+Na raiz do repositório, suba o banco e depois o processo:
 
 ```bash
+docker compose up -d postgres
+export DATABASE_URL=postgres://caminhos:caminhos@127.0.0.1:5433/caminhos
 pnpm --dir web install
 pnpm --dir web build
 go run ./backend/cmd/server
@@ -22,14 +27,19 @@ go run ./backend/cmd/server
 
 Abra [http://127.0.0.1:8080](http://127.0.0.1:8080). Esse processo serve a SPA em `web/dist` e a API em `/api/*`.
 
-Caminhos (relativos ao diretório de onde o comando roda):
+O Postgres do compose escuta só em `127.0.0.1:5433` (a 5432 costuma estar ocupada por outro Postgres local; troque com `CAMINHOS_PG_PORT`). As credenciais `caminhos`/`caminhos` são só de desenvolvimento. Qualquer outro PostgreSQL serve: basta apontar `DATABASE_URL` para ele.
 
-| Flag        | Default     | Função                          |
-|-------------|-------------|---------------------------------|
-| `-content`  | `content`   | Pacote editorial                |
-| `-db`       | `data/caminho-de-fe.sqlite` | SQLite do progresso local |
-| `-web`      | `web/dist`  | Build estático da SPA           |
-| `-addr`     | `127.0.0.1:8080` | Endereço HTTP              |
+Opções (os caminhos são relativos ao diretório de onde o comando roda; a flag vence a variável):
+
+| Flag | Variável | Default | Função |
+|---|---|---|---|
+| `-content` | `CONTENT_DIR` | `content` | Pacote editorial |
+| `-database-url` | `DATABASE_URL` | (obrigatória) | PostgreSQL do progresso |
+| `-db-max-conns` | `DB_MAX_CONNS` | `5` | Máximo de conexões com o banco |
+| `-web` | `WEB_DIR` | `web/dist` | Build estático da SPA |
+| `-addr` | | `127.0.0.1:8080` | Endereço HTTP |
+
+Sem `DATABASE_URL`, ou com o banco fora do ar, o processo encerra com código 1 e uma mensagem; a senha nunca aparece no log.
 
 ## Quizzes
 
@@ -198,7 +208,7 @@ O processo **não sobe** se:
 ## Favoritos
 
 Você pode favoritar lições (`lesson`), entradas da biblioteca (`library`), termos do glossário (`glossary`) e eventos da linha do tempo (`timeline`).
-- Cada favorito é identificado pelo par `(tipo, id)` e fica no SQLite local.
+- Cada favorito é identificado pelo par `(tipo, id)` e fica no banco do progresso.
 - Favoritar duas vezes e desfavoritar o que não é favorito não dão erro.
 - Uma lição favoritada abre no **primeiro** caminho em que aparece no `catalog.yaml`.
 - Se o item sair do pacote, o favorito continua na lista como "Indisponível" e pode ser removido.
@@ -227,32 +237,32 @@ Cada ganho fica gravado numa tabela append-only (`xp_event`), na mesma transaç�
 - Editar ou remover conteúdo não muda o XP já ganho.
 - Mudar estas regras no código não reescreve o XP já ganho, só vale para ações novas.
 
-A migração que criou o ledger creditou uma única vez, com estas mesmas regras, as conclusões e as tentativas que já estavam no banco.
-
 `GET /api/v1/progress` traz `xp: {total, level, levelStart, nextLevelAt}`, e o resultado de uma tentativa traz `xpAwarded`.
 
 ## Docker (opcional)
 
-O Docker não é obrigatório: o modo canônico continua sendo o `go run` acima. O `compose.yaml` empacota o mesmo processo numa imagem (binário Go, SPA buildada e `content/`), para rodar sem instalar Go nem Node.
+O `compose.yaml` tem dois serviços: `postgres` (o banco do progresso) e `app` (o mesmo processo do modo canônico numa imagem com binário Go, SPA buildada e `content/`). Com os dois, dá para rodar sem instalar Go, Node nem PostgreSQL:
 
 ```bash
 docker compose up --build
 ```
 
+O `app` só sobe depois que o `postgres` estiver saudável.
+
 Abra [http://127.0.0.1:8080](http://127.0.0.1:8080). Para usar outra porta, rode com `CAMINHOS_PORT=9000 docker compose up --build`.
 
 - **Só local:** a porta é publicada apenas em `127.0.0.1`, porque o MVP não tem autenticação.
-- **Progresso:** o SQLite (conclusões, tentativas, favoritos e XP) fica no volume `progresso` e sobrevive a `docker compose down` e a rebuilds. Só `docker compose down -v` apaga o volume, e com ele o progresso.
+- **Progresso:** o PostgreSQL (conclusões, tentativas, favoritos e XP) guarda os dados no volume `pgdata`, que sobrevive a `docker compose down` e a rebuilds. Só `docker compose down -v` apaga o volume, e com ele o progresso.
 - **Conteúdo:** a pasta `content/` do repositório é montada só para leitura. Depois de editar um arquivo, rode `docker compose restart` para o processo recarregar o pacote. Se o pacote estiver inconsistente, o container não sobe, e o erro aparece em `docker compose logs`.
 - **Código:** mudanças no Go ou na SPA só entram na imagem com `docker compose up --build`.
 - **Imagem:** o build tem três estágios (Node para a SPA, Go para o binário, distroless para rodar) e o resultado roda sem shell e com usuário sem privilégios.
 
 ## Modo de desenvolvimento (Vite + proxy)
 
-Terminal 1, na raiz:
+Terminal 1, na raiz (com o `postgres` do compose de pé):
 
 ```bash
-go run ./backend/cmd/server
+DATABASE_URL=postgres://caminhos:caminhos@127.0.0.1:5433/caminhos go run ./backend/cmd/server
 ```
 
 Terminal 2:
@@ -266,11 +276,14 @@ O Vite sobe em [http://127.0.0.1:5173](http://127.0.0.1:5173) e encaminha `/api`
 
 ## Testes
 
-Backend (Content Runtime, persistência e HTTP):
+Backend (Content Runtime, persistência e HTTP), contra um PostgreSQL real:
 
 ```bash
-go test ./backend/...
+docker compose up -d postgres
+TEST_DATABASE_URL=postgres://caminhos:caminhos@127.0.0.1:5433/caminhos go test ./backend/...
 ```
+
+Cada teste cria um schema próprio nesse banco e o apaga ao terminar, então os testes não se enxergam nem sujam o progresso de desenvolvimento. Sem `TEST_DATABASE_URL`, os testes que usam banco **falham** com a instrução acima. Para pular só esses testes, rode com `-short`.
 
 SPA (Vitest + Testing Library em jsdom, com a API simulada):
 

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"caminho-de-fe/backend/internal/db/dbtest"
 )
 
 const twoCategories = `- id: simbolos
@@ -168,7 +170,7 @@ func TestLoadRejectsInconsistentLibrary(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := basePackage(t)
 			tc.setup(t, filepath.Join(dir, "library"))
-			rt, err := Load(dir, filepath.Join(t.TempDir(), "progress.sqlite"))
+			rt, err := Load(dir, dbtest.Config(t))
 			if err == nil {
 				_ = rt.Close()
 				t.Fatal("Load succeeded, want error")
@@ -233,7 +235,7 @@ func TestLoadRejectsInconsistentGlossary(t *testing.T) {
 			for name, content := range tc.files {
 				writeFileAt(t, filepath.Join(dir, "glossary", name), content)
 			}
-			rt, err := Load(dir, filepath.Join(t.TempDir(), "progress.sqlite"))
+			rt, err := Load(dir, dbtest.Config(t))
 			if err == nil {
 				_ = rt.Close()
 				t.Fatal("Load succeeded, want error")
@@ -280,7 +282,7 @@ func TestDuplicateIDErrorNamesBothFiles(t *testing.T) {
 	writeFileAt(t, filepath.Join(lib, "simbolos", "cruz.md"), libraryEntryFile("cruz", "Cruz", "simbolos", "Sinal.", "Texto."))
 	writeFileAt(t, filepath.Join(lib, "liturgia", "cruz.md"), libraryEntryFile("cruz", "Cruz processional", "liturgia", "Objeto.", "Texto."))
 
-	rt, err := Load(dir, filepath.Join(t.TempDir(), "progress.sqlite"))
+	rt, err := Load(dir, dbtest.Config(t))
 	if err == nil {
 		_ = rt.Close()
 		t.Fatal("Load succeeded, want error")

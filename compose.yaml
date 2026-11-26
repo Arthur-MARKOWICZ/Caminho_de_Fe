@@ -1,19 +1,44 @@
 # Sobe o Caminhos da Fé num container: `docker compose up --build`
 # e abra http://127.0.0.1:8080 (ou a porta de CAMINHOS_PORT).
+#
+# Só o banco (para `go run` e `go test` locais): `docker compose up -d postgres`.
+# As credenciais abaixo são de desenvolvimento; produção usa as suas próprias.
 services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-caminhos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-caminhos}
+      POSTGRES_DB: ${POSTGRES_DB:-caminhos}
+    ports:
+      # Só no loopback. 5433 para não colidir com outro Postgres local na 5432.
+      - "127.0.0.1:${CAMINHOS_PG_PORT:-5433}:5432"
+    volumes:
+      # Progresso, tentativas, favoritos e XP sobrevivem a rebuilds e recriações.
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+
   app:
     build: .
     image: caminhos-da-fe:local
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-caminhos}:${POSTGRES_PASSWORD:-caminhos}@postgres:5432/${POSTGRES_DB:-caminhos}?sslmode=disable
     ports:
       # Só no loopback: o MVP é local e não tem autenticação.
       - "127.0.0.1:${CAMINHOS_PORT:-8080}:8080"
     volumes:
-      # Progresso, tentativas, favoritos e XP sobrevivem a rebuilds e recriações.
-      - progresso:/app/data
       # Conteúdo do repositório, só leitura: edite `content/` e rode
       # `docker compose restart` para o runtime recarregar o pacote.
       - ./content:/app/content:ro
     restart: unless-stopped
 
 volumes:
-  progresso:
+  pgdata:

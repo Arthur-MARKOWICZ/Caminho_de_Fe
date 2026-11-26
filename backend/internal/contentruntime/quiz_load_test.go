@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"caminho-de-fe/backend/internal/db/dbtest"
 )
 
 const twoQuestionQuiz = `id: qa
@@ -191,7 +193,7 @@ questions:
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := tc.setup(t)
-			rt, err := Load(dir, filepath.Join(t.TempDir(), "p.sqlite"))
+			rt, err := Load(dir, dbtest.Config(t))
 			if err == nil {
 				_ = rt.Close()
 				t.Fatal("Load succeeded, want error")

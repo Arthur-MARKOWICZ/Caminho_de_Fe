@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"caminho-de-fe/backend/internal/db/dbtest"
+
 	"gopkg.in/yaml.v3"
 )
 
@@ -146,7 +148,7 @@ func TestParseEditorialRejectsInvalidMetadata(t *testing.T) {
 // loadErr loads dir and returns the error, failing the test on success.
 func loadErr(t *testing.T, dir string) error {
 	t.Helper()
-	rt, err := Load(dir, filepath.Join(t.TempDir(), "progress.sqlite"))
+	rt, err := Load(dir, dbtest.Config(t))
 	if err == nil {
 		_ = rt.Close()
 		t.Fatal("Load succeeded, want error")
