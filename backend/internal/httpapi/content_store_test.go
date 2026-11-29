@@ -30,7 +30,7 @@ func openStoreFixture(t *testing.T) (*contentruntime.Runtime, http.Handler, *db.
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = sqlDB.Close() })
-	return rt, NewRouter(rt, ""), db.New(sqlDB)
+	return rt, newRouter(t, rt, ""), db.New(sqlDB)
 }
 
 func getPath(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {

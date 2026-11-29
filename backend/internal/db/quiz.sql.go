@@ -8,15 +8,18 @@ package db
 import (
 	"context"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 const insertQuizAttempt = `-- name: InsertQuizAttempt :one
-INSERT INTO quiz_attempt (quiz_id, lesson_id, correct, total, pass, passed, submitted_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO quiz_attempt (learner_id, quiz_id, lesson_id, correct, total, pass, passed, submitted_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 RETURNING id
 `
 
 type InsertQuizAttemptParams struct {
+	LearnerID   uuid.UUID
 	QuizID      string
 	LessonID    string
 	Correct     int64
@@ -28,6 +31,7 @@ type InsertQuizAttemptParams struct {
 
 func (q *Queries) InsertQuizAttempt(ctx context.Context, arg InsertQuizAttemptParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, insertQuizAttempt,
+		arg.LearnerID,
 		arg.QuizID,
 		arg.LessonID,
 		arg.Correct,
@@ -69,12 +73,17 @@ const listQuizAttemptAnswers = `-- name: ListQuizAttemptAnswers :many
 SELECT a.attempt_id, a.question_id, a.chosen_option_id, a.correct_option_id, a.is_correct
 FROM quiz_attempt_answer a
 JOIN quiz_attempt t ON t.id = a.attempt_id
-WHERE t.quiz_id = $1
+WHERE t.learner_id = $1 AND t.quiz_id = $2
 ORDER BY a.attempt_id DESC, a.question_id
 `
 
-func (q *Queries) ListQuizAttemptAnswers(ctx context.Context, quizID string) ([]QuizAttemptAnswer, error) {
-	rows, err := q.db.QueryContext(ctx, listQuizAttemptAnswers, quizID)
+type ListQuizAttemptAnswersParams struct {
+	LearnerID uuid.UUID
+	QuizID    string
+}
+
+func (q *Queries) ListQuizAttemptAnswers(ctx context.Context, arg ListQuizAttemptAnswersParams) ([]QuizAttemptAnswer, error) {
+	rows, err := q.db.QueryContext(ctx, listQuizAttemptAnswers, arg.LearnerID, arg.QuizID)
 	if err != nil {
 		return nil, err
 	}
@@ -105,6 +114,7 @@ func (q *Queries) ListQuizAttemptAnswers(ctx context.Context, quizID string) ([]
 const listQuizAttemptScores = `-- name: ListQuizAttemptScores :many
 SELECT id, quiz_id, correct, total, passed
 FROM quiz_attempt
+WHERE learner_id = $1
 ORDER BY id
 `
 
@@ -116,8 +126,8 @@ type ListQuizAttemptScoresRow struct {
 	Passed  bool
 }
 
-func (q *Queries) ListQuizAttemptScores(ctx context.Context) ([]ListQuizAttemptScoresRow, error) {
-	rows, err := q.db.QueryContext(ctx, listQuizAttemptScores)
+func (q *Queries) ListQuizAttemptScores(ctx context.Context, learnerID uuid.UUID) ([]ListQuizAttemptScoresRow, error) {
+	rows, err := q.db.QueryContext(ctx, listQuizAttemptScores, learnerID)
 	if err != nil {
 		return nil, err
 	}
@@ -148,19 +158,35 @@ func (q *Queries) ListQuizAttemptScores(ctx context.Context) ([]ListQuizAttemptS
 const listQuizAttempts = `-- name: ListQuizAttempts :many
 SELECT id, quiz_id, lesson_id, correct, total, pass, passed, submitted_at
 FROM quiz_attempt
-WHERE quiz_id = $1
+WHERE learner_id = $1 AND quiz_id = $2
 ORDER BY id DESC
 `
 
-func (q *Queries) ListQuizAttempts(ctx context.Context, quizID string) ([]QuizAttempt, error) {
-	rows, err := q.db.QueryContext(ctx, listQuizAttempts, quizID)
+type ListQuizAttemptsParams struct {
+	LearnerID uuid.UUID
+	QuizID    string
+}
+
+type ListQuizAttemptsRow struct {
+	ID          int64
+	QuizID      string
+	LessonID    string
+	Correct     int64
+	Total       int64
+	Pass        int64
+	Passed      bool
+	SubmittedAt time.Time
+}
+
+func (q *Queries) ListQuizAttempts(ctx context.Context, arg ListQuizAttemptsParams) ([]ListQuizAttemptsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listQuizAttempts, arg.LearnerID, arg.QuizID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []QuizAttempt
+	var items []ListQuizAttemptsRow
 	for rows.Next() {
-		var i QuizAttempt
+		var i ListQuizAttemptsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.QuizID,

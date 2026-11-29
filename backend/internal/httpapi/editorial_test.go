@@ -53,7 +53,7 @@ func editorialTestHandler(t *testing.T) http.Handler {
 		t.Fatalf("Load: %v", err)
 	}
 	t.Cleanup(func() { _ = rt.Close() })
-	return NewRouter(rt, "")
+	return newRouter(t, rt, "")
 }
 
 func get(t *testing.T, h http.Handler, path string) *httptest.ResponseRecorder {

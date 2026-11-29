@@ -5,6 +5,7 @@ import { vi } from 'vitest'
 
 import App from '@/App'
 import type {
+  Account,
   Catalog,
   Editorial,
   Favorite,
@@ -76,6 +77,8 @@ export function progressWith(
   }
 }
 
+export const learnerAccount: Account = { id: 'u1', email: 'ana@example.com', role: 'learner' }
+
 export function draftEditorial(nature: Editorial['nature'] = 'interpretativa'): Editorial {
   return { nature, references: [], status: 'draft' }
 }
@@ -99,10 +102,14 @@ export function renderApp(
     quizzes?: Quiz[]
     favorites?: Favorite[]
     attemptResult?: QuizAttemptResult
+    // session: the signed-in account; null (anonymous) answers 401 auth_required
+    // on every learner route. Defaults to a signed-in learner.
+    session?: Account | null
   } = {},
 ) {
   // Favorites behave like the API: PUT adds an available item, DELETE removes it.
   let favorites = [...(content.favorites ?? [])]
+  let session: Account | null = content.session === undefined ? learnerAccount : content.session
 
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
@@ -113,6 +120,28 @@ export function renderApp(
         headers: { 'Content-Type': 'application/json' },
       })
 
+    if (url === '/api/v1/auth/me') {
+      return session ? json(session) : json({ error: 'auth_required' }, 401)
+    }
+    if (url === '/api/v1/auth/login' || url === '/api/v1/auth/register') {
+      const body = JSON.parse(String(init?.body)) as { email: string }
+      if (body.email === 'errada@example.com') {
+        return json({ error: 'invalid_credentials' }, 401)
+      }
+      session = { ...learnerAccount, email: body.email }
+      return json(session, url.endsWith('register') ? 201 : 200)
+    }
+    if (url === '/api/v1/auth/logout') {
+      session = null
+      return new Response(null, { status: 204 })
+    }
+    const learnerRoute =
+      /^\/api\/v1\/(progress|activity|favorites)/.test(url) ||
+      /^\/api\/v1\/lessons\/[^/]+\/complete$/.test(url) ||
+      (/^\/api\/v1\/quizzes\/[^/]+\/attempts$/.test(url) && method === 'GET')
+    if (learnerRoute && !session) {
+      return json({ error: 'auth_required' }, 401)
+    }
     if (method === 'PUT' && url === '/api/v1/activity') {
       return new Response(null, { status: 204 })
     }

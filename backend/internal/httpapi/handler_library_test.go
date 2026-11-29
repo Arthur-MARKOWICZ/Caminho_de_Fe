@@ -95,7 +95,7 @@ func TestLibraryAndGlossaryEmptyPackageReturnEmptyLists(t *testing.T) {
 		t.Fatalf("Load: %v", err)
 	}
 	t.Cleanup(func() { _ = rt.Close() })
-	handler := NewRouter(rt, "")
+	handler := newRouter(t, rt, "")
 
 	rec := serve(t, handler, http.MethodGet, "/api/v1/library", "")
 	if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != `{"categories":[],"entries":[]}` {

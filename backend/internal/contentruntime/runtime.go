@@ -251,6 +251,9 @@ func buildFrom(ctx context.Context, source Source) (*Package, error) {
 	return Build(fsys)
 }
 
+// DB expõe o pool do learner store, para o pacote auth abrir suas queries.
+func (r *Runtime) DB() *sql.DB { return r.sqlDB }
+
 func (r *Runtime) Close() error {
 	if r == nil || r.sqlDB == nil {
 		return nil
@@ -343,7 +346,7 @@ func (r *Runtime) GetCatalog() (Catalog, error) {
 	return r.content().catalog, nil
 }
 
-func (r *Runtime) CompleteLesson(id string) error {
+func (r *Runtime) CompleteLesson(ctx context.Context, learner LearnerID, id string) error {
 	lesson, err := r.GetLesson(id)
 	if err != nil {
 		return err
@@ -351,7 +354,6 @@ func (r *Runtime) CompleteLesson(id string) error {
 	if lesson.QuizID != "" {
 		return ErrQuizRequired
 	}
-	ctx := context.Background()
 	at := nowSecond()
 
 	tx, err := r.sqlDB.BeginTx(ctx, nil)
@@ -361,10 +363,10 @@ func (r *Runtime) CompleteLesson(id string) error {
 	defer func() { _ = tx.Rollback() }()
 	q := r.queries.WithTx(tx)
 
-	if err := q.InsertLessonCompletion(ctx, db.InsertLessonCompletionParams{LessonID: id, CompletedAt: at}); err != nil {
+	if err := q.InsertLessonCompletion(ctx, db.InsertLessonCompletionParams{LearnerID: learner.uuid(), LessonID: id, CompletedAt: at}); err != nil {
 		return fmt.Errorf("complete lesson %s: %w", id, err)
 	}
-	if _, err := awardLessonXP(ctx, q, id, at); err != nil {
+	if _, err := awardLessonXP(ctx, q, learner, id, at); err != nil {
 		return err
 	}
 	if err := tx.Commit(); err != nil {
@@ -373,11 +375,12 @@ func (r *Runtime) CompleteLesson(id string) error {
 	return nil
 }
 
-func (r *Runtime) RecordActivity(trailID, courseID, moduleID, lessonID string) error {
+func (r *Runtime) RecordActivity(ctx context.Context, learner LearnerID, trailID, courseID, moduleID, lessonID string) error {
 	if !r.content().listsLesson(trailID, courseID, moduleID, lessonID) {
 		return ErrInvalidActivity
 	}
-	return r.queries.UpsertLastActivity(context.Background(), db.UpsertLastActivityParams{
+	return r.queries.UpsertLastActivity(ctx, db.UpsertLastActivityParams{
+		LearnerID: learner.uuid(),
 		TrailID:   trailID,
 		CourseID:  courseID,
 		ModuleID:  moduleID,
@@ -410,10 +413,9 @@ func (p *Package) listsLesson(trailID, courseID, moduleID, lessonID string) bool
 	return false
 }
 
-func (r *Runtime) Progress() (Progress, error) {
-	ctx := context.Background()
+func (r *Runtime) Progress(ctx context.Context, learner LearnerID) (Progress, error) {
 	p := r.content()
-	rows, err := r.queries.ListLessonCompletions(ctx)
+	rows, err := r.queries.ListLessonCompletions(ctx, learner.uuid())
 	if err != nil {
 		return Progress{}, err
 	}
@@ -424,17 +426,17 @@ func (r *Runtime) Progress() (Progress, error) {
 		completed[row.LessonID] = struct{}{}
 	}
 
-	last, err := r.lastActivity(ctx)
+	last, err := r.lastActivity(ctx, learner)
 	if err != nil {
 		return Progress{}, err
 	}
 
-	quizzes, err := r.quizProgress(ctx, p)
+	quizzes, err := r.quizProgress(ctx, learner, p)
 	if err != nil {
 		return Progress{}, err
 	}
 
-	xp, err := r.xp(ctx)
+	xp, err := r.xp(ctx, learner)
 	if err != nil {
 		return Progress{}, err
 	}
@@ -448,8 +450,8 @@ func (r *Runtime) Progress() (Progress, error) {
 	}, nil
 }
 
-func (r *Runtime) lastActivity(ctx context.Context) (*ActivityPath, error) {
-	row, err := r.queries.GetLastActivity(ctx)
+func (r *Runtime) lastActivity(ctx context.Context, learner LearnerID) (*ActivityPath, error) {
+	row, err := r.queries.GetLastActivity(ctx, learner.uuid())
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}

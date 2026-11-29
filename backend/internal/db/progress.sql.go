@@ -8,12 +8,14 @@ package db
 import (
 	"context"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 const getLastActivity = `-- name: GetLastActivity :one
 SELECT trail_id, course_id, module_id, lesson_id, updated_at
 FROM last_activity
-WHERE id = 1
+WHERE learner_id = $1
 `
 
 type GetLastActivityRow struct {
@@ -24,8 +26,8 @@ type GetLastActivityRow struct {
 	UpdatedAt time.Time
 }
 
-func (q *Queries) GetLastActivity(ctx context.Context) (GetLastActivityRow, error) {
-	row := q.db.QueryRowContext(ctx, getLastActivity)
+func (q *Queries) GetLastActivity(ctx context.Context, learnerID uuid.UUID) (GetLastActivityRow, error) {
+	row := q.db.QueryRowContext(ctx, getLastActivity, learnerID)
 	var i GetLastActivityRow
 	err := row.Scan(
 		&i.TrailID,
@@ -40,46 +42,63 @@ func (q *Queries) GetLastActivity(ctx context.Context) (GetLastActivityRow, erro
 const getLessonCompletion = `-- name: GetLessonCompletion :one
 SELECT lesson_id, completed_at
 FROM lesson_completion
-WHERE lesson_id = $1
+WHERE learner_id = $1 AND lesson_id = $2
 `
 
-func (q *Queries) GetLessonCompletion(ctx context.Context, lessonID string) (LessonCompletion, error) {
-	row := q.db.QueryRowContext(ctx, getLessonCompletion, lessonID)
-	var i LessonCompletion
+type GetLessonCompletionParams struct {
+	LearnerID uuid.UUID
+	LessonID  string
+}
+
+type GetLessonCompletionRow struct {
+	LessonID    string
+	CompletedAt time.Time
+}
+
+func (q *Queries) GetLessonCompletion(ctx context.Context, arg GetLessonCompletionParams) (GetLessonCompletionRow, error) {
+	row := q.db.QueryRowContext(ctx, getLessonCompletion, arg.LearnerID, arg.LessonID)
+	var i GetLessonCompletionRow
 	err := row.Scan(&i.LessonID, &i.CompletedAt)
 	return i, err
 }
 
 const insertLessonCompletion = `-- name: InsertLessonCompletion :exec
-INSERT INTO lesson_completion (lesson_id, completed_at)
-VALUES ($1, $2)
+INSERT INTO lesson_completion (learner_id, lesson_id, completed_at)
+VALUES ($1, $2, $3)
 ON CONFLICT DO NOTHING
 `
 
 type InsertLessonCompletionParams struct {
+	LearnerID   uuid.UUID
 	LessonID    string
 	CompletedAt time.Time
 }
 
 func (q *Queries) InsertLessonCompletion(ctx context.Context, arg InsertLessonCompletionParams) error {
-	_, err := q.db.ExecContext(ctx, insertLessonCompletion, arg.LessonID, arg.CompletedAt)
+	_, err := q.db.ExecContext(ctx, insertLessonCompletion, arg.LearnerID, arg.LessonID, arg.CompletedAt)
 	return err
 }
 
 const listLessonCompletions = `-- name: ListLessonCompletions :many
 SELECT lesson_id, completed_at
 FROM lesson_completion
+WHERE learner_id = $1
 `
 
-func (q *Queries) ListLessonCompletions(ctx context.Context) ([]LessonCompletion, error) {
-	rows, err := q.db.QueryContext(ctx, listLessonCompletions)
+type ListLessonCompletionsRow struct {
+	LessonID    string
+	CompletedAt time.Time
+}
+
+func (q *Queries) ListLessonCompletions(ctx context.Context, learnerID uuid.UUID) ([]ListLessonCompletionsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listLessonCompletions, learnerID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []LessonCompletion
+	var items []ListLessonCompletionsRow
 	for rows.Next() {
-		var i LessonCompletion
+		var i ListLessonCompletionsRow
 		if err := rows.Scan(&i.LessonID, &i.CompletedAt); err != nil {
 			return nil, err
 		}
@@ -95,9 +114,9 @@ func (q *Queries) ListLessonCompletions(ctx context.Context) ([]LessonCompletion
 }
 
 const upsertLastActivity = `-- name: UpsertLastActivity :exec
-INSERT INTO last_activity (id, trail_id, course_id, module_id, lesson_id, updated_at)
-VALUES (1, $1, $2, $3, $4, $5)
-ON CONFLICT (id) DO UPDATE SET
+INSERT INTO last_activity (learner_id, trail_id, course_id, module_id, lesson_id, updated_at)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (learner_id) DO UPDATE SET
     trail_id = EXCLUDED.trail_id,
     course_id = EXCLUDED.course_id,
     module_id = EXCLUDED.module_id,
@@ -106,6 +125,7 @@ ON CONFLICT (id) DO UPDATE SET
 `
 
 type UpsertLastActivityParams struct {
+	LearnerID uuid.UUID
 	TrailID   string
 	CourseID  string
 	ModuleID  string
@@ -115,6 +135,7 @@ type UpsertLastActivityParams struct {
 
 func (q *Queries) UpsertLastActivity(ctx context.Context, arg UpsertLastActivityParams) error {
 	_, err := q.db.ExecContext(ctx, upsertLastActivity,
+		arg.LearnerID,
 		arg.TrailID,
 		arg.CourseID,
 		arg.ModuleID,

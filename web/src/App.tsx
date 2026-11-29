@@ -4,7 +4,9 @@ import { Route, Routes } from 'react-router'
 import { NotFound } from '@/components/NotFound'
 import { RouteFocus } from '@/components/RouteFocus'
 import { SiteHeader } from '@/components/SiteHeader'
+import { SessionSync } from '@/lib/session'
 
+import { AuthPage } from '@/pages/AuthPage'
 import { CoursePage } from '@/pages/CoursePage'
 import { FavoritesPage } from '@/pages/FavoritesPage'
 import { GlossaryPage } from '@/pages/GlossaryPage'
@@ -34,6 +36,7 @@ function App() {
       >
         Pular para o conteúdo
       </a>
+      <SessionSync />
       <SiteHeader />
       <RouteFocus />
       <main
@@ -44,6 +47,8 @@ function App() {
         <div className="col-span-12 min-w-0">
           <Routes>
             <Route index element={<HomePage />} />
+            <Route path="entrar" element={<AuthPage mode="login" />} />
+            <Route path="criar-conta" element={<AuthPage mode="register" />} />
             <Route path="revisar" element={<ReviewPage />} />
             <Route path="favoritos" element={<FavoritesPage />} />
             <Route path="biblioteca" element={<LibraryPage />} />

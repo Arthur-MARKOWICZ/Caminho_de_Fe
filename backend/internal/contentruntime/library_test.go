@@ -251,10 +251,10 @@ func TestReadingLibraryAndGlossaryLeavesProgressUnchanged(t *testing.T) {
 	dir := libraryFixture(t)
 	writeFileAt(t, filepath.Join(dir, "glossary", "x.md"), glossaryTermFile("x", "X", "Texto."))
 	rt := mustLoad(t, dir)
-	if err := rt.CompleteLesson("l1"); err != nil {
+	if err := rt.CompleteLesson(ctx, testLearner(t, rt), "l1"); err != nil {
 		t.Fatal(err)
 	}
-	before, err := rt.Progress()
+	before, err := rt.Progress(ctx, testLearner(t, rt))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -265,7 +265,7 @@ func TestReadingLibraryAndGlossaryLeavesProgressUnchanged(t *testing.T) {
 	}
 	_ = rt.ListGlossary()
 
-	after, err := rt.Progress()
+	after, err := rt.Progress(ctx, testLearner(t, rt))
 	if err != nil {
 		t.Fatal(err)
 	}

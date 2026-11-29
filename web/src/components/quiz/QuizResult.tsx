@@ -19,6 +19,7 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 
+import { SignInInvite } from '@/components/SignInInvite'
 import type { Quiz, QuizAttemptResult } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
@@ -74,16 +75,27 @@ export function QuizResult({
             <span className="sr-only">
               Você acertou {result.correct} de {result.total}.{' '}
             </span>
-            {result.passed ? 'Aprovado · lição concluída' : 'Ainda não foi desta vez'}
+            {result.passed
+              ? result.saved
+                ? 'Aprovado · lição concluída'
+                : 'Aprovado'
+              : 'Ainda não foi desta vez'}
           </h1>
-          <p className="type-ui font-bold text-foreground">
-            +{result.xpAwarded} XP
-            {result.xpAwarded === 0
-              ? ' — você só ganha XP quando supera sua melhor nota neste quiz.'
-              : ''}
-          </p>
+          {result.saved ? (
+            <p className="type-ui font-bold text-foreground">
+              +{result.xpAwarded} XP
+              {result.xpAwarded === 0
+                ? ' — você só ganha XP quando supera sua melhor nota neste quiz.'
+                : ''}
+            </p>
+          ) : (
+            <SignInInvite className="border-t-0 pt-0">
+              Entre para salvar seu progresso e ganhar XP. Esta tentativa foi corrigida, mas não
+              foi salva.
+            </SignInInvite>
+          )}
           {result.passed ? (
-            result.correct < result.total ? (
+            result.saved && result.correct < result.total ? (
               <p className="type-body text-body">
                 Ela fica marcada para revisar até você acertar tudo.
               </p>
@@ -217,14 +229,16 @@ export function QuizResult({
         </ol>
       </section>
 
-      <details className="border-t-2 border-rule pt-4">
-        <summary className="type-section inline-flex min-h-11 cursor-pointer items-center text-foreground">
-          Suas tentativas
-        </summary>
-        <div className="mt-4">
-          <AttemptHistory quizId={quiz.id} />
-        </div>
-      </details>
+      {result.saved ? (
+        <details className="border-t-2 border-rule pt-4">
+          <summary className="type-section inline-flex min-h-11 cursor-pointer items-center text-foreground">
+            Suas tentativas
+          </summary>
+          <div className="mt-4">
+            <AttemptHistory quizId={quiz.id} />
+          </div>
+        </details>
+      ) : null}
     </section>
   )
 }

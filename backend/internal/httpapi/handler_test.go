@@ -235,7 +235,7 @@ func newTestHandler(t *testing.T) http.Handler {
 		t.Fatalf("Load: %v", err)
 	}
 	t.Cleanup(func() { _ = rt.Close() })
-	return NewRouter(rt, "")
+	return newRouter(t, rt, "")
 }
 
 func TestSingleProcessServesSPAAndLesson(t *testing.T) {
@@ -250,7 +250,7 @@ func TestSingleProcessServesSPAAndLesson(t *testing.T) {
 		t.Fatalf("Load: %v", err)
 	}
 	t.Cleanup(func() { _ = rt.Close() })
-	handler := NewRouter(rt, webDir)
+	handler := newRouter(t, rt, webDir)
 
 	home := httptest.NewRecorder()
 	handler.ServeHTTP(home, httptest.NewRequest(http.MethodGet, "/", nil))

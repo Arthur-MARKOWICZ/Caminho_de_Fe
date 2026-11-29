@@ -8,6 +8,7 @@ import { ErrorState } from '@/components/ErrorState'
 import { FavoriteToggle } from '@/components/FavoriteToggle'
 import { LessonArticle } from '@/components/LessonArticle'
 import { LessonToc } from '@/components/LessonToc'
+import { SignInInvite } from '@/components/SignInInvite'
 import { Skeleton } from '@/components/Skeleton'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import {
@@ -34,6 +35,7 @@ import {
   quizStateLabel,
   type LessonLocation,
 } from '@/lib/catalog'
+import { useSession } from '@/lib/session'
 
 export function LessonPage() {
   const params = useParams()
@@ -97,6 +99,7 @@ function LessonFromCatalog({
   const completedSet = completedLessonSet(progress)
   const completed = completedSet.has(lessonId)
   const queryClient = useQueryClient()
+  const signedIn = useSession().status === 'authenticated'
 
   const trail = findTrail(catalog, trailId)
   const course = trail ? findCourse(trail, courseId) : undefined
@@ -106,13 +109,13 @@ function LessonFromCatalog({
   useDocumentTitle(catalogLesson ? catalogLesson.title : 'Lição não encontrada', catalogLesson && trail?.title)
 
   useEffect(() => {
-    if (!listed || lessonId === '') {
+    if (!signedIn || !listed || lessonId === '') {
       return
     }
     void putActivity({ trailId, courseId, moduleId, lessonId }).then(() =>
       queryClient.invalidateQueries({ queryKey: ['progress'] }),
     )
-  }, [listed, trailId, courseId, moduleId, lessonId, queryClient])
+  }, [signedIn, listed, trailId, courseId, moduleId, lessonId, queryClient])
 
   const lessonQuery = useQuery({
     queryKey: ['lesson', lessonId],
@@ -179,6 +182,7 @@ function LessonFromCatalog({
           />
         ) : (
           <div className="space-y-3 border-t-2 border-rule pt-6">
+            {!signedIn ? <SignInInvite className="border-t-0 pt-0" /> : (
             <button
               type="button"
               className={
@@ -197,6 +201,7 @@ function LessonFromCatalog({
                 'Marcar como concluída'
               )}
             </button>
+            )}
             {complete.isError ? (
               <p role="alert" className="type-ui text-foreground">
                 <span aria-hidden="true">✕ </span>

@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 
 import { CatalogQuery } from '@/components/CatalogQuery'
 import { NumberedList } from '@/components/NumberedList'
+import { SignInInvite } from '@/components/SignInInvite'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import {
   continueTarget,
@@ -13,9 +14,11 @@ import {
   quizStateLabel,
   trailPath,
 } from '@/lib/catalog'
+import { useSession } from '@/lib/session'
 
 export function ReviewPage() {
   useDocumentTitle('Para revisar')
+  const signedIn = useSession().status === 'authenticated'
 
   return (
     <CatalogQuery>
@@ -33,7 +36,9 @@ export function ReviewPage() {
         return (
           <div className="space-y-10">
             <h1 className="type-headline text-foreground">Para revisar</h1>
-            {items.length === 0 ? (
+            {!signedIn ? (
+              <SignInInvite>Entre para acompanhar o que revisar.</SignInInvite>
+            ) : items.length === 0 ? (
               <section className="space-y-4 border-t-2 border-rule pt-6">
                 <p className="type-title text-foreground">Nada para revisar.</p>
                 <p className="type-body max-w-[640px] text-body">

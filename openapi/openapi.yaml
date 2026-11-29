@@ -4,6 +4,104 @@ info:
   version: 0.1.0
   description: "Contrato HTTP local do MVP. Recorte atual: catálogo educacional, lição pelo identificador, quizzes com tentativas, biblioteca, glossário, linha do tempo, favoritos e progresso local com XP."
 paths:
+  /api/v1/auth/register:
+    post:
+      operationId: registerLearner
+      summary: Cria uma conta de aprendiz e inicia a sessão
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Credentials"
+      responses:
+        "201":
+          description: Conta criada e sessão iniciada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "400":
+          description: Corpo inválido, e-mail inválido ou senha com menos de 10 caracteres
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_credentials
+        "409":
+          description: Já existe uma conta com esse e-mail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: email_taken
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /api/v1/auth/login:
+    post:
+      operationId: loginLearner
+      summary: Inicia uma sessão com e-mail e senha
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Credentials"
+      responses:
+        "200":
+          description: Sessão iniciada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "400":
+          description: Corpo inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_body
+        "401":
+          description: E-mail ou senha incorretos (mesma resposta para e-mail inexistente)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_credentials
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /api/v1/auth/logout:
+    post:
+      operationId: logoutLearner
+      summary: Encerra a sessão atual
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Sessão encerrada
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+  /api/v1/auth/me:
+    get:
+      operationId: getMe
+      summary: Obtém a conta da sessão atual
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Conta da sessão
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
   /api/v1/catalog:
     get:
       operationId: getCatalog
@@ -19,7 +117,12 @@ paths:
     get:
       operationId: getProgress
       summary: Obtém conclusões, última atividade e frações de progresso
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
       responses:
+        "401":
+          $ref: "#/components/responses/AuthRequired"
         "200":
           description: Progresso local do aprendiz
           content:
@@ -55,6 +158,9 @@ paths:
     post:
       operationId: completeLesson
       summary: Marca uma lição como concluída
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
       parameters:
         - name: id
           in: path
@@ -62,6 +168,8 @@ paths:
           schema:
             type: string
       responses:
+        "401":
+          $ref: "#/components/responses/AuthRequired"
         "204":
           description: Lição marcada como concluída
         "404":
@@ -109,6 +217,9 @@ paths:
     get:
       operationId: listQuizAttempts
       summary: Lista as tentativas do quiz, da mais nova para a mais antiga
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
       parameters:
         - name: id
           in: path
@@ -116,6 +227,8 @@ paths:
           schema:
             type: string
       responses:
+        "401":
+          $ref: "#/components/responses/AuthRequired"
         "200":
           description: Histórico de tentativas
           content:
@@ -147,11 +260,13 @@ paths:
               $ref: "#/components/schemas/QuizAttemptSubmission"
       responses:
         "201":
-          description: Tentativa corrigida e gravada
+          description: Tentativa corrigida. Gravada só quando há sessão (`saved` é true); sem sessão é apenas corrigida.
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/QuizAttemptResult"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "400":
           description: Envio inválido (pergunta faltando, repetida, desconhecida ou opção estranha)
           content:
@@ -255,6 +370,9 @@ paths:
     put:
       operationId: putActivity
       summary: Grava a última atividade como um caminho do catálogo
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -262,6 +380,8 @@ paths:
             schema:
               $ref: "#/components/schemas/ActivityPath"
       responses:
+        "401":
+          $ref: "#/components/responses/AuthRequired"
         "204":
           description: Última atividade gravada
         "404":
@@ -276,7 +396,12 @@ paths:
     get:
       operationId: listFavorites
       summary: Lista os favoritos, do mais novo para o mais antigo, resolvidos contra o pacote
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
       responses:
+        "401":
+          $ref: "#/components/responses/AuthRequired"
         "200":
           description: Favoritos locais do aprendiz
           content:
@@ -298,7 +423,12 @@ paths:
     put:
       operationId: addFavorite
       summary: Favorita um item do pacote (idempotente)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
       responses:
+        "401":
+          $ref: "#/components/responses/AuthRequired"
         "204":
           description: Item é favorito
         "400":
@@ -320,7 +450,12 @@ paths:
     delete:
       operationId: removeFavorite
       summary: Remove um favorito (idempotente; aceita itens que saíram do pacote)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
       responses:
+        "401":
+          $ref: "#/components/responses/AuthRequired"
         "204":
           description: Item não é mais favorito
         "400":
@@ -332,7 +467,69 @@ paths:
               example:
                 error: invalid_favorite_kind
 components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: session
+      description: Sessão opaca em cookie HttpOnly emitido por login e cadastro.
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: A mesma sessão enviada em Authorization Bearer.
+  responses:
+    AuthRequired:
+      description: Sem sessão válida (ausente, expirada ou revogada)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: auth_required
+    Forbidden:
+      description: Sessão válida sem o papel exigido
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: forbidden
+    TooManyRequests:
+      description: Limite de tentativas excedido
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+          example:
+            error: rate_limited
   schemas:
+    Credentials:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+          description: Mínimo de 10 caracteres.
+    Account:
+      type: object
+      required:
+        - id
+        - email
+        - role
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum:
+            - learner
+            - admin
     FavoriteKind:
       type: string
       enum:
@@ -710,6 +907,7 @@ components:
         - passed
         - lessonCompleted
         - xpAwarded
+        - saved
         - results
       properties:
         id:
@@ -727,6 +925,9 @@ components:
           type: boolean
         lessonCompleted:
           type: boolean
+        saved:
+          type: boolean
+          description: Verdadeiro quando o envio teve sessão e a tentativa foi gravada. Falso para visitante sem sessão, que recebe a correção sem gravar tentativa, XP nem conclusão (id vale 0 nesse caso).
         xpAwarded:
           type: integer
           description: XP ganho neste envio, incluindo os 30 da lição quando este envio a concluiu pela primeira vez.

@@ -2,9 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ErrorState } from '@/components/ErrorState'
 import { NumberedList } from '@/components/NumberedList'
+import { SignInInvite } from '@/components/SignInInvite'
 import { Skeleton } from '@/components/Skeleton'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { fetchFavorites, removeFavorite, type Favorite, type FavoriteKind } from '@/lib/api'
+import { useSession } from '@/lib/session'
 import { favoritePath } from '@/lib/favorites'
 
 // Groups in display order, with their Label.
@@ -17,12 +19,19 @@ const groups: { kind: FavoriteKind; label: string }[] = [
 
 export function FavoritesPage() {
   useDocumentTitle('Favoritos')
-  const favoritesQuery = useQuery({ queryKey: ['favorites'], queryFn: fetchFavorites })
+  const session = useSession()
+  const favoritesQuery = useQuery({
+    queryKey: ['favorites'],
+    queryFn: fetchFavorites,
+    enabled: session.status === 'authenticated',
+  })
 
   return (
     <div className="space-y-10">
       <h1 className="type-headline text-foreground">Favoritos</h1>
-      {favoritesQuery.isPending ? (
+      {session.status === 'anonymous' ? (
+        <SignInInvite>Entre para guardar seus favoritos.</SignInInvite>
+      ) : session.status === 'loading' || favoritesQuery.isPending ? (
         <Skeleton variant="list" label="Carregando os favoritos…" />
       ) : favoritesQuery.isError ? (
         <ErrorState onRetry={() => void favoritesQuery.refetch()}>

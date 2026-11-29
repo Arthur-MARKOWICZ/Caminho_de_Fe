@@ -163,10 +163,10 @@ func TestPackageWithoutTimelineLoadsEmpty(t *testing.T) {
 
 func TestReadingTimelineLeavesProgressUnchanged(t *testing.T) {
 	rt := mustLoad(t, timelineFixture(t))
-	if err := rt.CompleteLesson("l1"); err != nil {
+	if err := rt.CompleteLesson(ctx, testLearner(t, rt), "l1"); err != nil {
 		t.Fatal(err)
 	}
-	before, err := rt.Progress()
+	before, err := rt.Progress(ctx, testLearner(t, rt))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -176,7 +176,7 @@ func TestReadingTimelineLeavesProgressUnchanged(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	after, err := rt.Progress()
+	after, err := rt.Progress(ctx, testLearner(t, rt))
 	if err != nil {
 		t.Fatal(err)
 	}

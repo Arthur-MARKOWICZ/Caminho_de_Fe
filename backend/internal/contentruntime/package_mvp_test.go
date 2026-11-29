@@ -191,7 +191,7 @@ func TestRepositoryPackageFullLoop(t *testing.T) {
 	for _, q := range quiz.Questions {
 		answers = append(answers, Answer{QuestionID: q.ID, OptionID: q.Answer})
 	}
-	result, err := rt.SubmitQuizAttempt(ctx, quiz.ID, answers)
+	result, err := rt.SubmitQuizAttempt(ctx, testLearner(t, rt), quiz.ID, answers)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,7 +199,7 @@ func TestRepositoryPackageFullLoop(t *testing.T) {
 		t.Fatalf("tentativa com todas as respostas certas não passou: %+v", result)
 	}
 
-	progress, err := rt.Progress()
+	progress, err := rt.Progress(ctx, testLearner(t, rt))
 	if err != nil {
 		t.Fatal(err)
 	}

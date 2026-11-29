@@ -50,7 +50,7 @@ const favoriteTimeFormat = "2006-01-02T15:04:05.000000Z07:00"
 
 // AddFavorite favorites an item of the loaded package. Favoriting an item that
 // is already a favorite keeps the original favorite.
-func (r *Runtime) AddFavorite(ctx context.Context, kind FavoriteKind, id string) error {
+func (r *Runtime) AddFavorite(ctx context.Context, learner LearnerID, kind FavoriteKind, id string) error {
 	if !kind.valid() {
 		return fmt.Errorf("add favorite %s/%s: %w", kind, id, ErrInvalidFavoriteKind)
 	}
@@ -58,9 +58,10 @@ func (r *Runtime) AddFavorite(ctx context.Context, kind FavoriteKind, id string)
 		return fmt.Errorf("add favorite %s/%s: %w", kind, id, ErrFavoriteTargetNotFound)
 	}
 	if err := r.queries.InsertFavorite(ctx, db.InsertFavoriteParams{
-		Kind:    string(kind),
-		ItemID:  id,
-		AddedAt: time.Now().UTC().Truncate(time.Microsecond),
+		LearnerID: learner.uuid(),
+		Kind:      string(kind),
+		ItemID:    id,
+		AddedAt:   time.Now().UTC().Truncate(time.Microsecond),
 	}); err != nil {
 		return fmt.Errorf("add favorite %s/%s: %w", kind, id, err)
 	}
@@ -69,19 +70,19 @@ func (r *Runtime) AddFavorite(ctx context.Context, kind FavoriteKind, id string)
 
 // RemoveFavorite unfavorites an item. The item does not need to exist in the
 // package, so unavailable favorites can be removed.
-func (r *Runtime) RemoveFavorite(ctx context.Context, kind FavoriteKind, id string) error {
+func (r *Runtime) RemoveFavorite(ctx context.Context, learner LearnerID, kind FavoriteKind, id string) error {
 	if !kind.valid() {
 		return fmt.Errorf("remove favorite %s/%s: %w", kind, id, ErrInvalidFavoriteKind)
 	}
-	if err := r.queries.DeleteFavorite(ctx, db.DeleteFavoriteParams{Kind: string(kind), ItemID: id}); err != nil {
+	if err := r.queries.DeleteFavorite(ctx, db.DeleteFavoriteParams{LearnerID: learner.uuid(), Kind: string(kind), ItemID: id}); err != nil {
 		return fmt.Errorf("remove favorite %s/%s: %w", kind, id, err)
 	}
 	return nil
 }
 
 // ListFavorites returns favorites newest first, resolved against the package.
-func (r *Runtime) ListFavorites(ctx context.Context) ([]Favorite, error) {
-	rows, err := r.queries.ListFavorites(ctx)
+func (r *Runtime) ListFavorites(ctx context.Context, learner LearnerID) ([]Favorite, error) {
+	rows, err := r.queries.ListFavorites(ctx, learner.uuid())
 	if err != nil {
 		return nil, fmt.Errorf("list favorites: %w", err)
 	}

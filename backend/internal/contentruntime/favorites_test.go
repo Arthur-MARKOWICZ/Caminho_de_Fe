@@ -48,7 +48,7 @@ func favoritesFixture(t *testing.T) string {
 
 func listFavorites(t *testing.T, rt *Runtime) []Favorite {
 	t.Helper()
-	favs, err := rt.ListFavorites(ctx)
+	favs, err := rt.ListFavorites(ctx, testLearner(t, rt))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func listFavorites(t *testing.T, rt *Runtime) []Favorite {
 
 func addFavorite(t *testing.T, rt *Runtime, kind FavoriteKind, id string) {
 	t.Helper()
-	if err := rt.AddFavorite(ctx, kind, id); err != nil {
+	if err := rt.AddFavorite(ctx, testLearner(t, rt), kind, id); err != nil {
 		t.Fatalf("AddFavorite(%s, %s): %v", kind, id, err)
 	}
 	// Keep added_at strictly increasing between calls.
@@ -78,13 +78,13 @@ func TestFavoritingIsIdempotentAndKeyedByKind(t *testing.T) {
 		t.Errorf("glossary favorite = %+v, want available with title Trilha and no lesson path", favs[0])
 	}
 
-	if err := rt.RemoveFavorite(ctx, FavoriteLesson, "trilha"); err != nil {
+	if err := rt.RemoveFavorite(ctx, testLearner(t, rt), FavoriteLesson, "trilha"); err != nil {
 		t.Fatalf("RemoveFavorite of a non-favorite: %v", err)
 	}
 	if got := listFavorites(t, rt); len(got) != 1 {
 		t.Errorf("removing the lesson changed the glossary favorite: %+v", got)
 	}
-	if err := rt.RemoveFavorite(ctx, FavoriteGlossary, "trilha"); err != nil {
+	if err := rt.RemoveFavorite(ctx, testLearner(t, rt), FavoriteGlossary, "trilha"); err != nil {
 		t.Fatal(err)
 	}
 	if got := listFavorites(t, rt); len(got) != 0 {
@@ -95,13 +95,13 @@ func TestFavoritingIsIdempotentAndKeyedByKind(t *testing.T) {
 func TestFavoritingUnknownItemOrKindFails(t *testing.T) {
 	rt := mustLoad(t, favoritesFixture(t))
 
-	if err := rt.AddFavorite(ctx, FavoriteLibrary, "nao-existe"); !errors.Is(err, ErrFavoriteTargetNotFound) {
+	if err := rt.AddFavorite(ctx, testLearner(t, rt), FavoriteLibrary, "nao-existe"); !errors.Is(err, ErrFavoriteTargetNotFound) {
 		t.Errorf("unknown entry err = %v, want ErrFavoriteTargetNotFound", err)
 	}
-	if err := rt.AddFavorite(ctx, FavoriteKind("quiz"), "trilha"); !errors.Is(err, ErrInvalidFavoriteKind) {
+	if err := rt.AddFavorite(ctx, testLearner(t, rt), FavoriteKind("quiz"), "trilha"); !errors.Is(err, ErrInvalidFavoriteKind) {
 		t.Errorf("invalid kind err = %v, want ErrInvalidFavoriteKind", err)
 	}
-	if err := rt.RemoveFavorite(ctx, FavoriteKind("quiz"), "trilha"); !errors.Is(err, ErrInvalidFavoriteKind) {
+	if err := rt.RemoveFavorite(ctx, testLearner(t, rt), FavoriteKind("quiz"), "trilha"); !errors.Is(err, ErrInvalidFavoriteKind) {
 		t.Errorf("remove invalid kind err = %v, want ErrInvalidFavoriteKind", err)
 	}
 	if got := listFavorites(t, rt); len(got) != 0 {
@@ -168,7 +168,7 @@ func TestFavoriteOfRemovedItemStaysUnavailableAndRemovable(t *testing.T) {
 	if len(favs) != 1 || favs[0].Available || favs[0].Title != "" || favs[0].LessonPath != nil {
 		t.Fatalf("favorites = %+v, want one unavailable timeline/evento", favs)
 	}
-	if err := rt.RemoveFavorite(ctx, FavoriteTimeline, "evento"); err != nil {
+	if err := rt.RemoveFavorite(ctx, testLearner(t, rt), FavoriteTimeline, "evento"); err != nil {
 		t.Fatalf("RemoveFavorite unavailable: %v", err)
 	}
 	if got := listFavorites(t, rt); len(got) != 0 {
@@ -179,7 +179,7 @@ func TestFavoriteOfRemovedItemStaysUnavailableAndRemovable(t *testing.T) {
 func TestFavoritingAwardsNoXP(t *testing.T) {
 	rt := mustLoad(t, favoritesFixture(t))
 	addFavorite(t, rt, FavoriteLibrary, "cruz")
-	if err := rt.RecordActivity("t1", "c1", "m1", "trilha"); err != nil {
+	if err := rt.RecordActivity(ctx, testLearner(t, rt), "t1", "c1", "m1", "trilha"); err != nil {
 		t.Fatal(err)
 	}
 	if got := totalXP(t, rt).Total; got != 0 {
@@ -194,14 +194,14 @@ func TestFavoritesAndXPSurviveReload(t *testing.T) {
 
 	rt := loadAt(t, dir, store)
 	addFavorite(t, rt, FavoriteLesson, "alpha")
-	if err := rt.CompleteLesson("beta"); err != nil {
+	if err := rt.CompleteLesson(ctx, testLearner(t, rt), "beta"); err != nil {
 		t.Fatal(err)
 	}
 	// 1/2 passes with pass: 1 → 50 + lesson 30; then perfect → +50.
-	if _, err := rt.SubmitQuizAttempt(ctx, "qa", []Answer{{"q1", "b"}, {"q2", "false"}}); err != nil {
+	if _, err := rt.SubmitQuizAttempt(ctx, testLearner(t, rt), "qa", []Answer{{"q1", "b"}, {"q2", "false"}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := rt.SubmitQuizAttempt(ctx, "qa", []Answer{{"q1", "a"}, {"q2", "false"}}); err != nil {
+	if _, err := rt.SubmitQuizAttempt(ctx, testLearner(t, rt), "qa", []Answer{{"q1", "a"}, {"q2", "false"}}); err != nil {
 		t.Fatal(err)
 	}
 	if err := rt.Close(); err != nil {

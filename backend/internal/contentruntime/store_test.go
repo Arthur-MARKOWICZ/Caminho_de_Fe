@@ -24,13 +24,13 @@ func assertRFC3339UTC(t *testing.T, what, value string) {
 func TestStoredTimesKeepTheAPIFormat(t *testing.T) {
 	rt := mustLoad(t, quizFixture(t, threeQuestionQuiz))
 
-	result, err := rt.SubmitQuizAttempt(ctx, "qa", threeAnswers(3))
+	result, err := rt.SubmitQuizAttempt(ctx, testLearner(t, rt), "qa", threeAnswers(3))
 	if err != nil {
 		t.Fatal(err)
 	}
 	assertRFC3339UTC(t, "AttemptResult.SubmittedAt", result.SubmittedAt)
 
-	attempts, err := rt.ListQuizAttempts(ctx, "qa")
+	attempts, err := rt.ListQuizAttempts(ctx, testLearner(t, rt), "qa")
 	if err != nil || len(attempts) != 1 {
 		t.Fatalf("ListQuizAttempts = %v, %v; want one", attempts, err)
 	}
@@ -39,10 +39,10 @@ func TestStoredTimesKeepTheAPIFormat(t *testing.T) {
 		t.Errorf("stored SubmittedAt = %q; want %q as returned on submit", attempts[0].SubmittedAt, result.SubmittedAt)
 	}
 
-	if err := rt.AddFavorite(ctx, FavoriteLesson, "beta"); err != nil {
+	if err := rt.AddFavorite(ctx, testLearner(t, rt), FavoriteLesson, "beta"); err != nil {
 		t.Fatal(err)
 	}
-	favs, err := rt.ListFavorites(ctx)
+	favs, err := rt.ListFavorites(ctx, testLearner(t, rt))
 	if err != nil || len(favs) != 1 {
 		t.Fatalf("ListFavorites = %v, %v; want one", favs, err)
 	}
@@ -72,7 +72,7 @@ func TestConcurrentCompletionsStayWithinThePool(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			errs <- rt.CompleteLesson(id)
+			errs <- rt.CompleteLesson(ctx, testLearner(t, rt), id)
 		}()
 	}
 	wg.Wait()
@@ -86,7 +86,7 @@ func TestConcurrentCompletionsStayWithinThePool(t *testing.T) {
 	if got := rt.sqlDB.Stats().MaxOpenConnections; got != 2 {
 		t.Errorf("MaxOpenConnections = %d; want 2", got)
 	}
-	progress, err := rt.Progress()
+	progress, err := rt.Progress(ctx, testLearner(t, rt))
 	if err != nil {
 		t.Fatal(err)
 	}

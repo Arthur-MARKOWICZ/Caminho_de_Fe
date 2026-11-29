@@ -12,8 +12,10 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"syscall"
 
+	"caminho-de-fe/backend/internal/auth"
 	"caminho-de-fe/backend/internal/contentruntime"
 	"caminho-de-fe/backend/internal/contentstore"
 	"caminho-de-fe/backend/internal/db"
@@ -24,6 +26,10 @@ const usage = `uso:
   server [flags]                               sobe o Caminhos da Fé
   server content seed [--replace] --dir DIR    importa o pacote de conteúdo para o banco
   server content export --dir DIR              exporta o conteúdo publicado para arquivos
+  server admin promote --email E-MAIL          torna a conta administradora
+  server admin demote --email E-MAIL           devolve a conta ao papel de aprendiz (recusa o último admin)
+  server import-sqlite --file ARQ --email E-MAIL
+                                               copia o progresso do SQLite antigo para a conta (cria a admin; pede a senha no terminal)
 
 Todos usam -database-url ou $DATABASE_URL.`
 
@@ -35,6 +41,12 @@ func main() {
 func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if len(args) > 0 && args[0] == "content" {
 		return runContent(ctx, args[1:], stdout, stderr)
+	}
+	if len(args) > 0 && args[0] == "admin" {
+		return runAdmin(ctx, args[1:], stdout, stderr)
+	}
+	if len(args) > 0 && args[0] == "import-sqlite" {
+		return runImportSQLite(ctx, args[1:], stdout, stderr)
 	}
 	if len(args) > 0 && len(args[0]) > 0 && args[0][0] != '-' {
 		fmt.Fprintf(stderr, "subcomando desconhecido: %s\n\n%s\n", args[0], usage)
@@ -48,6 +60,8 @@ func runServer(ctx context.Context, args []string, stderr io.Writer) int {
 	fs.SetOutput(stderr)
 	addr := fs.String("addr", "127.0.0.1:8080", "endereço HTTP de escuta")
 	webDir := fs.String("web", defaultPath("WEB_DIR", "web/dist"), "diretório dos estáticos da SPA")
+	insecureCookie := fs.Bool("insecure-cookie", os.Getenv("INSECURE_COOKIE") == "1", "tira o atributo Secure do cookie de sessão (só desenvolvimento local)")
+	appOrigin := fs.String("app-origin", os.Getenv("APP_ORIGIN"), "Origin aceita em pedidos que alteram estado, separadas por vírgula (vazio: o host do próprio pedido)")
 	store := dbFlags(fs)
 	if err := fs.Parse(args); err != nil {
 		return 2
@@ -68,11 +82,28 @@ func runServer(ctx context.Context, args []string, stderr io.Writer) int {
 
 	log.Printf("Caminhos da Fé em http://%s (conteúdo: banco; spa: %s; db: %s, até %d conexões; SIGHUP recarrega o conteúdo)",
 		*addr, *webDir, db.Redact(cfg.URL), cfg.MaxConns)
-	if err := http.ListenAndServe(*addr, httpapi.NewRouter(rt, *webDir)); err != nil {
+	queries := db.New(rt.DB())
+	authn := auth.New(auth.NewService(queries), auth.NewDBSessions(queries), auth.Config{
+		InsecureCookie: *insecureCookie,
+		AllowedOrigins: splitList(*appOrigin),
+		TrustedProxies: auth.LoopbackProxies(),
+	})
+	if err := http.ListenAndServe(*addr, httpapi.NewRouter(rt, authn, *webDir)); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
 	return 0
+}
+
+// splitList separa uma lista por vírgulas, sem itens vazios.
+func splitList(s string) []string {
+	var out []string
+	for _, part := range strings.Split(s, ",") {
+		if part = strings.TrimSpace(part); part != "" {
+			out = append(out, part)
+		}
+	}
+	return out
 }
 
 // openRuntime abre o banco e monta o conteúdo publicado nele.

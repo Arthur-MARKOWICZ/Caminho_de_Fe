@@ -10,26 +10,43 @@ import (
 
 	"caminho-de-fe/backend/internal/db"
 	"caminho-de-fe/backend/internal/db/dbtest"
+
+	"github.com/google/uuid"
 )
 
-func open(t *testing.T, cfg db.Config) *db.Queries {
+func openDB(t *testing.T, cfg db.Config) *sql.DB {
 	t.Helper()
 	sqlDB, err := db.Open(context.Background(), cfg)
 	if err != nil {
 		t.Fatalf("Open: %v", err)
 	}
 	t.Cleanup(func() { _ = sqlDB.Close() })
-	return db.New(sqlDB)
+	return sqlDB
+}
+
+func open(t *testing.T, cfg db.Config) *db.Queries {
+	t.Helper()
+	return db.New(openDB(t, cfg))
+}
+
+func newLearner(t *testing.T, q *db.Queries, email string) uuid.UUID {
+	t.Helper()
+	row, err := q.CreateLearner(context.Background(), db.CreateLearnerParams{Email: email, PasswordHash: "hash"})
+	if err != nil {
+		t.Fatalf("CreateLearner %s: %v", email, err)
+	}
+	return row.ID
 }
 
 func TestOpenEmptyDatabaseHasEmptyStore(t *testing.T) {
 	q := open(t, dbtest.Config(t))
 	ctx := context.Background()
-	total, err := q.SumXP(ctx)
+	id := newLearner(t, q, "a@example.com")
+	total, err := q.SumXP(ctx, id)
 	if err != nil || total != 0 {
 		t.Fatalf("SumXP = %d, %v; want 0", total, err)
 	}
-	completions, err := q.ListLessonCompletions(ctx)
+	completions, err := q.ListLessonCompletions(ctx, id)
 	if err != nil || len(completions) != 0 {
 		t.Fatalf("ListLessonCompletions = %v, %v; want none", completions, err)
 	}
@@ -39,10 +56,12 @@ func TestOpenTwiceKeepsData(t *testing.T) {
 	cfg := dbtest.Config(t)
 	ctx := context.Background()
 	at := time.Date(2026, 11, 13, 0, 0, 0, 0, time.UTC)
-	if err := open(t, cfg).InsertLessonCompletion(ctx, db.InsertLessonCompletionParams{LessonID: "alpha", CompletedAt: at}); err != nil {
+	first := open(t, cfg)
+	id := newLearner(t, first, "a@example.com")
+	if err := first.InsertLessonCompletion(ctx, db.InsertLessonCompletionParams{LearnerID: id, LessonID: "alpha", CompletedAt: at}); err != nil {
 		t.Fatal(err)
 	}
-	got, err := open(t, cfg).GetLessonCompletion(ctx, "alpha")
+	got, err := open(t, cfg).GetLessonCompletion(ctx, db.GetLessonCompletionParams{LearnerID: id, LessonID: "alpha"})
 	if err != nil {
 		t.Fatalf("completion lost on second Open: %v", err)
 	}
@@ -69,7 +88,8 @@ func TestMigrationsGoDownAndUpAgain(t *testing.T) {
 	if _, err := p.Up(ctx); err != nil {
 		t.Fatalf("up again: %v", err)
 	}
-	if total, err := db.New(sqlDB).SumXP(ctx); err != nil || total != 0 {
+	q := db.New(sqlDB)
+	if total, err := q.SumXP(ctx, newLearner(t, q, "a@example.com")); err != nil || total != 0 {
 		t.Fatalf("SumXP after down/up = %d, %v", total, err)
 	}
 }
@@ -77,9 +97,10 @@ func TestMigrationsGoDownAndUpAgain(t *testing.T) {
 func TestLessonXPIsAwardedOnce(t *testing.T) {
 	q := open(t, dbtest.Config(t))
 	ctx := context.Background()
+	id := newLearner(t, q, "a@example.com")
 	at := time.Now().UTC().Truncate(time.Second)
 	for i, want := range []int64{1, 0} {
-		n, err := q.InsertLessonXP(ctx, db.InsertLessonXPParams{SourceID: "alpha", CreatedAt: at})
+		n, err := q.InsertLessonXP(ctx, db.InsertLessonXPParams{LearnerID: id, SourceID: "alpha", CreatedAt: at})
 		if err != nil || n != want {
 			t.Fatalf("InsertLessonXP #%d = %d, %v; want %d", i+1, n, err, want)
 		}
@@ -181,5 +202,71 @@ func TestContentVersionOriginIsChecked(t *testing.T) {
 	}
 	if _, err := q.InsertContentVersion(ctx, db.InsertContentVersionParams{Path: "catalog.yaml", Body: "x", Origin: "magic", CreatedAt: at}); err == nil {
 		t.Fatal("origin magic accepted, want CHECK violation")
+	}
+}
+
+// Duas contas guardam a mesma lição, o mesmo favorito e o mesmo source_id de
+// XP; apagar a conta apaga os dados dela e só os dela.
+func TestAccountsShareKeysAndDeletionCascades(t *testing.T) {
+	sqlDB := openDB(t, dbtest.Config(t))
+	q := db.New(sqlDB)
+	ctx := context.Background()
+	at := time.Now().UTC().Truncate(time.Second)
+	a := newLearner(t, q, "a@example.com")
+	b := newLearner(t, q, "b@example.com")
+
+	for _, id := range []uuid.UUID{a, b} {
+		if err := q.InsertLessonCompletion(ctx, db.InsertLessonCompletionParams{LearnerID: id, LessonID: "alpha", CompletedAt: at}); err != nil {
+			t.Fatal(err)
+		}
+		if err := q.InsertFavorite(ctx, db.InsertFavoriteParams{LearnerID: id, Kind: "lesson", ItemID: "alpha", AddedAt: at}); err != nil {
+			t.Fatal(err)
+		}
+		if n, err := q.InsertLessonXP(ctx, db.InsertLessonXPParams{LearnerID: id, SourceID: "alpha", CreatedAt: at}); err != nil || n != 1 {
+			t.Fatalf("InsertLessonXP = %d, %v; want 1 para cada conta", n, err)
+		}
+		attempt, err := q.InsertQuizAttempt(ctx, db.InsertQuizAttemptParams{LearnerID: id, QuizID: "qa", LessonID: "alpha", Correct: 1, Total: 1, Pass: 1, Passed: true, SubmittedAt: at})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := q.InsertQuizAttemptAnswer(ctx, db.InsertQuizAttemptAnswerParams{AttemptID: attempt, QuestionID: "q1", ChosenOptionID: "a", CorrectOptionID: "a", IsCorrect: true}); err != nil {
+			t.Fatal(err)
+		}
+		if err := q.UpsertLastActivity(ctx, db.UpsertLastActivityParams{LearnerID: id, TrailID: "t", CourseID: "c", ModuleID: "m", LessonID: "alpha", UpdatedAt: at}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if _, err := q.CreateLearner(ctx, db.CreateLearnerParams{Email: "a@example.com", PasswordHash: "x"}); err == nil {
+		t.Error("e-mail duplicado aceito")
+	}
+	if _, err := q.CreateLearner(ctx, db.CreateLearnerParams{Email: "C@Example.com", PasswordHash: "x"}); err == nil {
+		t.Error("e-mail fora da forma normalizada aceito")
+	}
+	if row, err := q.GetLearnerByID(ctx, a); err != nil || row.Role != "learner" {
+		t.Errorf("papel padrão = %q, %v; want learner", row.Role, err)
+	}
+
+	if err := q.InsertSession(ctx, db.InsertSessionParams{TokenHash: []byte("h"), LearnerID: a, CreatedAt: at, ExpiresAt: at.Add(time.Hour)}); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := sqlDB.ExecContext(ctx, `DELETE FROM learner WHERE id = $1`, a); err != nil {
+		t.Fatal(err)
+	}
+	for _, table := range []string{"lesson_completion", "favorite", "xp_event", "quiz_attempt", "last_activity", "session"} {
+		var onlyA, total int
+		_ = sqlDB.QueryRowContext(ctx, `SELECT count(*) FROM `+table+` WHERE learner_id = $1`, a).Scan(&onlyA)
+		_ = sqlDB.QueryRowContext(ctx, `SELECT count(*) FROM `+table).Scan(&total)
+		if onlyA != 0 {
+			t.Errorf("%s: dados da conta apagada continuam (%d)", table, onlyA)
+		}
+		if table != "session" && total != 1 {
+			t.Errorf("%s: %d linhas após apagar A; want 1 (a de B)", table, total)
+		}
+	}
+	var answers int
+	if err := sqlDB.QueryRowContext(ctx, `SELECT count(*) FROM quiz_attempt_answer`).Scan(&answers); err != nil || answers != 1 {
+		t.Errorf("quiz_attempt_answer = %d, %v; want 1", answers, err)
 	}
 }

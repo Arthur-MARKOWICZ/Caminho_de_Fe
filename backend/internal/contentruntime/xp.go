@@ -41,8 +41,8 @@ func scorePercent(correct, total int) int {
 
 // awardLessonXP records the lesson's XP if it was never awarded and reports
 // how much was awarded now (LessonXP or 0).
-func awardLessonXP(ctx context.Context, q *db.Queries, lessonID string, at time.Time) (int, error) {
-	n, err := q.InsertLessonXP(ctx, db.InsertLessonXPParams{SourceID: lessonID, CreatedAt: at})
+func awardLessonXP(ctx context.Context, q *db.Queries, learner LearnerID, lessonID string, at time.Time) (int, error) {
+	n, err := q.InsertLessonXP(ctx, db.InsertLessonXPParams{LearnerID: learner.uuid(), SourceID: lessonID, CreatedAt: at})
 	if err != nil {
 		return 0, fmt.Errorf("award lesson xp %s: %w", lessonID, err)
 	}
@@ -55,8 +55,8 @@ func awardLessonXP(ctx context.Context, q *db.Queries, lessonID string, at time.
 // awardQuizXP records the improvement of this attempt's score over the best
 // previous score of the quiz. The ledger keeps only gains, so the sum of a
 // quiz's rows is its best score so far.
-func awardQuizXP(ctx context.Context, q *db.Queries, quizID string, attemptID int64, pct int, at time.Time) (int, error) {
-	best, err := q.SumQuizXP(ctx, quizID)
+func awardQuizXP(ctx context.Context, q *db.Queries, learner LearnerID, quizID string, attemptID int64, pct int, at time.Time) (int, error) {
+	best, err := q.SumQuizXP(ctx, db.SumQuizXPParams{LearnerID: learner.uuid(), SourceID: quizID})
 	if err != nil {
 		return 0, fmt.Errorf("read quiz xp %s: %w", quizID, err)
 	}
@@ -65,6 +65,7 @@ func awardQuizXP(ctx context.Context, q *db.Queries, quizID string, attemptID in
 		return 0, nil
 	}
 	if err := q.InsertQuizXP(ctx, db.InsertQuizXPParams{
+		LearnerID: learner.uuid(),
 		SourceID:  quizID,
 		AttemptID: sql.NullInt64{Int64: attemptID, Valid: true},
 		Xp:        int64(gain),
@@ -75,10 +76,60 @@ func awardQuizXP(ctx context.Context, q *db.Queries, quizID string, attemptID in
 	return gain, nil
 }
 
-func (r *Runtime) xp(ctx context.Context) (XP, error) {
-	total, err := r.queries.SumXP(ctx)
+func (r *Runtime) xp(ctx context.Context, learner LearnerID) (XP, error) {
+	total, err := r.queries.SumXP(ctx, learner.uuid())
 	if err != nil {
 		return XP{}, fmt.Errorf("read xp: %w", err)
 	}
 	return xpFor(int(total)), nil
+}
+
+// RecomputeXP refaz o XP da conta pelas regras atuais a partir das conclusões
+// e tentativas dela: apaga os eventos e credita de novo, na ordem das
+// tentativas. Serve à importação, que não copia eventos de XP de outro banco.
+func RecomputeXP(ctx context.Context, tx *sql.Tx, learner LearnerID) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM xp_event WHERE learner_id = $1`, learner.uuid()); err != nil {
+		return fmt.Errorf("clear xp: %w", err)
+	}
+	q := db.New(tx)
+	completions, err := q.ListLessonCompletions(ctx, learner.uuid())
+	if err != nil {
+		return fmt.Errorf("list completions: %w", err)
+	}
+	for _, c := range completions {
+		if _, err := awardLessonXP(ctx, q, learner, c.LessonID, c.CompletedAt); err != nil {
+			return err
+		}
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT id, quiz_id, correct, total, submitted_at FROM quiz_attempt WHERE learner_id = $1 ORDER BY id`, learner.uuid())
+	if err != nil {
+		return fmt.Errorf("list attempts: %w", err)
+	}
+	type attempt struct {
+		id, correct, total int64
+		quizID             string
+		at                 time.Time
+	}
+	var attempts []attempt
+	for rows.Next() {
+		var a attempt
+		if err := rows.Scan(&a.id, &a.quizID, &a.correct, &a.total, &a.at); err != nil {
+			rows.Close()
+			return fmt.Errorf("list attempts: %w", err)
+		}
+		attempts = append(attempts, a)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, a := range attempts {
+		if a.total <= 0 {
+			continue
+		}
+		if _, err := awardQuizXP(ctx, q, learner, a.quizID, a.id, scorePercent(int(a.correct), int(a.total)), a.at); err != nil {
+			return err
+		}
+	}
+	return nil
 }

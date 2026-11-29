@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"caminho-de-fe/backend/internal/auth"
 	"caminho-de-fe/backend/internal/contentruntime"
 
 	"github.com/go-chi/chi/v5"
@@ -17,24 +18,39 @@ const lessonNotFound = "lesson_not_found"
 const activityPathNotFound = "activity_path_not_found"
 const quizRequired = "quiz_required"
 
-func NewRouter(rt *contentruntime.Runtime, webDir string) http.Handler {
+// NewRouter monta as rotas. Leitura de conteúdo e envio de quiz são públicos;
+// as rotas do aprendiz exigem sessão (401 auth_required).
+func NewRouter(rt *contentruntime.Runtime, a *auth.Auth, webDir string) http.Handler {
 	r := chi.NewRouter()
-	r.Get("/api/v1/catalog", getCatalog(rt))
-	r.Get("/api/v1/progress", getProgress(rt))
-	r.Get("/api/v1/lessons/{id}", getLesson(rt))
-	r.Post("/api/v1/lessons/{id}/complete", completeLesson(rt))
-	r.Put("/api/v1/activity", putActivity(rt))
-	r.Get("/api/v1/quizzes/{id}", getQuiz(rt))
-	r.Get("/api/v1/quizzes/{id}/attempts", listQuizAttempts(rt))
-	r.Post("/api/v1/quizzes/{id}/attempts", submitQuizAttempt(rt))
-	r.Get("/api/v1/library", getLibrary(rt))
-	r.Get("/api/v1/library/{id}", getLibraryEntry(rt))
-	r.Get("/api/v1/glossary", getGlossary(rt))
-	r.Get("/api/v1/timeline", getTimeline(rt))
-	r.Get("/api/v1/timeline/{id}", getTimelineEvent(rt))
-	r.Get("/api/v1/favorites", listFavorites(rt))
-	r.Put("/api/v1/favorites/{kind}/{id}", addFavorite(rt))
-	r.Delete("/api/v1/favorites/{kind}/{id}", removeFavorite(rt))
+	r.Route("/api/v1", func(r chi.Router) {
+		r.Use(a.CheckOrigin, a.Identify)
+
+		r.Post("/auth/register", registerLearner(a))
+		r.Post("/auth/login", loginLearner(a))
+		r.With(a.Require).Post("/auth/logout", logoutLearner(a))
+		r.With(a.Require).Get("/auth/me", getMe(a))
+
+		r.Get("/catalog", getCatalog(rt))
+		r.Get("/lessons/{id}", getLesson(rt))
+		r.Get("/quizzes/{id}", getQuiz(rt))
+		r.With(limitByIP(a, func() auth.Limiter { return a.Limits.QuizIP })).Post("/quizzes/{id}/attempts", submitQuizAttempt(rt))
+		r.Get("/library", getLibrary(rt))
+		r.Get("/library/{id}", getLibraryEntry(rt))
+		r.Get("/glossary", getGlossary(rt))
+		r.Get("/timeline", getTimeline(rt))
+		r.Get("/timeline/{id}", getTimelineEvent(rt))
+
+		r.Group(func(r chi.Router) {
+			r.Use(a.Require)
+			r.Get("/progress", getProgress(rt))
+			r.Post("/lessons/{id}/complete", completeLesson(rt))
+			r.Put("/activity", putActivity(rt))
+			r.Get("/quizzes/{id}/attempts", listQuizAttempts(rt))
+			r.Get("/favorites", listFavorites(rt))
+			r.Put("/favorites/{kind}/{id}", addFavorite(rt))
+			r.Delete("/favorites/{kind}/{id}", removeFavorite(rt))
+		})
+	})
 	if webDir != "" {
 		r.NotFound(spaHandler(webDir))
 	}
@@ -109,7 +125,7 @@ func toAPIModule(mod contentruntime.Module) CatalogModule {
 
 func getProgress(rt *contentruntime.Runtime) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		progress, err := rt.Progress()
+		progress, err := rt.Progress(r.Context(), learnerOf(r))
 		if err != nil {
 			writeJSON(w, http.StatusInternalServerError, Error{Error: "internal_error"})
 			return
@@ -121,7 +137,7 @@ func getProgress(rt *contentruntime.Runtime) http.HandlerFunc {
 func completeLesson(rt *contentruntime.Runtime) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id := chi.URLParam(r, "id")
-		err := rt.CompleteLesson(id)
+		err := rt.CompleteLesson(r.Context(), learnerOf(r), id)
 		if errors.Is(err, contentruntime.ErrNotFound) {
 			writeJSON(w, http.StatusNotFound, Error{Error: lessonNotFound})
 			return
@@ -145,7 +161,7 @@ func putActivity(rt *contentruntime.Runtime) http.HandlerFunc {
 			writeJSON(w, http.StatusBadRequest, Error{Error: "invalid_body"})
 			return
 		}
-		err := rt.RecordActivity(body.TrailId, body.CourseId, body.ModuleId, body.LessonId)
+		err := rt.RecordActivity(r.Context(), learnerOf(r), body.TrailId, body.CourseId, body.ModuleId, body.LessonId)
 		if errors.Is(err, contentruntime.ErrInvalidActivity) {
 			writeJSON(w, http.StatusNotFound, Error{Error: activityPathNotFound})
 			return

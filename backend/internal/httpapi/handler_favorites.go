@@ -14,7 +14,7 @@ const favoriteTargetNotFound = "favorite_target_not_found"
 
 func listFavorites(rt *contentruntime.Runtime) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		favorites, err := rt.ListFavorites(r.Context())
+		favorites, err := rt.ListFavorites(r.Context(), learnerOf(r))
 		if err != nil {
 			writeJSON(w, http.StatusInternalServerError, Error{Error: "internal_error"})
 			return
@@ -30,7 +30,7 @@ func listFavorites(rt *contentruntime.Runtime) http.HandlerFunc {
 func addFavorite(rt *contentruntime.Runtime) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		kind := contentruntime.FavoriteKind(chi.URLParam(r, "kind"))
-		err := rt.AddFavorite(r.Context(), kind, chi.URLParam(r, "id"))
+		err := rt.AddFavorite(r.Context(), learnerOf(r), kind, chi.URLParam(r, "id"))
 		writeFavoriteWrite(w, err)
 	}
 }
@@ -38,7 +38,7 @@ func addFavorite(rt *contentruntime.Runtime) http.HandlerFunc {
 func removeFavorite(rt *contentruntime.Runtime) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		kind := contentruntime.FavoriteKind(chi.URLParam(r, "kind"))
-		err := rt.RemoveFavorite(r.Context(), kind, chi.URLParam(r, "id"))
+		err := rt.RemoveFavorite(r.Context(), learnerOf(r), kind, chi.URLParam(r, "id"))
 		writeFavoriteWrite(w, err)
 	}
 }

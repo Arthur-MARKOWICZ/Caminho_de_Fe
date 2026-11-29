@@ -234,6 +234,7 @@ describe('level and XP', () => {
       passed: true,
       lessonCompleted: true,
       xpAwarded,
+      saved: true,
       results: [
         { questionId: 'q1', chosenOptionId: 'true', correctOptionId: 'true', isCorrect: true, explanation: 'Porque sim.' },
       ],
