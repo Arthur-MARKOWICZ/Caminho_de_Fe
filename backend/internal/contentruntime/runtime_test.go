@@ -7,6 +7,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"caminho-de-fe/backend/internal/db/dbtest"
 )
 
 func TestGetCatalogExposesFixtureTree(t *testing.T) {
@@ -112,7 +114,7 @@ func TestLoadRejectsCatalogWithUnknownLesson(t *testing.T) {
 	writeLessonFile(t, dir, "existente", "Existe", "", "Corpo.")
 	writeCatalogListing(t, dir, "unknown-lesson")
 
-	rt, err := Load(dir, filepath.Join(t.TempDir(), "progress.sqlite"))
+	rt, err := Load(dir, dbtest.Config(t))
 	if err == nil {
 		t.Fatal("Load succeeded, want distinguishable catalog error")
 	}
@@ -182,11 +184,11 @@ func TestGetLessonUnknownIdentifierReturnsNotFound(t *testing.T) {
 
 func TestCompleteLessonSurvivesReload(t *testing.T) {
 	dir := t.TempDir()
-	dbPath := filepath.Join(t.TempDir(), "progress.sqlite")
+	store := dbtest.Config(t)
 	writeLessonFile(t, dir, "alpha", "Alfa", "", "Corpo alfa.")
 	writeCatalogListing(t, dir, "alpha")
 
-	rt, err := Load(dir, dbPath)
+	rt, err := Load(dir, store)
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
@@ -197,7 +199,7 @@ func TestCompleteLessonSurvivesReload(t *testing.T) {
 		t.Fatalf("Close: %v", err)
 	}
 
-	rt2, err := Load(dir, dbPath)
+	rt2, err := Load(dir, store)
 	if err != nil {
 		t.Fatalf("reload Load: %v", err)
 	}
@@ -259,9 +261,9 @@ func TestCompleteLessonIsIdempotent(t *testing.T) {
 
 func TestRecordActivitySurvivesReload(t *testing.T) {
 	rtDir := fixtureContentDir(t)
-	dbPath := filepath.Join(t.TempDir(), "progress.sqlite")
+	store := dbtest.Config(t)
 
-	rt, err := Load(rtDir, dbPath)
+	rt, err := Load(rtDir, store)
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
@@ -278,7 +280,7 @@ func TestRecordActivitySurvivesReload(t *testing.T) {
 		t.Fatalf("Close: %v", err)
 	}
 
-	rt2, err := Load(rtDir, dbPath)
+	rt2, err := Load(rtDir, store)
 	if err != nil {
 		t.Fatalf("reload Load: %v", err)
 	}
@@ -490,7 +492,7 @@ func writeCatalogListing(t *testing.T, dir string, lessonIDs ...string) {
 
 func mustLoad(t *testing.T, contentDir string) *Runtime {
 	t.Helper()
-	rt, err := Load(contentDir, filepath.Join(t.TempDir(), "progress.sqlite"))
+	rt, err := Load(contentDir, dbtest.Config(t))
 	if err != nil {
 		t.Fatalf("Load(%s): %v", contentDir, err)
 	}

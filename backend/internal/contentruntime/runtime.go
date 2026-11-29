@@ -6,10 +6,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
+	"io/fs"
 	"strings"
-	"time"
+	"sync"
+	"sync/atomic"
 
 	"caminho-de-fe/backend/internal/db"
 
@@ -94,15 +94,23 @@ type Progress struct {
 	XP                 XP
 }
 
-type Runtime struct {
+// Package is the parsed and validated content package. It is immutable once
+// built: a reload builds a new Package instead of changing this one.
+type Package struct {
 	lessons  map[string]Lesson
 	quizzes  map[string]Quiz
 	catalog  Catalog
 	library  library
 	glossary []GlossaryTerm
 	timeline timeline
-	sqlDB    *sql.DB
-	queries  *db.Queries
+}
+
+type Runtime struct {
+	pkg     atomic.Pointer[Package]
+	source  Source
+	reload  sync.Mutex // one reload at a time
+	sqlDB   *sql.DB
+	queries *db.Queries
 }
 
 type frontmatter struct {
@@ -134,64 +142,113 @@ type moduleFile struct {
 	Lessons []string `yaml:"lessons"`
 }
 
-func Load(contentDir, dbPath string) (*Runtime, error) {
-	lessonsDir := filepath.Join(contentDir, "lessons")
-	if _, err := os.Stat(lessonsDir); err != nil {
-		return nil, fmt.Errorf("content lessons dir %s: %w", lessonsDir, err)
-	}
+// content returns the package the caller must use for the whole operation.
+// Each public method reads it once, so a request never mixes two packages.
+func (r *Runtime) content() *Package {
+	return r.pkg.Load()
+}
 
-	pattern := filepath.Join(lessonsDir, "*.md")
-	files, err := filepath.Glob(pattern)
+// Build parses and validates the content package in fsys. Paths inside fsys
+// are the package paths (lessons/x.md, catalog.yaml, ...). It does not touch
+// the learner store.
+func Build(fsys fs.FS) (*Package, error) {
+	// lessons/ is optional like the other directories: the content store has
+	// no empty directories, and a source with no document at all is
+	// ErrNoContent before Build is called.
+	files, err := fs.Glob(fsys, "lessons/*.md")
 	if err != nil {
-		return nil, fmt.Errorf("list lessons in %s: %w", contentDir, err)
+		return nil, fmt.Errorf("list lessons: %w", err)
 	}
 
-	rt := &Runtime{lessons: make(map[string]Lesson, len(files))}
+	p := &Package{lessons: make(map[string]Lesson, len(files))}
 	for _, file := range files {
-		lesson, err := parseLessonFile(file)
+		lesson, err := parseLessonFile(fsys, file)
 		if err != nil {
 			return nil, fmt.Errorf("parse %s: %w", file, err)
 		}
-		rt.lessons[lesson.ID] = lesson
+		p.lessons[lesson.ID] = lesson
 	}
 
-	quizzes, err := loadQuizzes(contentDir, rt.lessons)
+	if p.quizzes, err = loadQuizzes(fsys, p.lessons); err != nil {
+		return nil, err
+	}
+	if p.catalog, err = loadCatalog(fsys, p.lessons); err != nil {
+		return nil, err
+	}
+	if p.library, err = loadLibrary(fsys); err != nil {
+		return nil, err
+	}
+	if p.glossary, err = loadGlossary(fsys); err != nil {
+		return nil, err
+	}
+	if p.timeline, err = loadTimeline(fsys); err != nil {
+		return nil, err
+	}
+	return p, nil
+}
+
+// ErrNoContent means the content source has no published document at all.
+var ErrNoContent = errors.New("no published content")
+
+// Source gives the published content as a file system with the package
+// layout. Each call returns a fresh snapshot.
+type Source interface {
+	Published(ctx context.Context) (fs.FS, error)
+}
+
+// Open opens the learner store described by store, applying pending
+// migrations, and builds the content published by source.
+func Open(ctx context.Context, store db.Config, source Source) (*Runtime, error) {
+	sqlDB, err := db.Open(ctx, store)
 	if err != nil {
 		return nil, err
 	}
-	rt.quizzes = quizzes
-
-	catalog, err := loadCatalog(contentDir, rt.lessons)
+	rt, err := OpenDB(ctx, sqlDB, source)
 	if err != nil {
+		_ = sqlDB.Close()
 		return nil, err
 	}
-	rt.catalog = catalog
-
-	lib, err := loadLibrary(contentDir)
-	if err != nil {
-		return nil, err
-	}
-	rt.library = lib
-
-	glossary, err := loadGlossary(contentDir)
-	if err != nil {
-		return nil, err
-	}
-	rt.glossary = glossary
-
-	tl, err := loadTimeline(contentDir)
-	if err != nil {
-		return nil, err
-	}
-	rt.timeline = tl
-
-	sqlDB, err := db.Open(dbPath)
-	if err != nil {
-		return nil, err
-	}
-	rt.sqlDB = sqlDB
-	rt.queries = db.New(sqlDB)
 	return rt, nil
+}
+
+// OpenDB builds the content published by source on an already opened and
+// migrated database, which the runtime then owns: Close closes it.
+func OpenDB(ctx context.Context, sqlDB *sql.DB, source Source) (*Runtime, error) {
+	pkg, err := buildFrom(ctx, source)
+	if err != nil {
+		return nil, err
+	}
+	rt := &Runtime{source: source, sqlDB: sqlDB, queries: db.New(sqlDB)}
+	rt.pkg.Store(pkg)
+	return rt, nil
+}
+
+// Reload builds the content currently published by the source and, only if
+// it is valid, starts serving it. On error the previous content stays.
+func (r *Runtime) Reload(ctx context.Context) error {
+	r.reload.Lock()
+	defer r.reload.Unlock()
+	pkg, err := buildFrom(ctx, r.source)
+	if err != nil {
+		return err
+	}
+	r.pkg.Store(pkg)
+	return nil
+}
+
+func buildFrom(ctx context.Context, source Source) (*Package, error) {
+	fsys, err := source.Published(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read published content: %w", err)
+	}
+	entries, err := fs.ReadDir(fsys, ".")
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("read published content: %w", err)
+	}
+	if len(entries) == 0 {
+		return nil, ErrNoContent
+	}
+	return Build(fsys)
 }
 
 func (r *Runtime) Close() error {
@@ -201,9 +258,9 @@ func (r *Runtime) Close() error {
 	return r.sqlDB.Close()
 }
 
-func loadCatalog(contentDir string, lessons map[string]Lesson) (Catalog, error) {
-	path := filepath.Join(contentDir, "catalog.yaml")
-	raw, err := os.ReadFile(path)
+func loadCatalog(fsys fs.FS, lessons map[string]Lesson) (Catalog, error) {
+	const path = "catalog.yaml"
+	raw, err := fs.ReadFile(fsys, path)
 	if err != nil {
 		return Catalog{}, fmt.Errorf("%w: read %s: %v", ErrInvalidCatalog, path, err)
 	}
@@ -275,7 +332,7 @@ func resolveModule(m moduleFile, lessons map[string]Lesson) (Module, error) {
 }
 
 func (r *Runtime) GetLesson(id string) (Lesson, error) {
-	lesson, ok := r.lessons[id]
+	lesson, ok := r.content().lessons[id]
 	if !ok {
 		return Lesson{}, ErrNotFound
 	}
@@ -283,7 +340,7 @@ func (r *Runtime) GetLesson(id string) (Lesson, error) {
 }
 
 func (r *Runtime) GetCatalog() (Catalog, error) {
-	return r.catalog, nil
+	return r.content().catalog, nil
 }
 
 func (r *Runtime) CompleteLesson(id string) error {
@@ -295,7 +352,7 @@ func (r *Runtime) CompleteLesson(id string) error {
 		return ErrQuizRequired
 	}
 	ctx := context.Background()
-	at := time.Now().UTC().Format(time.RFC3339)
+	at := nowSecond()
 
 	tx, err := r.sqlDB.BeginTx(ctx, nil)
 	if err != nil {
@@ -317,7 +374,7 @@ func (r *Runtime) CompleteLesson(id string) error {
 }
 
 func (r *Runtime) RecordActivity(trailID, courseID, moduleID, lessonID string) error {
-	if !r.listsLesson(trailID, courseID, moduleID, lessonID) {
+	if !r.content().listsLesson(trailID, courseID, moduleID, lessonID) {
 		return ErrInvalidActivity
 	}
 	return r.queries.UpsertLastActivity(context.Background(), db.UpsertLastActivityParams{
@@ -325,12 +382,12 @@ func (r *Runtime) RecordActivity(trailID, courseID, moduleID, lessonID string) e
 		CourseID:  courseID,
 		ModuleID:  moduleID,
 		LessonID:  lessonID,
-		UpdatedAt: time.Now().UTC().Format(time.RFC3339),
+		UpdatedAt: nowSecond(),
 	})
 }
 
-func (r *Runtime) listsLesson(trailID, courseID, moduleID, lessonID string) bool {
-	for _, trail := range r.catalog.Trails {
+func (p *Package) listsLesson(trailID, courseID, moduleID, lessonID string) bool {
+	for _, trail := range p.catalog.Trails {
 		if trail.ID != trailID {
 			continue
 		}
@@ -355,6 +412,7 @@ func (r *Runtime) listsLesson(trailID, courseID, moduleID, lessonID string) bool
 
 func (r *Runtime) Progress() (Progress, error) {
 	ctx := context.Background()
+	p := r.content()
 	rows, err := r.queries.ListLessonCompletions(ctx)
 	if err != nil {
 		return Progress{}, err
@@ -371,7 +429,7 @@ func (r *Runtime) Progress() (Progress, error) {
 		return Progress{}, err
 	}
 
-	quizzes, err := r.quizProgress(ctx)
+	quizzes, err := r.quizProgress(ctx, p)
 	if err != nil {
 		return Progress{}, err
 	}
@@ -384,7 +442,7 @@ func (r *Runtime) Progress() (Progress, error) {
 	return Progress{
 		CompletedLessonIDs: ids,
 		LastActivity:       last,
-		Trails:             progressTrails(r.catalog, completed),
+		Trails:             progressTrails(p.catalog, completed),
 		Quizzes:            quizzes,
 		XP:                 xp,
 	}, nil
@@ -462,8 +520,8 @@ func uniqueCompletion(lessons []CatalogLesson, completed map[string]struct{}) (d
 	return done, total
 }
 
-func parseLessonFile(path string) (Lesson, error) {
-	raw, err := os.ReadFile(path)
+func parseLessonFile(fsys fs.FS, file string) (Lesson, error) {
+	raw, err := fs.ReadFile(fsys, file)
 	if err != nil {
 		return Lesson{}, err
 	}

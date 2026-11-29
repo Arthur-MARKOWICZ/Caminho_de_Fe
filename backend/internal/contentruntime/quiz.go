@@ -4,8 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
+	"io/fs"
 	"sort"
 
 	"gopkg.in/yaml.v3"
@@ -67,16 +66,16 @@ func trueFalseOptions() []QuizOption {
 
 // loadQuizzes reads content/quizzes/*.yaml (optional directory) and links each
 // quiz to the single lesson that references it.
-func loadQuizzes(contentDir string, lessons map[string]Lesson) (map[string]Quiz, error) {
-	files, err := filepath.Glob(filepath.Join(contentDir, "quizzes", "*.yaml"))
+func loadQuizzes(fsys fs.FS, lessons map[string]Lesson) (map[string]Quiz, error) {
+	files, err := fs.Glob(fsys, "quizzes/*.yaml")
 	if err != nil {
-		return nil, fmt.Errorf("list quizzes in %s: %w", contentDir, err)
+		return nil, fmt.Errorf("list quizzes: %w", err)
 	}
 	sort.Strings(files)
 
 	quizzes := make(map[string]Quiz, len(files))
 	for _, file := range files {
-		quiz, err := parseQuizFile(file)
+		quiz, err := parseQuizFile(fsys, file)
 		if err != nil {
 			return nil, fmt.Errorf("%w: %s: %w", ErrInvalidQuiz, file, err)
 		}
@@ -116,8 +115,8 @@ func loadQuizzes(contentDir string, lessons map[string]Lesson) (map[string]Quiz,
 	return quizzes, nil
 }
 
-func parseQuizFile(path string) (Quiz, error) {
-	raw, err := os.ReadFile(path)
+func parseQuizFile(fsys fs.FS, name string) (Quiz, error) {
+	raw, err := fs.ReadFile(fsys, name)
 	if err != nil {
 		return Quiz{}, err
 	}

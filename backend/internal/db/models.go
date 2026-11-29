@@ -6,26 +6,41 @@ package db
 
 import (
 	"database/sql"
+	"time"
 )
+
+type ContentItem struct {
+	Path               string
+	PublishedVersionID sql.NullInt64
+	CreatedAt          time.Time
+}
+
+type ContentVersion struct {
+	ID        int64
+	Path      string
+	Body      string
+	Origin    string
+	CreatedAt time.Time
+}
 
 type Favorite struct {
 	Kind    string
 	ItemID  string
-	AddedAt string
+	AddedAt time.Time
 }
 
 type LastActivity struct {
-	ID        int64
+	ID        int16
 	TrailID   string
 	CourseID  string
 	ModuleID  string
 	LessonID  string
-	UpdatedAt string
+	UpdatedAt time.Time
 }
 
 type LessonCompletion struct {
 	LessonID    string
-	CompletedAt string
+	CompletedAt time.Time
 }
 
 type QuizAttempt struct {
@@ -35,8 +50,8 @@ type QuizAttempt struct {
 	Correct     int64
 	Total       int64
 	Pass        int64
-	Passed      int64
-	SubmittedAt string
+	Passed      bool
+	SubmittedAt time.Time
 }
 
 type QuizAttemptAnswer struct {
@@ -44,7 +59,7 @@ type QuizAttemptAnswer struct {
 	QuestionID      string
 	ChosenOptionID  string
 	CorrectOptionID string
-	IsCorrect       int64
+	IsCorrect       bool
 }
 
 type XpEvent struct {
@@ -53,5 +68,5 @@ type XpEvent struct {
 	SourceID  string
 	AttemptID sql.NullInt64
 	Xp        int64
-	CreatedAt string
+	CreatedAt time.Time
 }

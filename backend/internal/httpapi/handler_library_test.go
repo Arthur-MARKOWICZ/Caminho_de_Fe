@@ -7,7 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"caminho-de-fe/backend/internal/contentruntime"
+	"caminho-de-fe/backend/internal/contenttest"
+	"caminho-de-fe/backend/internal/db/dbtest"
 )
 
 func TestGetLibraryReturnsOrderedCategoriesAndSummariesWithoutBody(t *testing.T) {
@@ -89,7 +90,7 @@ func TestLibraryAndGlossaryEmptyPackageReturnEmptyLists(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "catalog.yaml"), []byte(catalog), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	rt, err := contentruntime.Load(dir, filepath.Join(t.TempDir(), "progress.sqlite"))
+	rt, _, err := contenttest.Open(dir, dbtest.Config(t))
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}

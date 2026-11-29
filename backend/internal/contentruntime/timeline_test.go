@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"caminho-de-fe/backend/internal/db/dbtest"
 )
 
 func timelineEventFile(id, title, resumo, dateYAML, body string) string {
@@ -133,7 +135,7 @@ func TestLoadRejectsInconsistentTimeline(t *testing.T) {
 
 func assertTimelineLoadFails(t *testing.T, dir string) {
 	t.Helper()
-	rt, err := Load(dir, filepath.Join(t.TempDir(), "progress.sqlite"))
+	rt, err := Load(dir, dbtest.Config(t))
 	if err == nil {
 		_ = rt.Close()
 		t.Fatal("Load succeeded, want error")

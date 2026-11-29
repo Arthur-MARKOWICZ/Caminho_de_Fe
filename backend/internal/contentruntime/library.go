@@ -4,8 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
-	"path/filepath"
+	"path"
 	"sort"
 	"strings"
 
@@ -66,15 +65,15 @@ type libraryFrontmatter struct {
 
 // loadLibrary reads content/library/**/*.md and content/library/categorias.yaml.
 // The directory is optional; without it the library is empty.
-func loadLibrary(contentDir string) (library, error) {
-	dir := filepath.Join(contentDir, "library")
+func loadLibrary(fsys fs.FS) (library, error) {
+	dir := "library"
 	lib := library{
 		categories: []LibraryCategory{},
 		entries:    []LibraryEntry{},
 		byID:       map[string]LibraryEntry{},
 	}
 
-	info, err := os.Stat(dir)
+	info, err := fs.Stat(fsys, dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return lib, nil
 	}
@@ -86,12 +85,12 @@ func loadLibrary(contentDir string) (library, error) {
 	}
 
 	var files []string
-	err = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+	err = fs.WalkDir(fsys, dir, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if !d.IsDir() && strings.HasSuffix(d.Name(), ".md") {
-			files = append(files, path)
+			files = append(files, p)
 		}
 		return nil
 	})
@@ -100,8 +99,8 @@ func loadLibrary(contentDir string) (library, error) {
 	}
 	sort.Strings(files)
 
-	categoriesPath := filepath.Join(dir, libraryCategoriesFile)
-	categories, err := loadLibraryCategories(categoriesPath, len(files) > 0)
+	categoriesPath := path.Join(dir, libraryCategoriesFile)
+	categories, err := loadLibraryCategories(fsys, categoriesPath, len(files) > 0)
 	if err != nil {
 		return library{}, err
 	}
@@ -114,7 +113,7 @@ func loadLibrary(contentDir string) (library, error) {
 
 	pathByID := make(map[string]string, len(files))
 	for _, file := range files {
-		entry, err := parseLibraryFile(file)
+		entry, err := parseLibraryFile(fsys, file)
 		if err != nil {
 			return library{}, fmt.Errorf("%w: %s: %w", ErrInvalidLibrary, file, err)
 		}
@@ -139,34 +138,34 @@ func loadLibrary(contentDir string) (library, error) {
 	return lib, nil
 }
 
-func loadLibraryCategories(path string, required bool) ([]LibraryCategory, error) {
-	raw, err := os.ReadFile(path)
+func loadLibraryCategories(fsys fs.FS, file string, required bool) ([]LibraryCategory, error) {
+	raw, err := fs.ReadFile(fsys, file)
 	if errors.Is(err, fs.ErrNotExist) {
 		if required {
-			return nil, fmt.Errorf("%w: %s is required when library entries exist", ErrInvalidLibrary, path)
+			return nil, fmt.Errorf("%w: %s is required when library entries exist", ErrInvalidLibrary, file)
 		}
 		return []LibraryCategory{}, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("%w: read %s: %v", ErrInvalidLibrary, path, err)
+		return nil, fmt.Errorf("%w: read %s: %v", ErrInvalidLibrary, file, err)
 	}
 
-	var file []struct {
+	var listed []struct {
 		ID    string `yaml:"id"`
 		Title string `yaml:"title"`
 	}
-	if err := yaml.Unmarshal(raw, &file); err != nil {
-		return nil, fmt.Errorf("%w: parse %s: %v", ErrInvalidLibrary, path, err)
+	if err := yaml.Unmarshal(raw, &listed); err != nil {
+		return nil, fmt.Errorf("%w: parse %s: %v", ErrInvalidLibrary, file, err)
 	}
 
-	categories := make([]LibraryCategory, 0, len(file))
-	seen := make(map[string]struct{}, len(file))
-	for i, c := range file {
+	categories := make([]LibraryCategory, 0, len(listed))
+	seen := make(map[string]struct{}, len(listed))
+	for i, c := range listed {
 		if c.ID == "" || c.Title == "" {
-			return nil, fmt.Errorf("%w: %s: category %d needs id and title", ErrInvalidLibrary, path, i+1)
+			return nil, fmt.Errorf("%w: %s: category %d needs id and title", ErrInvalidLibrary, file, i+1)
 		}
 		if _, dup := seen[c.ID]; dup {
-			return nil, fmt.Errorf("%w: %s: category id %q repeated", ErrInvalidLibrary, path, c.ID)
+			return nil, fmt.Errorf("%w: %s: category id %q repeated", ErrInvalidLibrary, file, c.ID)
 		}
 		seen[c.ID] = struct{}{}
 		categories = append(categories, LibraryCategory{ID: c.ID, Title: c.Title})
@@ -174,8 +173,8 @@ func loadLibraryCategories(path string, required bool) ([]LibraryCategory, error
 	return categories, nil
 }
 
-func parseLibraryFile(path string) (LibraryEntry, error) {
-	raw, err := os.ReadFile(path)
+func parseLibraryFile(fsys fs.FS, file string) (LibraryEntry, error) {
+	raw, err := fs.ReadFile(fsys, file)
 	if err != nil {
 		return LibraryEntry{}, err
 	}
@@ -200,7 +199,7 @@ func parseLibraryFile(path string) (LibraryEntry, error) {
 	case body == "":
 		return LibraryEntry{}, errors.New("markdown body is empty")
 	}
-	if name := strings.TrimSuffix(filepath.Base(path), ".md"); name != meta.ID {
+	if name := strings.TrimSuffix(path.Base(file), ".md"); name != meta.ID {
 		return LibraryEntry{}, fmt.Errorf("file name %q differs from id %q", name, meta.ID)
 	}
 	editorial, err := parseEditorial(meta.editorialFrontmatter)
@@ -220,11 +219,12 @@ func parseLibraryFile(path string) (LibraryEntry, error) {
 
 // ListLibrary returns categories and entry summaries, without bodies.
 func (r *Runtime) ListLibrary() Library {
-	categories := make([]LibraryCategory, len(r.library.categories))
-	copy(categories, r.library.categories)
+	lib := r.content().library
+	categories := make([]LibraryCategory, len(lib.categories))
+	copy(categories, lib.categories)
 
-	entries := make([]LibraryEntrySummary, 0, len(r.library.entries))
-	for _, e := range r.library.entries {
+	entries := make([]LibraryEntrySummary, 0, len(lib.entries))
+	for _, e := range lib.entries {
 		entries = append(entries, LibraryEntrySummary{
 			ID:         e.ID,
 			Title:      e.Title,
@@ -238,7 +238,7 @@ func (r *Runtime) ListLibrary() Library {
 
 // GetLibraryEntry returns one entry with its body.
 func (r *Runtime) GetLibraryEntry(id string) (LibraryEntry, error) {
-	entry, ok := r.library.byID[id]
+	entry, ok := r.content().library.byID[id]
 	if !ok {
 		return LibraryEntry{}, fmt.Errorf("library entry %s: %w", id, ErrLibraryEntryNotFound)
 	}

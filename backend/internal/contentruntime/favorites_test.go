@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"caminho-de-fe/backend/internal/db/dbtest"
 )
 
 // favoritesFixture has lesson "trilha" listed in two trails, a glossary term
@@ -148,9 +150,9 @@ func TestFavoritesListNewestFirstWithResolvedLocations(t *testing.T) {
 
 func TestFavoriteOfRemovedItemStaysUnavailableAndRemovable(t *testing.T) {
 	dir := favoritesFixture(t)
-	dbPath := filepath.Join(t.TempDir(), "progress.sqlite")
+	store := dbtest.Config(t)
 
-	rt := loadAt(t, dir, dbPath)
+	rt := loadAt(t, dir, store)
 	addFavorite(t, rt, FavoriteTimeline, "evento")
 	if err := rt.Close(); err != nil {
 		t.Fatal(err)
@@ -159,7 +161,7 @@ func TestFavoriteOfRemovedItemStaysUnavailableAndRemovable(t *testing.T) {
 	if err := os.Remove(filepath.Join(dir, "timeline", "evento.md")); err != nil {
 		t.Fatal(err)
 	}
-	rt = loadAt(t, dir, dbPath)
+	rt = loadAt(t, dir, store)
 	t.Cleanup(func() { _ = rt.Close() })
 
 	favs := listFavorites(t, rt)
@@ -188,9 +190,9 @@ func TestFavoritingAwardsNoXP(t *testing.T) {
 // The issue's scenario: favorite and earn XP after actions, then reload.
 func TestFavoritesAndXPSurviveReload(t *testing.T) {
 	dir := quizFixture(t, "pass: 1\n"+twoQuestionQuiz)
-	dbPath := filepath.Join(t.TempDir(), "progress.sqlite")
+	store := dbtest.Config(t)
 
-	rt := loadAt(t, dir, dbPath)
+	rt := loadAt(t, dir, store)
 	addFavorite(t, rt, FavoriteLesson, "alpha")
 	if err := rt.CompleteLesson("beta"); err != nil {
 		t.Fatal(err)
@@ -206,7 +208,7 @@ func TestFavoritesAndXPSurviveReload(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rt = loadAt(t, dir, dbPath)
+	rt = loadAt(t, dir, store)
 	t.Cleanup(func() { _ = rt.Close() })
 
 	favs := listFavorites(t, rt)

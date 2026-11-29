@@ -1,33 +1,197 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"flag"
+	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
+	"strconv"
+	"syscall"
 
 	"caminho-de-fe/backend/internal/contentruntime"
+	"caminho-de-fe/backend/internal/contentstore"
+	"caminho-de-fe/backend/internal/db"
 	"caminho-de-fe/backend/internal/httpapi"
 )
 
-func main() {
-	addr := flag.String("addr", "127.0.0.1:8080", "endereço HTTP de escuta")
-	contentDir := flag.String("content", defaultPath("CONTENT_DIR", "content"), "diretório do pacote editorial")
-	dbPath := flag.String("db", defaultPath("DB_PATH", "data/caminho-de-fe.sqlite"), "arquivo SQLite do progresso local")
-	webDir := flag.String("web", defaultPath("WEB_DIR", "web/dist"), "diretório dos estáticos da SPA")
-	flag.Parse()
+const usage = `uso:
+  server [flags]                               sobe o Caminhos da Fé
+  server content seed [--replace] --dir DIR    importa o pacote de conteúdo para o banco
+  server content export --dir DIR              exporta o conteúdo publicado para arquivos
 
-	rt, err := contentruntime.Load(*contentDir, *dbPath)
+Todos usam -database-url ou $DATABASE_URL.`
+
+func main() {
+	os.Exit(run(context.Background(), os.Args[1:], os.Stdout, os.Stderr))
+}
+
+// run despacha o subcomando de args e devolve o código de saída.
+func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "content" {
+		return runContent(ctx, args[1:], stdout, stderr)
+	}
+	if len(args) > 0 && len(args[0]) > 0 && args[0][0] != '-' {
+		fmt.Fprintf(stderr, "subcomando desconhecido: %s\n\n%s\n", args[0], usage)
+		return 2
+	}
+	return runServer(ctx, args, stderr)
+}
+
+func runServer(ctx context.Context, args []string, stderr io.Writer) int {
+	fs := flag.NewFlagSet("server", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	addr := fs.String("addr", "127.0.0.1:8080", "endereço HTTP de escuta")
+	webDir := fs.String("web", defaultPath("WEB_DIR", "web/dist"), "diretório dos estáticos da SPA")
+	store := dbFlags(fs)
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	cfg := store()
+
+	rt, err := openRuntime(ctx, cfg)
 	if err != nil {
-		log.Fatalf("carregar conteúdo em %s: %v", *contentDir, err)
+		fmt.Fprintf(stderr, "iniciar Caminhos da Fé: %v\n", err)
+		return 1
 	}
 	defer rt.Close()
 
-	log.Printf("Caminhos da Fé em http://%s (conteúdo: %s; spa: %s; db: %s)", *addr, *contentDir, *webDir, *dbPath)
+	hup := make(chan os.Signal, 1)
+	signal.Notify(hup, syscall.SIGHUP)
+	defer signal.Stop(hup)
+	go watchReload(ctx, rt, hup, log.Printf)
+
+	log.Printf("Caminhos da Fé em http://%s (conteúdo: banco; spa: %s; db: %s, até %d conexões; SIGHUP recarrega o conteúdo)",
+		*addr, *webDir, db.Redact(cfg.URL), cfg.MaxConns)
 	if err := http.ListenAndServe(*addr, httpapi.NewRouter(rt, *webDir)); err != nil {
-		log.Fatal(err)
+		fmt.Fprintln(stderr, err)
+		return 1
 	}
+	return 0
+}
+
+// openRuntime abre o banco e monta o conteúdo publicado nele.
+func openRuntime(ctx context.Context, cfg db.Config) (*contentruntime.Runtime, error) {
+	sqlDB, err := db.Open(ctx, cfg)
+	if err != nil {
+		return nil, err
+	}
+	rt, err := contentruntime.OpenDB(ctx, sqlDB, contentstore.New(sqlDB))
+	if err != nil {
+		_ = sqlDB.Close()
+		if errors.Is(err, contentruntime.ErrNoContent) {
+			return nil, errors.New("o banco não tem conteúdo publicado: rode `server content seed --dir content` antes de subir o servidor")
+		}
+		return nil, fmt.Errorf("conteúdo publicado inválido: %w", err)
+	}
+	return rt, nil
+}
+
+// watchReload recarrega o conteúdo a cada sinal recebido. Um conteúdo
+// inválido só é registrado no log; o servidor continua com o anterior.
+func watchReload(ctx context.Context, rt *contentruntime.Runtime, sigs <-chan os.Signal, logf func(string, ...any)) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case _, ok := <-sigs:
+			if !ok {
+				return
+			}
+			if err := rt.Reload(ctx); err != nil {
+				logf("recarga do conteúdo recusada (segue o anterior): %v", err)
+				continue
+			}
+			logf("conteúdo recarregado")
+		}
+	}
+}
+
+func runContent(ctx context.Context, args []string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprintf(stderr, "falta o subcomando de content\n\n%s\n", usage)
+		return 2
+	}
+	sub, args := args[0], args[1:]
+	fs := flag.NewFlagSet("content "+sub, flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	dir := fs.String("dir", "", "diretório do pacote de conteúdo")
+	replace := false
+	if sub == "seed" {
+		fs.BoolVar(&replace, "replace", false, "atualiza um banco que já tem conteúdo (versões novas só para o que mudou)")
+	}
+	store := dbFlags(fs)
+	switch sub {
+	case "seed", "export":
+	default:
+		fmt.Fprintf(stderr, "subcomando desconhecido: content %s\n\n%s\n", sub, usage)
+		return 2
+	}
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if *dir == "" {
+		fmt.Fprintf(stderr, "content %s: --dir é obrigatório\n", sub)
+		return 2
+	}
+
+	sqlDB, err := db.Open(ctx, store())
+	if err != nil {
+		fmt.Fprintf(stderr, "content %s: %v\n", sub, err)
+		return 1
+	}
+	defer sqlDB.Close()
+	cs := contentstore.New(sqlDB)
+
+	switch {
+	case sub == "export":
+		err = cs.Export(ctx, *dir)
+		if err == nil {
+			fmt.Fprintf(stdout, "conteúdo publicado exportado para %s\n", *dir)
+		}
+	case replace:
+		var report contentstore.Report
+		report, err = cs.Replace(ctx, *dir)
+		if err == nil {
+			fmt.Fprintf(stdout, "%s\nenvie SIGHUP ao servidor (ou reinicie) para servir o conteúdo novo\n", report)
+		}
+	default:
+		err = cs.Seed(ctx, *dir)
+		if err == nil {
+			fmt.Fprintf(stdout, "pacote %s importado\n", *dir)
+		}
+	}
+	if err != nil {
+		fmt.Fprintf(stderr, "content %s: %v\n", sub, err)
+		return 1
+	}
+	return 0
+}
+
+// dbFlags registra as flags do banco em fs e devolve a configuração final
+// depois do Parse.
+func dbFlags(fs *flag.FlagSet) func() db.Config {
+	// Sem padrão visível: o -h não pode imprimir a senha que estiver em $DATABASE_URL.
+	databaseURL := fs.String("database-url", "", "URL do PostgreSQL (padrão: $DATABASE_URL)")
+	maxConns := fs.Int("db-max-conns", envInt("DB_MAX_CONNS", db.DefaultMaxConns), "máximo de conexões com o PostgreSQL (padrão: $DB_MAX_CONNS ou 5)")
+	return func() db.Config {
+		return storeConfig(*databaseURL, os.Getenv("DATABASE_URL"), *maxConns)
+	}
+}
+
+// storeConfig monta a configuração do banco: a flag -database-url vence a
+// variável DATABASE_URL.
+func storeConfig(flagURL, envURL string, maxConns int) db.Config {
+	url := envURL
+	if flagURL != "" {
+		url = flagURL
+	}
+	return db.Config{URL: url, MaxConns: maxConns}
 }
 
 func defaultPath(envKey, fallback string) string {
@@ -35,4 +199,14 @@ func defaultPath(envKey, fallback string) string {
 		return env
 	}
 	return filepath.Clean(fallback)
+}
+
+func envInt(envKey string, fallback int) int {
+	if env := os.Getenv(envKey); env != "" {
+		if n, err := strconv.Atoi(env); err == nil {
+			return n
+		}
+		log.Fatalf("%s inválido: %q (esperado um número inteiro)", envKey, env)
+	}
+	return fallback
 }

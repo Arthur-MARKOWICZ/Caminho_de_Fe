@@ -134,12 +134,15 @@ android/     # App Kotlin/Compose (quando a fase mobile começar)
 - Sync / progresso offline no mobile
 - OAuth social
 - Docker como requisito
-- CMS online
 - Schema exato dos arquivos do pacote de conteúdo (Markdown/JSON/YAML layout detalhado)
 - CI/CD completo da fase online
 - Object storage
 
 Esses itens entram em mudanças futuras, sem reabrir a família de stack acima.
+
+### Decisões posteriores
+
+- **CMS online (2026-11-26, issue 02 de `.scratch/producao-web-inicial/`):** saiu da lista acima. O conteúdo educacional passa a morar no **PostgreSQL**, com histórico de versões por item e só a versão publicada servida. `content/` vira a carga inicial (`content seed`) e um export de mão única (`content export`, banco → arquivo) gera backup legível. Admins e agentes de IA vão escrever pela API (issues 02f–02h); mídia segue fora (object storage continua fora do acordo).
 
 ---
 

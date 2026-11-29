@@ -1,27 +1,29 @@
 -- name: InsertLessonXP :execrows
-INSERT OR IGNORE INTO xp_event (kind, source_id, attempt_id, xp, created_at)
-VALUES ('lesson', ?, NULL, 30, ?);
+INSERT INTO xp_event (kind, source_id, attempt_id, xp, created_at)
+VALUES ('lesson', $1, NULL, 30, $2)
+ON CONFLICT DO NOTHING;
 
 -- name: SumQuizXP :one
-SELECT CAST(COALESCE(SUM(xp), 0) AS INTEGER) AS total
+SELECT COALESCE(SUM(xp), 0)::bigint AS total
 FROM xp_event
-WHERE kind = 'quiz' AND source_id = ?;
+WHERE kind = 'quiz' AND source_id = $1;
 
 -- name: InsertQuizXP :exec
 INSERT INTO xp_event (kind, source_id, attempt_id, xp, created_at)
-VALUES ('quiz', ?, ?, ?, ?);
+VALUES ('quiz', $1, $2, $3, $4);
 
 -- name: SumXP :one
-SELECT CAST(COALESCE(SUM(xp), 0) AS INTEGER) AS total
+SELECT COALESCE(SUM(xp), 0)::bigint AS total
 FROM xp_event;
 
 -- name: InsertFavorite :exec
-INSERT OR IGNORE INTO favorite (kind, item_id, added_at)
-VALUES (?, ?, ?);
+INSERT INTO favorite (kind, item_id, added_at)
+VALUES ($1, $2, $3)
+ON CONFLICT DO NOTHING;
 
 -- name: DeleteFavorite :exec
 DELETE FROM favorite
-WHERE kind = ? AND item_id = ?;
+WHERE kind = $1 AND item_id = $2;
 
 -- name: ListFavorites :many
 SELECT kind, item_id, added_at

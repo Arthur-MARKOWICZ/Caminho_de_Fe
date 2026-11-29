@@ -3,9 +3,11 @@ package contentruntime
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"strings"
 	"testing"
+
+	"caminho-de-fe/backend/internal/db"
+	"caminho-de-fe/backend/internal/db/dbtest"
 )
 
 var ctx = context.Background()
@@ -31,9 +33,9 @@ func threeAnswers(correct int) []Answer {
 	return answers
 }
 
-func loadAt(t *testing.T, dir, dbPath string) *Runtime {
+func loadAt(t *testing.T, dir string, store db.Config) *Runtime {
 	t.Helper()
-	rt, err := Load(dir, dbPath)
+	rt, err := Load(dir, store)
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
@@ -180,9 +182,9 @@ func TestPassingCompletesLessonAndFailingNeverUncompletes(t *testing.T) {
 
 func TestQuizFixtureToPersistedAttemptAfterReload(t *testing.T) {
 	dir := quizFixture(t, "pass: 1\n"+twoQuestionQuiz)
-	dbPath := filepath.Join(t.TempDir(), "progress.sqlite")
+	store := dbtest.Config(t)
 
-	rt := loadAt(t, dir, dbPath)
+	rt := loadAt(t, dir, store)
 	if _, err := rt.SubmitQuizAttempt(ctx, "qa", []Answer{{"q1", "b"}, {"q2", "false"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -203,7 +205,7 @@ questions:
     answer: a
     explanation: O conteúdo vive em arquivos versionados.
 `)
-	rt = loadAt(t, dir, dbPath)
+	rt = loadAt(t, dir, store)
 	t.Cleanup(func() { _ = rt.Close() })
 
 	attempts, err := rt.ListQuizAttempts(ctx, "qa")
@@ -243,15 +245,15 @@ questions:
 
 func TestPassedWithErrorsSurvivesReload(t *testing.T) {
 	dir := quizFixture(t, threeQuestionQuiz)
-	dbPath := filepath.Join(t.TempDir(), "progress.sqlite")
+	store := dbtest.Config(t)
 
-	rt := loadAt(t, dir, dbPath)
+	rt := loadAt(t, dir, store)
 	if _, err := rt.SubmitQuizAttempt(ctx, "qa", threeAnswers(2)); err != nil {
 		t.Fatal(err)
 	}
 	_ = rt.Close()
 
-	rt = loadAt(t, dir, dbPath)
+	rt = loadAt(t, dir, store)
 	t.Cleanup(func() { _ = rt.Close() })
 	qp, ok := quizState(t, rt, "qa")
 	if !ok || qp.State != QuizPassedWithErrors || qp.BestCorrect != 2 || qp.BestTotal != 3 || qp.LessonID != "alpha" {

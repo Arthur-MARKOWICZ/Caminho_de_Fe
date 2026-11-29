@@ -10,7 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"caminho-de-fe/backend/internal/contentruntime"
+	"caminho-de-fe/backend/internal/contenttest"
+	"caminho-de-fe/backend/internal/db/dbtest"
 )
 
 func TestGetCatalogFixtureReturns200(t *testing.T) {
@@ -229,7 +230,7 @@ func TestGetLessonUnknownReturns404(t *testing.T) {
 
 func newTestHandler(t *testing.T) http.Handler {
 	t.Helper()
-	rt, err := contentruntime.Load(fixtureContentDir(t), filepath.Join(t.TempDir(), "progress.sqlite"))
+	rt, _, err := contenttest.Open(fixtureContentDir(t), dbtest.Config(t))
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
@@ -244,7 +245,7 @@ func TestSingleProcessServesSPAAndLesson(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rt, err := contentruntime.Load(fixtureContentDir(t), filepath.Join(t.TempDir(), "progress.sqlite"))
+	rt, _, err := contenttest.Open(fixtureContentDir(t), dbtest.Config(t))
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}

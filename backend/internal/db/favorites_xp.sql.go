@@ -8,11 +8,12 @@ package db
 import (
 	"context"
 	"database/sql"
+	"time"
 )
 
 const deleteFavorite = `-- name: DeleteFavorite :exec
 DELETE FROM favorite
-WHERE kind = ? AND item_id = ?
+WHERE kind = $1 AND item_id = $2
 `
 
 type DeleteFavoriteParams struct {
@@ -26,14 +27,15 @@ func (q *Queries) DeleteFavorite(ctx context.Context, arg DeleteFavoriteParams) 
 }
 
 const insertFavorite = `-- name: InsertFavorite :exec
-INSERT OR IGNORE INTO favorite (kind, item_id, added_at)
-VALUES (?, ?, ?)
+INSERT INTO favorite (kind, item_id, added_at)
+VALUES ($1, $2, $3)
+ON CONFLICT DO NOTHING
 `
 
 type InsertFavoriteParams struct {
 	Kind    string
 	ItemID  string
-	AddedAt string
+	AddedAt time.Time
 }
 
 func (q *Queries) InsertFavorite(ctx context.Context, arg InsertFavoriteParams) error {
@@ -42,13 +44,14 @@ func (q *Queries) InsertFavorite(ctx context.Context, arg InsertFavoriteParams) 
 }
 
 const insertLessonXP = `-- name: InsertLessonXP :execrows
-INSERT OR IGNORE INTO xp_event (kind, source_id, attempt_id, xp, created_at)
-VALUES ('lesson', ?, NULL, 30, ?)
+INSERT INTO xp_event (kind, source_id, attempt_id, xp, created_at)
+VALUES ('lesson', $1, NULL, 30, $2)
+ON CONFLICT DO NOTHING
 `
 
 type InsertLessonXPParams struct {
 	SourceID  string
-	CreatedAt string
+	CreatedAt time.Time
 }
 
 func (q *Queries) InsertLessonXP(ctx context.Context, arg InsertLessonXPParams) (int64, error) {
@@ -61,14 +64,14 @@ func (q *Queries) InsertLessonXP(ctx context.Context, arg InsertLessonXPParams) 
 
 const insertQuizXP = `-- name: InsertQuizXP :exec
 INSERT INTO xp_event (kind, source_id, attempt_id, xp, created_at)
-VALUES ('quiz', ?, ?, ?, ?)
+VALUES ('quiz', $1, $2, $3, $4)
 `
 
 type InsertQuizXPParams struct {
 	SourceID  string
 	AttemptID sql.NullInt64
 	Xp        int64
-	CreatedAt string
+	CreatedAt time.Time
 }
 
 func (q *Queries) InsertQuizXP(ctx context.Context, arg InsertQuizXPParams) error {
@@ -111,9 +114,9 @@ func (q *Queries) ListFavorites(ctx context.Context) ([]Favorite, error) {
 }
 
 const sumQuizXP = `-- name: SumQuizXP :one
-SELECT CAST(COALESCE(SUM(xp), 0) AS INTEGER) AS total
+SELECT COALESCE(SUM(xp), 0)::bigint AS total
 FROM xp_event
-WHERE kind = 'quiz' AND source_id = ?
+WHERE kind = 'quiz' AND source_id = $1
 `
 
 func (q *Queries) SumQuizXP(ctx context.Context, sourceID string) (int64, error) {
@@ -124,7 +127,7 @@ func (q *Queries) SumQuizXP(ctx context.Context, sourceID string) (int64, error)
 }
 
 const sumXP = `-- name: SumXP :one
-SELECT CAST(COALESCE(SUM(xp), 0) AS INTEGER) AS total
+SELECT COALESCE(SUM(xp), 0)::bigint AS total
 FROM xp_event
 `
 

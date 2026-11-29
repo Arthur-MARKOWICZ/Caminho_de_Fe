@@ -1,6 +1,7 @@
 -- name: InsertLessonCompletion :exec
-INSERT OR IGNORE INTO lesson_completion (lesson_id, completed_at)
-VALUES (?, ?);
+INSERT INTO lesson_completion (lesson_id, completed_at)
+VALUES ($1, $2)
+ON CONFLICT DO NOTHING;
 
 -- name: ListLessonCompletions :many
 SELECT lesson_id, completed_at
@@ -9,17 +10,17 @@ FROM lesson_completion;
 -- name: GetLessonCompletion :one
 SELECT lesson_id, completed_at
 FROM lesson_completion
-WHERE lesson_id = ?;
+WHERE lesson_id = $1;
 
 -- name: UpsertLastActivity :exec
 INSERT INTO last_activity (id, trail_id, course_id, module_id, lesson_id, updated_at)
-VALUES (1, ?, ?, ?, ?, ?)
-ON CONFLICT(id) DO UPDATE SET
-    trail_id = excluded.trail_id,
-    course_id = excluded.course_id,
-    module_id = excluded.module_id,
-    lesson_id = excluded.lesson_id,
-    updated_at = excluded.updated_at;
+VALUES (1, $1, $2, $3, $4, $5)
+ON CONFLICT (id) DO UPDATE SET
+    trail_id = EXCLUDED.trail_id,
+    course_id = EXCLUDED.course_id,
+    module_id = EXCLUDED.module_id,
+    lesson_id = EXCLUDED.lesson_id,
+    updated_at = EXCLUDED.updated_at;
 
 -- name: GetLastActivity :one
 SELECT trail_id, course_id, module_id, lesson_id, updated_at

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"caminho-de-fe/backend/internal/db/dbtest"
 )
 
 const twoQuestionQuiz = `id: qa
@@ -70,7 +72,7 @@ func TestLoadLinksLessonToQuiz(t *testing.T) {
 		t.Errorf("beta.QuizID = %q, want empty", beta.QuizID)
 	}
 
-	quiz := rt.quizzes["qa"]
+	quiz := rt.content().quizzes["qa"]
 	if quiz.LessonID != "alpha" || quiz.Pass != 2 || len(quiz.Questions) != 2 {
 		t.Fatalf("quiz = %+v, want lesson alpha, pass 2, two questions", quiz)
 	}
@@ -89,8 +91,8 @@ func TestLoadWithoutQuizzesDirectory(t *testing.T) {
 	writeCatalogListing(t, dir, "alpha")
 
 	rt := mustLoad(t, dir)
-	if len(rt.quizzes) != 0 {
-		t.Errorf("quizzes = %d, want 0", len(rt.quizzes))
+	if len(rt.content().quizzes) != 0 {
+		t.Errorf("quizzes = %d, want 0", len(rt.content().quizzes))
 	}
 }
 
@@ -191,7 +193,7 @@ questions:
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := tc.setup(t)
-			rt, err := Load(dir, filepath.Join(t.TempDir(), "p.sqlite"))
+			rt, err := Load(dir, dbtest.Config(t))
 			if err == nil {
 				_ = rt.Close()
 				t.Fatal("Load succeeded, want error")
