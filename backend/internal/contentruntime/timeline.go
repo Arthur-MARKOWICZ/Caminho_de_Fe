@@ -4,8 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
-	"path/filepath"
+	"path"
 	"sort"
 	"strconv"
 	"strings"
@@ -52,16 +51,16 @@ type timelineFrontmatter struct {
 
 // loadTimeline reads content/timeline/*.md (optional directory) and returns
 // the events in chronological order.
-func loadTimeline(contentDir string) (timeline, error) {
-	dir := filepath.Join(contentDir, "timeline")
+func loadTimeline(fsys fs.FS) (timeline, error) {
+	dir := "timeline"
 	tl := timeline{events: []TimelineEvent{}, byID: map[string]TimelineEvent{}}
-	if _, err := os.Stat(dir); errors.Is(err, fs.ErrNotExist) {
+	if _, err := fs.Stat(fsys, dir); errors.Is(err, fs.ErrNotExist) {
 		return tl, nil
 	} else if err != nil {
 		return timeline{}, fmt.Errorf("%w: stat %s: %v", ErrInvalidTimeline, dir, err)
 	}
 
-	files, err := filepath.Glob(filepath.Join(dir, "*.md"))
+	files, err := fs.Glob(fsys, path.Join(dir, "*.md"))
 	if err != nil {
 		return timeline{}, fmt.Errorf("%w: list %s: %v", ErrInvalidTimeline, dir, err)
 	}
@@ -69,7 +68,7 @@ func loadTimeline(contentDir string) (timeline, error) {
 
 	pathByID := make(map[string]string, len(files))
 	for _, file := range files {
-		event, err := parseTimelineFile(file)
+		event, err := parseTimelineFile(fsys, file)
 		if err != nil {
 			return timeline{}, fmt.Errorf("%w: %s: %w", ErrInvalidTimeline, file, err)
 		}
@@ -102,8 +101,8 @@ func lessChronological(a, b TimelineEventSummary) bool {
 	return a.ID < b.ID
 }
 
-func parseTimelineFile(path string) (TimelineEvent, error) {
-	raw, err := os.ReadFile(path)
+func parseTimelineFile(fsys fs.FS, file string) (TimelineEvent, error) {
+	raw, err := fs.ReadFile(fsys, file)
 	if err != nil {
 		return TimelineEvent{}, err
 	}
@@ -134,7 +133,7 @@ func parseTimelineFile(path string) (TimelineEvent, error) {
 	case body == "":
 		return TimelineEvent{}, errors.New("explanation body is empty")
 	}
-	if name := strings.TrimSuffix(filepath.Base(path), ".md"); name != meta.ID {
+	if name := strings.TrimSuffix(path.Base(file), ".md"); name != meta.ID {
 		return TimelineEvent{}, fmt.Errorf("file name %q differs from id %q", name, meta.ID)
 	}
 	editorial, err := parseEditorial(meta.editorialFrontmatter)
@@ -190,8 +189,9 @@ func yearText(year int) string {
 
 // ListTimeline returns every event summary in chronological order.
 func (r *Runtime) ListTimeline() []TimelineEventSummary {
-	out := make([]TimelineEventSummary, 0, len(r.timeline.events))
-	for _, e := range r.timeline.events {
+	events := r.content().timeline.events
+	out := make([]TimelineEventSummary, 0, len(events))
+	for _, e := range events {
 		out = append(out, e.TimelineEventSummary)
 	}
 	return out
@@ -199,7 +199,7 @@ func (r *Runtime) ListTimeline() []TimelineEventSummary {
 
 // GetTimelineEvent returns one event with its explanation.
 func (r *Runtime) GetTimelineEvent(id string) (TimelineEvent, error) {
-	event, ok := r.timeline.byID[id]
+	event, ok := r.content().timeline.byID[id]
 	if !ok {
 		return TimelineEvent{}, fmt.Errorf("get timeline event %s: %w", id, ErrTimelineEventNotFound)
 	}

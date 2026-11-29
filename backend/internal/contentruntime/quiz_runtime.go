@@ -97,7 +97,7 @@ type QuizProgress struct {
 }
 
 func (r *Runtime) GetQuiz(id string) (QuizView, error) {
-	quiz, ok := r.quizzes[id]
+	quiz, ok := r.content().quizzes[id]
 	if !ok {
 		return QuizView{}, ErrQuizNotFound
 	}
@@ -113,7 +113,7 @@ func (r *Runtime) GetQuiz(id string) (QuizView, error) {
 // SubmitQuizAttempt grades answers against the package and records the attempt,
 // its answers and, when it passes, the lesson completion in one transaction.
 func (r *Runtime) SubmitQuizAttempt(ctx context.Context, quizID string, answers []Answer) (AttemptResult, error) {
-	quiz, ok := r.quizzes[quizID]
+	quiz, ok := r.content().quizzes[quizID]
 	if !ok {
 		return AttemptResult{}, ErrQuizNotFound
 	}
@@ -238,7 +238,7 @@ func validateAnswers(quiz Quiz, answers []Answer) (map[string]string, error) {
 
 // ListQuizAttempts returns every recorded attempt of a quiz, newest first.
 func (r *Runtime) ListQuizAttempts(ctx context.Context, quizID string) ([]Attempt, error) {
-	quiz, ok := r.quizzes[quizID]
+	quiz, ok := r.content().quizzes[quizID]
 	if !ok {
 		return nil, ErrQuizNotFound
 	}
@@ -313,7 +313,7 @@ func attemptAnswers(quiz Quiz, recorded map[string]db.QuizAttemptAnswer, recorde
 }
 
 // quizProgress derives the review state of every loaded quiz that has attempts.
-func (r *Runtime) quizProgress(ctx context.Context) ([]QuizProgress, error) {
+func (r *Runtime) quizProgress(ctx context.Context, p *Package) ([]QuizProgress, error) {
 	rows, err := r.queries.ListQuizAttemptScores(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list attempt scores: %w", err)
@@ -326,7 +326,7 @@ func (r *Runtime) quizProgress(ctx context.Context) ([]QuizProgress, error) {
 	byQuiz := make(map[string]*agg)
 	var order []string
 	for _, row := range rows {
-		if _, ok := r.quizzes[row.QuizID]; !ok {
+		if _, ok := p.quizzes[row.QuizID]; !ok {
 			continue
 		}
 		a, ok := byQuiz[row.QuizID]
@@ -360,7 +360,7 @@ func (r *Runtime) quizProgress(ctx context.Context) ([]QuizProgress, error) {
 		}
 		out = append(out, QuizProgress{
 			QuizID:      quizID,
-			LessonID:    r.quizzes[quizID].LessonID,
+			LessonID:    p.quizzes[quizID].LessonID,
 			State:       state,
 			BestCorrect: a.bestCorrect,
 			BestTotal:   a.bestTotal,

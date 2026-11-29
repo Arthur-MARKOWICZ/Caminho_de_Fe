@@ -54,7 +54,7 @@ func (r *Runtime) AddFavorite(ctx context.Context, kind FavoriteKind, id string)
 	if !kind.valid() {
 		return fmt.Errorf("add favorite %s/%s: %w", kind, id, ErrInvalidFavoriteKind)
 	}
-	if _, ok := r.favoriteTitle(kind, id); !ok {
+	if _, ok := r.content().favoriteTitle(kind, id); !ok {
 		return fmt.Errorf("add favorite %s/%s: %w", kind, id, ErrFavoriteTargetNotFound)
 	}
 	if err := r.queries.InsertFavorite(ctx, db.InsertFavoriteParams{
@@ -85,31 +85,32 @@ func (r *Runtime) ListFavorites(ctx context.Context) ([]Favorite, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list favorites: %w", err)
 	}
+	p := r.content()
 	favorites := make([]Favorite, 0, len(rows))
 	for _, row := range rows {
 		fav := Favorite{Kind: FavoriteKind(row.Kind), ID: row.ItemID, AddedAt: row.AddedAt.UTC().Format(favoriteTimeFormat)}
-		fav.Title, fav.Available = r.favoriteTitle(fav.Kind, fav.ID)
+		fav.Title, fav.Available = p.favoriteTitle(fav.Kind, fav.ID)
 		if fav.Available && fav.Kind == FavoriteLesson {
-			fav.LessonPath = r.firstLessonPath(fav.ID)
+			fav.LessonPath = p.firstLessonPath(fav.ID)
 		}
 		favorites = append(favorites, fav)
 	}
 	return favorites, nil
 }
 
-func (r *Runtime) favoriteTitle(kind FavoriteKind, id string) (string, bool) {
+func (p *Package) favoriteTitle(kind FavoriteKind, id string) (string, bool) {
 	switch kind {
 	case FavoriteLesson:
-		lesson, ok := r.lessons[id]
+		lesson, ok := p.lessons[id]
 		return lesson.Title, ok
 	case FavoriteLibrary:
-		entry, ok := r.library.byID[id]
+		entry, ok := p.library.byID[id]
 		return entry.Title, ok
 	case FavoriteTimeline:
-		event, ok := r.timeline.byID[id]
+		event, ok := p.timeline.byID[id]
 		return event.Title, ok
 	case FavoriteGlossary:
-		for _, term := range r.glossary {
+		for _, term := range p.glossary {
 			if term.ID == id {
 				return term.Term, true
 			}
@@ -119,8 +120,8 @@ func (r *Runtime) favoriteTitle(kind FavoriteKind, id string) (string, bool) {
 }
 
 // firstLessonPath is the first catalog path, in catalog order, that lists the lesson.
-func (r *Runtime) firstLessonPath(lessonID string) *ActivityPath {
-	for _, trail := range r.catalog.Trails {
+func (p *Package) firstLessonPath(lessonID string) *ActivityPath {
+	for _, trail := range p.catalog.Trails {
 		for _, course := range trail.Courses {
 			for _, module := range course.Modules {
 				for _, lesson := range module.Lessons {

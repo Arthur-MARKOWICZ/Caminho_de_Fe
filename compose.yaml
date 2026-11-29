@@ -35,8 +35,10 @@ services:
       # Só no loopback: o MVP é local e não tem autenticação.
       - "127.0.0.1:${CAMINHOS_PORT:-8080}:8080"
     volumes:
-      # Conteúdo do repositório, só leitura: edite `content/` e rode
-      # `docker compose restart` para o runtime recarregar o pacote.
+      # Fonte do seed (o servidor lê o conteúdo do PostgreSQL). Depois de
+      # editar `content/`:
+      #   docker compose run --rm app content seed --replace --dir /app/content
+      #   docker compose kill -s HUP app
       - ./content:/app/content:ro
     restart: unless-stopped
 

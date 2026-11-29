@@ -2,7 +2,7 @@
 
 MVP local: um aplicativo web que abre no navegador da sua máquina, **sem backend remoto**. A API e o Content Runtime estão em **Go**; a interface é uma SPA **Vite + React + TypeScript**.
 
-O conteúdo editorial vive em `content/` (`catalog.yaml`, `lessons/*.md` e `quizzes/*.yaml`) e só o processo Go o lê. O progresso do aprendiz (conclusões, última atividade, tentativas de quiz, favoritos e XP) fica num **PostgreSQL** indicado por `DATABASE_URL`. O processo aplica as migrações ao subir e não sobe sem um banco acessível. A home lista as trilhas do catálogo e pode mostrar **Continuar**; o React consome `GET /api/v1/catalog`, `GET /api/v1/lessons/{id}` e `GET /api/v1/progress` e não acessa o filesystem editorial nem o banco.
+O conteúdo editorial é escrito no formato de `content/` (`catalog.yaml`, `lessons/*.md`, `quizzes/*.yaml` etc.), mas o servidor o lê do **PostgreSQL**: `content/` é a carga inicial do banco (veja [Conteúdo no banco](#conteúdo-no-banco)). O progresso do aprendiz (conclusões, última atividade, tentativas de quiz, favoritos e XP) fica num **PostgreSQL** indicado por `DATABASE_URL`. O processo aplica as migrações ao subir e não sobe sem um banco acessível. A home lista as trilhas do catálogo e pode mostrar **Continuar**; o React consome `GET /api/v1/catalog`, `GET /api/v1/lessons/{id}` e `GET /api/v1/progress` e não acessa o filesystem editorial nem o banco.
 
 > O progresso que estava no SQLite (`data/caminho-de-fe.sqlite` no modo `go run`, ou o volume Docker `caminho_de_fe_progresso` no modo compose) não é copiado automaticamente. O arquivo e o volume ficam intactos (o compose não usa nem apaga mais esse volume) e serão importados pelo comando `import-sqlite` da issue 01 (contas de aprendiz).
 
@@ -22,6 +22,7 @@ docker compose up -d postgres
 export DATABASE_URL=postgres://caminhos:caminhos@127.0.0.1:5433/caminhos
 pnpm --dir web install
 pnpm --dir web build
+go run ./backend/cmd/server content seed --dir content   # só na primeira vez
 go run ./backend/cmd/server
 ```
 
@@ -33,13 +34,28 @@ Opções (os caminhos são relativos ao diretório de onde o comando roda; a fla
 
 | Flag | Variável | Default | Função |
 |---|---|---|---|
-| `-content` | `CONTENT_DIR` | `content` | Pacote editorial |
-| `-database-url` | `DATABASE_URL` | (obrigatória) | PostgreSQL do progresso |
+| `-database-url` | `DATABASE_URL` | (obrigatória) | PostgreSQL do conteúdo e do progresso |
 | `-db-max-conns` | `DB_MAX_CONNS` | `5` | Máximo de conexões com o banco |
 | `-web` | `WEB_DIR` | `web/dist` | Build estático da SPA |
 | `-addr` | | `127.0.0.1:8080` | Endereço HTTP |
 
-Sem `DATABASE_URL`, ou com o banco fora do ar, o processo encerra com código 1 e uma mensagem; a senha nunca aparece no log.
+Sem `DATABASE_URL`, ou com o banco fora do ar, o processo encerra com código 1 e uma mensagem; a senha nunca aparece no log. Sem conteúdo publicado no banco, ou com um conteúdo que quebra as regras do pacote, ele também encerra, e a mensagem manda rodar `content seed`.
+
+## Conteúdo no banco
+
+Cada arquivo do pacote vira um item no PostgreSQL, identificado pelo caminho (`lessons/a-biblia.md`), com todas as versões do texto guardadas e uma delas publicada. O servidor só serve as versões publicadas, validadas com as mesmas regras de sempre.
+
+| Comando | O que faz |
+|---|---|
+| `server content seed --dir content` | Importa o pacote num banco sem conteúdo. Valida tudo antes e recusa um banco que já tem conteúdo. |
+| `server content seed --replace --dir content` | Torna o conteúdo publicado igual ao pacote: versão nova só para o que mudou, despublica o que sumiu e mantém o histórico. Imprime quantos itens foram adicionados, alterados, despublicados e mantidos. |
+| `server content export --dir saida` | Escreve o conteúdo publicado em arquivos, no formato de `content/` (byte a byte), num diretório vazio. Não muda o banco. |
+
+Com `go run`, troque `server` por `go run ./backend/cmd/server`. Todos usam `-database-url`/`DATABASE_URL`.
+
+Depois de editar `content/`, rode `content seed --replace` e mande `SIGHUP` ao servidor (`kill -HUP <pid>`) para ele recarregar sem reiniciar. Um conteúdo inválido não é aplicado: o servidor registra o erro e continua servindo o anterior.
+
+> `--replace` é a ponte enquanto a API de escrita do CMS (issue 02f) não existe. Depois dela, o conteúdo passa a ser editado pela API e `content/` deixa de ser o caminho: `content export` gera os arquivos para backup e para o Git.
 
 ## Quizzes
 
@@ -241,19 +257,21 @@ Cada ganho fica gravado numa tabela append-only (`xp_event`), na mesma transaç�
 
 ## Docker (opcional)
 
-O `compose.yaml` tem dois serviços: `postgres` (o banco do progresso) e `app` (o mesmo processo do modo canônico numa imagem com binário Go, SPA buildada e `content/`). Com os dois, dá para rodar sem instalar Go, Node nem PostgreSQL:
+O `compose.yaml` tem dois serviços: `postgres` (o banco do progresso) e `app` (o mesmo processo do modo canônico numa imagem com binário Go, SPA buildada e `content/` como fonte do seed). Com os dois, dá para rodar sem instalar Go, Node nem PostgreSQL:
 
 ```bash
+docker compose up -d --build postgres
+docker compose run --rm app content seed --dir /app/content   # só na primeira vez
 docker compose up --build
 ```
 
-O `app` só sobe depois que o `postgres` estiver saudável.
+O `app` só sobe depois que o `postgres` estiver saudável, e sem conteúdo no banco ele sai pedindo o seed.
 
 Abra [http://127.0.0.1:8080](http://127.0.0.1:8080). Para usar outra porta, rode com `CAMINHOS_PORT=9000 docker compose up --build`.
 
 - **Só local:** a porta é publicada apenas em `127.0.0.1`, porque o MVP não tem autenticação.
-- **Progresso:** o PostgreSQL (conclusões, tentativas, favoritos e XP) guarda os dados no volume `pgdata`, que sobrevive a `docker compose down` e a rebuilds. Só `docker compose down -v` apaga o volume, e com ele o progresso.
-- **Conteúdo:** a pasta `content/` do repositório é montada só para leitura. Depois de editar um arquivo, rode `docker compose restart` para o processo recarregar o pacote. Se o pacote estiver inconsistente, o container não sobe, e o erro aparece em `docker compose logs`.
+- **Progresso e conteúdo:** o PostgreSQL guarda o progresso (conclusões, tentativas, favoritos e XP) e o conteúdo no volume `pgdata`, que sobrevive a `docker compose down` e a rebuilds. Só `docker compose down -v` apaga o volume, e com ele tudo; depois é preciso rodar o seed de novo.
+- **Conteúdo:** fica no PostgreSQL (volume `pgdata`). A pasta `content/` do repositório é montada só para leitura em `/app/content` para o seed. Depois de editar um arquivo, rode `docker compose run --rm app content seed --replace --dir /app/content` e `docker compose kill -s HUP app`. Se o pacote estiver inconsistente, o `--replace` recusa e nada muda.
 - **Código:** mudanças no Go ou na SPA só entram na imagem com `docker compose up --build`.
 - **Imagem:** o build tem três estágios (Node para a SPA, Go para o binário, distroless para rodar) e o resultado roda sem shell e com usuário sem privilégios.
 

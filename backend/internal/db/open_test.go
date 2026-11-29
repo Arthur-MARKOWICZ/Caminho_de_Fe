@@ -2,6 +2,7 @@ package db_test
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"strings"
 	"testing"
@@ -137,5 +138,48 @@ func TestOpenBoundsConnections(t *testing.T) {
 	defer def.Close()
 	if got := def.Stats().MaxOpenConnections; got != db.DefaultMaxConns {
 		t.Errorf("default MaxOpenConnections = %d; want %d", got, db.DefaultMaxConns)
+	}
+}
+
+func TestContentTablesStartEmpty(t *testing.T) {
+	q := open(t, dbtest.Config(t))
+	total, err := q.CountContentItems(context.Background())
+	if err != nil || total != 0 {
+		t.Fatalf("CountContentItems = %d, %v; want 0", total, err)
+	}
+}
+
+func TestPublishingAnotherItemsVersionIsRefused(t *testing.T) {
+	q := open(t, dbtest.Config(t))
+	ctx := context.Background()
+	at := time.Now().UTC().Truncate(time.Second)
+	for _, path := range []string{"lessons/a.md", "lessons/b.md"} {
+		if err := q.InsertContentItem(ctx, db.InsertContentItemParams{Path: path, CreatedAt: at}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	vb, err := q.InsertContentVersion(ctx, db.InsertContentVersionParams{Path: "lessons/b.md", Body: "b", Origin: "seed", CreatedAt: at})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = q.PublishContentVersion(ctx, db.PublishContentVersionParams{Path: "lessons/a.md", PublishedVersionID: sql.NullInt64{Int64: vb, Valid: true}})
+	if err == nil {
+		t.Fatal("publishing b's version on a succeeded, want a foreign key error")
+	}
+	if err := q.PublishContentVersion(ctx, db.PublishContentVersionParams{Path: "lessons/b.md", PublishedVersionID: sql.NullInt64{Int64: vb, Valid: true}}); err != nil {
+		t.Fatalf("publishing b's own version: %v", err)
+	}
+}
+
+func TestContentVersionOriginIsChecked(t *testing.T) {
+	q := open(t, dbtest.Config(t))
+	ctx := context.Background()
+	at := time.Now().UTC().Truncate(time.Second)
+	if err := q.InsertContentItem(ctx, db.InsertContentItemParams{Path: "catalog.yaml", CreatedAt: at}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := q.InsertContentVersion(ctx, db.InsertContentVersionParams{Path: "catalog.yaml", Body: "x", Origin: "magic", CreatedAt: at}); err == nil {
+		t.Fatal("origin magic accepted, want CHECK violation")
 	}
 }

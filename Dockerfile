@@ -26,10 +26,10 @@ FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /app
 COPY --from=server /out/server /app/server
 COPY --from=web /src/web/dist /app/web/dist
+# Fonte do seed: o servidor lê o conteúdo do PostgreSQL, não desta pasta.
 COPY content/ /app/content/
-# O progresso fica no PostgreSQL: defina DATABASE_URL ao rodar o container.
-ENV CONTENT_DIR=/app/content \
-    WEB_DIR=/app/web/dist
+# Conteúdo e progresso ficam no PostgreSQL: defina DATABASE_URL ao rodar o container.
+ENV WEB_DIR=/app/web/dist
 EXPOSE 8080
 ENTRYPOINT ["/app/server"]
 # Dentro do container escuta em todas as interfaces; o compose publica só em 127.0.0.1.

@@ -1,48 +1,56 @@
 # 02: Telas de administração, gestão de conteúdo e CMS
 
-**What to build:** Quem tem papel `admin` entra numa área administrativa da SPA, onde administra contas, lê os reportes de erro, acompanha os indicadores de uso e gerencia o conteúdo educacional (trilhas, cursos, módulos, lições, quizzes, glossário, biblioteca e linha do tempo) com fluxo de revisão e publicação, sem precisar editar arquivos e fazer deploy. Corresponde ao "Módulo administrativo" (seção 4.6) de `ideia-do-projeto.md`.
+**What to build:** Quem tem papel `admin` entra numa área administrativa da SPA, onde administra contas, lê os reportes de erro, acompanha os indicadores de uso e gerencia o conteúdo educacional (trilhas, cursos, módulos, lições, quizzes, glossário, biblioteca e linha do tempo) com fluxo de revisão e publicação, sem precisar editar arquivos e fazer deploy. Admins podem escrever pela tela ou por agentes de IA (Claude e outros) usando a API. Corresponde ao "Módulo administrativo" (seção 4.6) de `ideia-do-projeto.md`.
 
-**Blocked by:** 01a — Papel de administrador; 07 — Revisão editorial para publicação (define as regras de `draft`/`published` que o CMS precisa respeitar)
+**Blocked by:** 01a — Papel de administrador (para todas as subissues); 07 — Revisão editorial para publicação (só para publicar conteúdo de verdade, não para construir o CMS)
 
-**Status:** needs-human (decisões de arquitetura abaixo antes de quebrar em subissues)
+**Status:** pai das subissues 02a–02h (decisões de arquitetura tomadas; o trabalho acontece nas subissues)
 
-**Tipo:** pós-lançamento. A primeira versão pública sai com o conteúdo vindo de `content/` e publicação por deploy. Esta issue é grande e deve virar subissues depois das decisões.
+**Tipo:** pós-lançamento. A primeira versão pública sai com o conteúdo vindo de `content/` e publicação por deploy.
 
-## Decisões a tomar antes de começar
+## Decisões (explore de 2026-11-26)
 
-- **Onde mora o conteúdo editado no CMS.** Hoje o Content Runtime carrega `content/` no boot e "publicar = novo deploy". Opções:
-  - (a) o conteúdo passa para o PostgreSQL e `content/` vira só a carga inicial/export;
-  - (b) o CMS grava os arquivos de `content/` e faz commit no Git (o repositório continua sendo a fonte da verdade e o histórico de revisões);
-  - (c) híbrido: rascunhos no banco, publicação gera os arquivos.
-  A escolha muda o Content Runtime (recarga a quente em vez de só no boot), o backup (issue 05) e o controle de revisões.
-- **Imagens e arquivos:** `stack_tecnologica.md` deixa object storage fora do acordo. Decidir entre disco da VPS (com backup) ou adiar mídia.
-- **Mais de um papel?** Hoje só existe `admin`. Revisão editorial costuma pedir pelo menos "editor" (escreve rascunhos) × "revisor/admin" (publica). Decidir se entra aqui.
-- **Atualizar `stack_tecnologica.md`**, que lista "CMS online" como fora do acordo.
+- **Quem escreve:** todo admin cria e edita conteúdo, pela tela ou por agentes de IA (Claude e outros). A autoria sai do repositório: tela e agentes usam a mesma porta de escrita, `/api/v1/admin/content/*`.
+- **Onde mora o conteúdo:** no PostgreSQL, que passa a ser a fonte da verdade, com histórico de versões no próprio banco. Descartados: CMS fazendo commit no Git (a VPS precisaria de checkout e credenciais, e haveria conflito com o deploy) e o modelo híbrido (duas fontes de verdade).
+- **Destino de `content/`:** vira a carga inicial (seed). Um comando `content export` gera `.md`/`.yaml` a partir do conteúdo publicado, para backup legível, diffs e commit periódico no Git. A direção é só banco → arquivo: não existe importação contínua.
+- **Agentes de IA:** autenticam com tokens de API por admin, guardados com hash e revogáveis na tela. O token só cria e edita rascunhos e envia para revisão. **Publicar e despublicar exige um admin humano, pela tela (sessão).**
+- **Papéis:** só `admin`. Não entra o papel `editor`; a separação "escreve × publica" fica entre token de agente e sessão humana.
+- **Mídia:** adiada. O pacote atual não tem nenhuma imagem e o CMS cuida só de texto (Markdown + metadados). Upload de imagens vira uma issue própria quando houver necessidade concreta.
+- **Consequências:** o backup do PostgreSQL (issue 05) passa a proteger também o conteúdo. `stack_tecnologica.md` deixa de listar "CMS online" como fora do acordo (feito na 02e).
 
-## Escopo previsto (vira subissues)
+## Subissues
 
-### Área administrativa
-- [ ] Rotas `/admin/*` na SPA, visíveis só para `role = admin` (via `GET /auth/me`), e rotas `/api/v1/admin/*` protegidas por `requireAdmin` (01a)
-- [ ] Layout próprio seguindo `DESIGN.md`, com navegação entre as seções abaixo
+```
+  01a papel admin
+        |
+        v
+  02a shell admin
+        |
+   +----+--------+-------------+------------------+
+   v             v             v                  v
+  02b contas    02c reportes  02d indicadores    02e conteúdo no PostgreSQL
+  + auditoria   (precisa 12)  (precisa 15)              |
+   |                                                    v
+   +------------------------------------------->  02f API admin de conteúdo
+                                                        |
+                                                        v
+                                                  02g tokens de agente
+                                                        |
+                                                        v
+                                                  02h telas do CMS
+```
 
-### Contas
-- [ ] Listar e buscar contas (e-mail, data de cadastro, último acesso), sem expor dados de progresso além do necessário (LGPD, issue 08)
-- [ ] Promover/rebaixar admin (mesma regra do último admin da CLI), revogar todas as sessões de uma conta e excluir uma conta
-- [ ] Registro de auditoria das ações administrativas (quem, o quê, quando)
+- [ ] [02a — Shell da área administrativa](02a-shell-area-admin.md)
+- [ ] [02b — Administração de contas e auditoria](02b-admin-contas-auditoria.md)
+- [ ] [02c — Reportes de erro no admin](02c-admin-reportes.md)
+- [ ] [02d — Indicadores de uso no admin](02d-admin-indicadores.md)
+- [ ] [02e — Conteúdo no PostgreSQL](02e-conteudo-no-postgresql.md)
+- [ ] [02f — API admin de conteúdo e fluxo de publicação](02f-api-admin-conteudo.md)
+- [ ] [02g — Tokens de API para agentes de IA](02g-tokens-agentes-ia.md)
+- [ ] [02h — Telas do CMS](02h-telas-cms.md)
 
-### Reportes e indicadores
-- [ ] Ler e marcar como resolvidos os reportes de erro (issue 12), substituindo o "comando CLI ou export"
-- [ ] Indicadores de utilização agregados (issue 15), sem rastreamento pessoal
+## Testes que valem para o conjunto
 
-### Gestão de conteúdo (CMS)
-- [ ] Criar e editar trilhas, cursos, módulos e lições (Markdown com pré-visualização), quizzes (perguntas, opções, gabarito, explicação), termos do glossário, entradas e categorias da biblioteca e eventos da linha do tempo
-- [ ] Associar referências e preencher os metadados editoriais (`responsavelEditorial`, `classificacaoTematica`, natureza doutrina × história × interpretação)
-- [ ] Fluxo `rascunho → em revisão → publicado`, com despublicação; o público só vê `published` (regra da issue 07)
-- [ ] Controle de revisões: histórico de versões por item, com autor e data, e comparar/restaurar
-- [ ] Validação igual à do boot do Content Runtime (ids únicos, referências cruzadas, quiz ligado à lição) antes de salvar ou publicar
-- [ ] Gerenciamento de imagens e arquivos (conforme a decisão de armazenamento)
-
-### Testes
-- [ ] `requireAdmin` em todas as rotas `/api/v1/admin/*` (aprendiz comum recebe 403)
-- [ ] Conteúdo em rascunho nunca aparece nas rotas públicas; publicar torna visível sem reiniciar o servidor
-- [ ] Ações administrativas geram registro de auditoria
+- [ ] `requireAdmin` em todas as rotas `/api/v1/admin/*` (aprendiz comum recebe 403, sem sessão recebe 401)
+- [ ] Conteúdo que não está publicado nunca aparece nas rotas públicas; publicar torna visível sem reiniciar o servidor
+- [ ] Toda ação administrativa gera registro de auditoria (quem, o quê, quando, por qual canal)

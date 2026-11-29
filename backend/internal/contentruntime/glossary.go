@@ -4,8 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
-	"path/filepath"
+	"path"
 	"sort"
 	"strings"
 
@@ -30,15 +29,15 @@ type glossaryFrontmatter struct {
 
 // loadGlossary reads content/glossary/*.md (optional directory) and returns
 // the terms ordered alphabetically, ignoring accents and letter case.
-func loadGlossary(contentDir string) ([]GlossaryTerm, error) {
-	dir := filepath.Join(contentDir, "glossary")
-	if _, err := os.Stat(dir); errors.Is(err, fs.ErrNotExist) {
+func loadGlossary(fsys fs.FS) ([]GlossaryTerm, error) {
+	dir := "glossary"
+	if _, err := fs.Stat(fsys, dir); errors.Is(err, fs.ErrNotExist) {
 		return []GlossaryTerm{}, nil
 	} else if err != nil {
 		return nil, fmt.Errorf("%w: stat %s: %v", ErrInvalidGlossary, dir, err)
 	}
 
-	files, err := filepath.Glob(filepath.Join(dir, "*.md"))
+	files, err := fs.Glob(fsys, path.Join(dir, "*.md"))
 	if err != nil {
 		return nil, fmt.Errorf("%w: list %s: %v", ErrInvalidGlossary, dir, err)
 	}
@@ -47,7 +46,7 @@ func loadGlossary(contentDir string) ([]GlossaryTerm, error) {
 	terms := make([]GlossaryTerm, 0, len(files))
 	pathByID := make(map[string]string, len(files))
 	for _, file := range files {
-		term, err := parseGlossaryFile(file)
+		term, err := parseGlossaryFile(fsys, file)
 		if err != nil {
 			return nil, fmt.Errorf("%w: %s: %w", ErrInvalidGlossary, file, err)
 		}
@@ -64,8 +63,8 @@ func loadGlossary(contentDir string) ([]GlossaryTerm, error) {
 	return terms, nil
 }
 
-func parseGlossaryFile(path string) (GlossaryTerm, error) {
-	raw, err := os.ReadFile(path)
+func parseGlossaryFile(fsys fs.FS, file string) (GlossaryTerm, error) {
+	raw, err := fs.ReadFile(fsys, file)
 	if err != nil {
 		return GlossaryTerm{}, err
 	}
@@ -86,7 +85,7 @@ func parseGlossaryFile(path string) (GlossaryTerm, error) {
 	case body == "":
 		return GlossaryTerm{}, errors.New("definition body is empty")
 	}
-	if name := strings.TrimSuffix(filepath.Base(path), ".md"); name != meta.ID {
+	if name := strings.TrimSuffix(path.Base(file), ".md"); name != meta.ID {
 		return GlossaryTerm{}, fmt.Errorf("file name %q differs from id %q", name, meta.ID)
 	}
 	editorial, err := parseEditorial(meta.editorialFrontmatter)
@@ -104,7 +103,8 @@ func parseGlossaryFile(path string) (GlossaryTerm, error) {
 
 // ListGlossary returns every term with its definition, alphabetically.
 func (r *Runtime) ListGlossary() []GlossaryTerm {
-	terms := make([]GlossaryTerm, len(r.glossary))
-	copy(terms, r.glossary)
+	glossary := r.content().glossary
+	terms := make([]GlossaryTerm, len(glossary))
+	copy(terms, glossary)
 	return terms
 }

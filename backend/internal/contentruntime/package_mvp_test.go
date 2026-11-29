@@ -45,7 +45,7 @@ func checkMVPPackage(rt *Runtime) []string {
 
 	trails := map[string]Trail{}
 	lessonIDs := map[string]bool{}
-	for _, t := range rt.catalog.Trails {
+	for _, t := range rt.content().catalog.Trails {
 		trails[t.ID] = t
 		for _, c := range t.Courses {
 			for _, m := range c.Modules {
@@ -82,7 +82,7 @@ func checkMVPPackage(rt *Runtime) []string {
 
 	questions := 0
 	for id := range lessonIDs {
-		lesson, ok := rt.lessons[id]
+		lesson, ok := rt.content().lessons[id]
 		if !ok {
 			continue
 		}
@@ -90,11 +90,11 @@ func checkMVPPackage(rt *Runtime) []string {
 			add("lição %q sem quiz", id)
 			continue
 		}
-		if q := len(rt.quizzes[lesson.QuizID].Questions); q < mvpMinQuizQuestions {
+		if q := len(rt.content().quizzes[lesson.QuizID].Questions); q < mvpMinQuizQuestions {
 			add("quiz %q tem %d pergunta(s), esperado ao menos %d", lesson.QuizID, q, mvpMinQuizQuestions)
 		}
 	}
-	for _, quiz := range rt.quizzes {
+	for _, quiz := range rt.content().quizzes {
 		questions += len(quiz.Questions)
 	}
 	if questions < mvpMinQuestions {
@@ -102,7 +102,7 @@ func checkMVPPackage(rt *Runtime) []string {
 	}
 
 	symbols := 0
-	for _, e := range rt.library.entries {
+	for _, e := range rt.content().library.entries {
 		if e.CategoryID == mvpSymbolsCategory {
 			symbols++
 		}
@@ -110,7 +110,7 @@ func checkMVPPackage(rt *Runtime) []string {
 	if symbols < mvpMinSymbols {
 		add("categoria %q tem %d entradas, esperado ao menos %d", mvpSymbolsCategory, symbols, mvpMinSymbols)
 	}
-	if n := len(rt.timeline.events); n < mvpMinTimelineEvents {
+	if n := len(rt.content().timeline.events); n < mvpMinTimelineEvents {
 		add("linha do tempo tem %d eventos, esperado ao menos %d", n, mvpMinTimelineEvents)
 	}
 
@@ -130,19 +130,19 @@ func checkPublished(rt *Runtime) []string {
 			problems = append(problems, fmt.Sprintf("%s %q é doutrinaria sem referência primária", kind, id))
 		}
 	}
-	for id, l := range rt.lessons {
+	for id, l := range rt.content().lessons {
 		check("lição", id, l.Editorial)
 	}
-	for id, q := range rt.quizzes {
+	for id, q := range rt.content().quizzes {
 		check("quiz", id, q.Editorial)
 	}
-	for _, e := range rt.library.entries {
+	for _, e := range rt.content().library.entries {
 		check("entrada da biblioteca", e.ID, e.Editorial)
 	}
-	for _, g := range rt.glossary {
+	for _, g := range rt.content().glossary {
 		check("termo do glossário", g.ID, g.Editorial)
 	}
-	for _, ev := range rt.timeline.events {
+	for _, ev := range rt.content().timeline.events {
 		check("evento", ev.ID, ev.Editorial)
 	}
 	return problems
@@ -186,7 +186,7 @@ func TestRepositoryPackageFullLoop(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	quiz := rt.quizzes[lesson.QuizID]
+	quiz := rt.content().quizzes[lesson.QuizID]
 	answers := make([]Answer, 0, len(quiz.Questions))
 	for _, q := range quiz.Questions {
 		answers = append(answers, Answer{QuestionID: q.ID, OptionID: q.Answer})
