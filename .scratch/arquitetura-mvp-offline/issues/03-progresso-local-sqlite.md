@@ -4,10 +4,10 @@
 
 **Blocked by:** 02 — Catálogo de trilhas
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Concluir uma lição persiste no SQLite local
-- [ ] Após reload, a última atividade pode ser retomada
-- [ ] Indicadores de progresso por trilha/curso/módulo refletem conclusões
-- [ ] Conteúdo educacional permanece separado dos dados de progresso do aprendiz
-- [ ] Teste no Content Runtime cobre concluir → reload → retomar
+- [x] Concluir uma lição persiste no SQLite local
+- [x] Após reload, a última atividade pode ser retomada
+- [x] Indicadores de progresso por trilha/curso/módulo refletem conclusões
+- [x] Conteúdo educacional permanece separado dos dados de progresso do aprendiz
+- [x] Teste no Content Runtime cobre concluir → reload → retomar

@@ -4,9 +4,9 @@
 
 **Blocked by:** 02 — Catálogo de trilhas
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Eventos da timeline vêm do pacote versionado
-- [ ] A ordenação cronológica está correta na UI
-- [ ] É possível abrir um evento e ler sua explicação
-- [ ] Teste no Content Runtime cobre fixture de timeline → eventos ordenados
+- [x] Eventos da timeline vêm do pacote versionado
+- [x] A ordenação cronológica está correta na UI
+- [x] É possível abrir um evento e ler sua explicação
+- [x] Teste no Content Runtime cobre fixture de timeline → eventos ordenados

@@ -4,9 +4,9 @@
 
 **Blocked by:** 02 — Catálogo de trilhas
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Entradas da biblioteca aparecem a partir do pacote
-- [ ] Filtros ou categorias permitem restringir a exploração
-- [ ] Termos do glossário podem ser consultados com definição legível
-- [ ] Teste no Content Runtime cobre fixture de biblioteca/glossário → itens recuperáveis
+- [x] Entradas da biblioteca aparecem a partir do pacote
+- [x] Filtros ou categorias permitem restringir a exploração
+- [x] Termos do glossário podem ser consultados com definição legível
+- [x] Teste no Content Runtime cobre fixture de biblioteca/glossário → itens recuperáveis

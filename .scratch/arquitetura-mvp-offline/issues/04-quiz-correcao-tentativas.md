@@ -4,10 +4,10 @@
 
 **Blocked by:** 03 — Progresso local (SQLite)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Quizzes do pacote podem ser iniciados a partir do fluxo de aprendizado
-- [ ] Tipos MVP acordados (no mínimo múltipla escolha e verdadeiro/falso) funcionam
-- [ ] Correção automática mostra acerto/erro e explicação
-- [ ] Tentativas e pontuação ficam no SQLite e aparecem no histórico local
-- [ ] Teste no Content Runtime cobre fixture de quiz → correção → tentativa persistida após reload
+- [x] Quizzes do pacote podem ser iniciados a partir do fluxo de aprendizado
+- [x] Tipos MVP acordados (no mínimo múltipla escolha e verdadeiro/falso) funcionam
+- [x] Correção automática mostra acerto/erro e explicação
+- [x] Tentativas e pontuação ficam no SQLite e aparecem no histórico local
+- [x] Teste no Content Runtime cobre fixture de quiz → correção → tentativa persistida após reload

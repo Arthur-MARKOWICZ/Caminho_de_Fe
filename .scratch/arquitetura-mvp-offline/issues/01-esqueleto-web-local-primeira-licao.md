@@ -4,10 +4,10 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] O app abre localmente no navegador sem depender de backend remoto
-- [ ] A linguagem/framework do MVP fica definida e registrada de forma mínima (README ou nota no scratch)
-- [ ] Existe um pacote de conteúdo fixture com pelo menos uma lição em arquivos versionados
-- [ ] A lição é carregada e exibida via Content Runtime (seam único)
-- [ ] Há pelo menos um teste no comportamento externo do Content Runtime (fixture → lição visível)
+- [x] O app abre localmente no navegador sem depender de backend remoto
+- [x] A linguagem/framework do MVP fica definida e registrada de forma mínima (README ou nota no scratch)
+- [x] Existe um pacote de conteúdo fixture com pelo menos uma lição em arquivos versionados
+- [x] A lição é carregada e exibida via Content Runtime (seam único)
+- [x] Há pelo menos um teste no comportamento externo do Content Runtime (fixture → lição visível)
