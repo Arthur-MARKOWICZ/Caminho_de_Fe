@@ -61,7 +61,9 @@ type AttemptResult struct {
 	Passed          bool
 	LessonCompleted bool
 	XPAwarded       int
-	Results         []QuestionResult
+	// Saved é falso quando não havia conta: a tentativa foi só corrigida.
+	Saved   bool
+	Results []QuestionResult
 }
 
 // AttemptAnswer is a recorded answer enriched with the current package text.
@@ -110,9 +112,10 @@ func (r *Runtime) GetQuiz(id string) (QuizView, error) {
 	return view, nil
 }
 
-// SubmitQuizAttempt grades answers against the package and records the attempt,
-// its answers and, when it passes, the lesson completion in one transaction.
-func (r *Runtime) SubmitQuizAttempt(ctx context.Context, quizID string, answers []Answer) (AttemptResult, error) {
+// SubmitQuizAttempt grades answers against the package. With a learner it also
+// records the attempt, its answers and, when it passes, the lesson completion
+// in one transaction. With the zero LearnerID it only grades (Saved is false).
+func (r *Runtime) SubmitQuizAttempt(ctx context.Context, learner LearnerID, quizID string, answers []Answer) (AttemptResult, error) {
 	quiz, ok := r.content().quizzes[quizID]
 	if !ok {
 		return AttemptResult{}, ErrQuizNotFound
@@ -144,6 +147,10 @@ func (r *Runtime) SubmitQuizAttempt(ctx context.Context, quizID string, answers 
 		})
 	}
 	result.Passed = result.Correct >= quiz.Pass
+	if learner.IsZero() {
+		return result, nil
+	}
+	result.Saved = true
 
 	tx, err := r.sqlDB.BeginTx(ctx, nil)
 	if err != nil {
@@ -153,6 +160,7 @@ func (r *Runtime) SubmitQuizAttempt(ctx context.Context, quizID string, answers 
 	q := r.queries.WithTx(tx)
 
 	id, err := q.InsertQuizAttempt(ctx, db.InsertQuizAttemptParams{
+		LearnerID:   learner.uuid(),
 		QuizID:      quiz.ID,
 		LessonID:    quiz.LessonID,
 		Correct:     int64(result.Correct),
@@ -178,7 +186,7 @@ func (r *Runtime) SubmitQuizAttempt(ctx context.Context, quizID string, answers 
 		}
 	}
 
-	gain, err := awardQuizXP(ctx, q, quiz.ID, id, scorePercent(result.Correct, result.Total), submittedAt)
+	gain, err := awardQuizXP(ctx, q, learner, quiz.ID, id, scorePercent(result.Correct, result.Total), submittedAt)
 	if err != nil {
 		return AttemptResult{}, err
 	}
@@ -186,19 +194,20 @@ func (r *Runtime) SubmitQuizAttempt(ctx context.Context, quizID string, answers 
 
 	if result.Passed {
 		if err := q.InsertLessonCompletion(ctx, db.InsertLessonCompletionParams{
+			LearnerID:   learner.uuid(),
 			LessonID:    quiz.LessonID,
 			CompletedAt: submittedAt,
 		}); err != nil {
 			return AttemptResult{}, fmt.Errorf("complete lesson %s: %w", quiz.LessonID, err)
 		}
-		lessonXP, err := awardLessonXP(ctx, q, quiz.LessonID, submittedAt)
+		lessonXP, err := awardLessonXP(ctx, q, learner, quiz.LessonID, submittedAt)
 		if err != nil {
 			return AttemptResult{}, err
 		}
 		result.XPAwarded += lessonXP
 		result.LessonCompleted = true
 	} else {
-		_, err := q.GetLessonCompletion(ctx, quiz.LessonID)
+		_, err := q.GetLessonCompletion(ctx, db.GetLessonCompletionParams{LearnerID: learner.uuid(), LessonID: quiz.LessonID})
 		switch {
 		case err == nil:
 			result.LessonCompleted = true
@@ -237,16 +246,16 @@ func validateAnswers(quiz Quiz, answers []Answer) (map[string]string, error) {
 }
 
 // ListQuizAttempts returns every recorded attempt of a quiz, newest first.
-func (r *Runtime) ListQuizAttempts(ctx context.Context, quizID string) ([]Attempt, error) {
+func (r *Runtime) ListQuizAttempts(ctx context.Context, learner LearnerID, quizID string) ([]Attempt, error) {
 	quiz, ok := r.content().quizzes[quizID]
 	if !ok {
 		return nil, ErrQuizNotFound
 	}
-	rows, err := r.queries.ListQuizAttempts(ctx, quizID)
+	rows, err := r.queries.ListQuizAttempts(ctx, db.ListQuizAttemptsParams{LearnerID: learner.uuid(), QuizID: quizID})
 	if err != nil {
 		return nil, fmt.Errorf("list attempts %s: %w", quizID, err)
 	}
-	answerRows, err := r.queries.ListQuizAttemptAnswers(ctx, quizID)
+	answerRows, err := r.queries.ListQuizAttemptAnswers(ctx, db.ListQuizAttemptAnswersParams{LearnerID: learner.uuid(), QuizID: quizID})
 	if err != nil {
 		return nil, fmt.Errorf("list answers %s: %w", quizID, err)
 	}
@@ -313,8 +322,8 @@ func attemptAnswers(quiz Quiz, recorded map[string]db.QuizAttemptAnswer, recorde
 }
 
 // quizProgress derives the review state of every loaded quiz that has attempts.
-func (r *Runtime) quizProgress(ctx context.Context, p *Package) ([]QuizProgress, error) {
-	rows, err := r.queries.ListQuizAttemptScores(ctx)
+func (r *Runtime) quizProgress(ctx context.Context, learner LearnerID, p *Package) ([]QuizProgress, error) {
+	rows, err := r.queries.ListQuizAttemptScores(ctx, learner.uuid())
 	if err != nil {
 		return nil, fmt.Errorf("list attempt scores: %w", err)
 	}

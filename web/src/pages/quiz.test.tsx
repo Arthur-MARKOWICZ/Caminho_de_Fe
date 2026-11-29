@@ -61,6 +61,7 @@ function attemptResult(correct: number, passed: boolean): QuizAttemptResult {
     passed,
     lessonCompleted: passed,
     xpAwarded: passed ? 97 : 0,
+    saved: true,
     results: [
       { questionId: 'q1', chosenOptionId: 'a', correctOptionId: 'a', isCorrect: true, explanation: 'Explicação um.' },
       { questionId: 'q2', chosenOptionId: 'true', correctOptionId: 'true', isCorrect: correct >= 2, explanation: 'Explicação dois.' },

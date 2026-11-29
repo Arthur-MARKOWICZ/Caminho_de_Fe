@@ -18,10 +18,12 @@ import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 
+import { SessionControls } from '@/components/SessionControls'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { fetchProgress } from '@/lib/api'
 import { reviewLessonSet } from '@/lib/catalog'
 import { mainNav, reviewCountLabel } from '@/lib/navigation'
+import { useSession } from '@/lib/session'
 import { cn } from '@/lib/utils'
 
 const MENU_ID = 'menu-principal'
@@ -37,10 +39,11 @@ export function MobileMenu() {
   // does not move focus: hand it back to the toggle instead.
   const { pathname } = useLocation()
 
+  const session = useSession()
   const progressQuery = useQuery({
     queryKey: ['progress'],
     queryFn: fetchProgress,
-    enabled: open,
+    enabled: open && session.status === 'authenticated',
   })
   const reviewCount = progressQuery.data
     ? reviewLessonSet(progressQuery.data).size
@@ -213,6 +216,9 @@ export function MobileMenu() {
                   )
                 })}
               </ol>
+              <ul className="border-b border-border">
+                <SessionControls layout="menu" onNavigate={() => close(false)} />
+              </ul>
               <ThemeToggle showLabel className="type-ui mt-6 min-h-12" />
             </nav>
           </div>

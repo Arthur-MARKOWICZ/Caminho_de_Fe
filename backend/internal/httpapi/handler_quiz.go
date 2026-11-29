@@ -39,7 +39,7 @@ func submitQuizAttempt(rt *contentruntime.Runtime) http.HandlerFunc {
 		for _, a := range body.Answers {
 			answers = append(answers, contentruntime.Answer{QuestionID: a.QuestionId, OptionID: a.OptionId})
 		}
-		result, err := rt.SubmitQuizAttempt(r.Context(), chi.URLParam(r, "id"), answers)
+		result, err := rt.SubmitQuizAttempt(r.Context(), learnerOf(r), chi.URLParam(r, "id"), answers)
 		if errors.Is(err, contentruntime.ErrQuizNotFound) {
 			writeJSON(w, http.StatusNotFound, Error{Error: quizNotFound})
 			return
@@ -58,7 +58,7 @@ func submitQuizAttempt(rt *contentruntime.Runtime) http.HandlerFunc {
 
 func listQuizAttempts(rt *contentruntime.Runtime) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		attempts, err := rt.ListQuizAttempts(r.Context(), chi.URLParam(r, "id"))
+		attempts, err := rt.ListQuizAttempts(r.Context(), learnerOf(r), chi.URLParam(r, "id"))
 		if errors.Is(err, contentruntime.ErrQuizNotFound) {
 			writeJSON(w, http.StatusNotFound, Error{Error: quizNotFound})
 			return
@@ -111,6 +111,7 @@ func toAPIAttemptResult(result contentruntime.AttemptResult) QuizAttemptResult {
 		Pass:            result.Pass,
 		Passed:          result.Passed,
 		LessonCompleted: result.LessonCompleted,
+		Saved:           result.Saved,
 		XpAwarded:       result.XPAwarded,
 		Results:         results,
 	}

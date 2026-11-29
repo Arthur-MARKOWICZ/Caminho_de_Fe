@@ -35,7 +35,7 @@ func timelineTestHandler(t *testing.T, events map[string]string) http.Handler {
 		t.Fatalf("Load: %v", err)
 	}
 	t.Cleanup(func() { _ = rt.Close() })
-	return NewRouter(rt, "")
+	return newRouter(t, rt, "")
 }
 
 func timelineEvent(id, dateYAML string) string {

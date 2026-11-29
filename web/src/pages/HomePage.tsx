@@ -4,7 +4,9 @@ import { Link } from 'react-router'
 import { CatalogQuery } from '@/components/CatalogQuery'
 import { LevelCard } from '@/components/LevelCard'
 import { NumberedList } from '@/components/NumberedList'
+import { SignInInvite } from '@/components/SignInInvite'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
+import { useSession } from '@/lib/session'
 import { fetchFavorites, type Catalog, type Progress } from '@/lib/api'
 import {
   completedLessonSet,
@@ -40,6 +42,7 @@ function HomeContent({ catalog, progress }: { catalog: Catalog; progress: Progre
   const completed = completedLessonSet(progress)
   const reviews = progress.quizzes.filter(needsReview)
   const currentTrailId = progress.lastActivity?.trailId
+  const signedIn = useSession().status === 'authenticated'
 
   return (
     <div className="space-y-14">
@@ -55,7 +58,11 @@ function HomeContent({ catalog, progress }: { catalog: Catalog; progress: Progre
             )}
           </div>
         ) : null}
-        <LevelCard xp={progress.xp} className="col-span-12 lg:col-span-4 lg:col-start-9" />
+        {signedIn ? (
+          <LevelCard xp={progress.xp} className="col-span-12 lg:col-span-4 lg:col-start-9" />
+        ) : (
+          <SignInInvite className="col-span-12 lg:col-span-4 lg:col-start-9" />
+        )}
       </div>
 
       {reviews.length > 0 ? (
@@ -102,7 +109,7 @@ function HomeContent({ catalog, progress }: { catalog: Catalog; progress: Progre
         />
       </section>
 
-      <HomeFooter reviewCount={reviews.length} />
+      {signedIn ? <HomeFooter reviewCount={reviews.length} /> : null}
     </div>
   )
 }

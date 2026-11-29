@@ -7,6 +7,8 @@ package db
 import (
 	"database/sql"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 type ContentItem struct {
@@ -24,13 +26,14 @@ type ContentVersion struct {
 }
 
 type Favorite struct {
-	Kind    string
-	ItemID  string
-	AddedAt time.Time
+	LearnerID uuid.UUID
+	Kind      string
+	ItemID    string
+	AddedAt   time.Time
 }
 
 type LastActivity struct {
-	ID        int16
+	LearnerID uuid.UUID
 	TrailID   string
 	CourseID  string
 	ModuleID  string
@@ -38,13 +41,24 @@ type LastActivity struct {
 	UpdatedAt time.Time
 }
 
+type Learner struct {
+	ID              uuid.UUID
+	Email           string
+	PasswordHash    string
+	Role            string
+	CreatedAt       time.Time
+	EmailVerifiedAt sql.NullTime
+}
+
 type LessonCompletion struct {
+	LearnerID   uuid.UUID
 	LessonID    string
 	CompletedAt time.Time
 }
 
 type QuizAttempt struct {
 	ID          int64
+	LearnerID   uuid.UUID
 	QuizID      string
 	LessonID    string
 	Correct     int64
@@ -62,8 +76,18 @@ type QuizAttemptAnswer struct {
 	IsCorrect       bool
 }
 
+type Session struct {
+	TokenHash  []byte
+	LearnerID  uuid.UUID
+	CreatedAt  time.Time
+	LastSeenAt time.Time
+	ExpiresAt  time.Time
+	UserAgent  string
+}
+
 type XpEvent struct {
 	ID        int64
+	LearnerID uuid.UUID
 	Kind      string
 	SourceID  string
 	AttemptID sql.NullInt64

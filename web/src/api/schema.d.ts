@@ -4,6 +4,74 @@
  */
 
 export interface paths {
+    "/api/v1/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cria uma conta de aprendiz e inicia a sessão */
+        post: operations["registerLearner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Inicia uma sessão com e-mail e senha */
+        post: operations["loginLearner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Encerra a sessão atual */
+        post: operations["logoutLearner"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtém a conta da sessão atual */
+        get: operations["getMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/catalog": {
         parameters: {
             query?: never;
@@ -251,6 +319,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Credentials: {
+            email: string;
+            /** @description Mínimo de 10 caracteres. */
+            password: string;
+        };
+        Account: {
+            id: string;
+            email: string;
+            /** @enum {string} */
+            role: "learner" | "admin";
+        };
         /** @enum {string} */
         FavoriteKind: "lesson" | "library" | "glossary" | "timeline";
         Favorite: {
@@ -389,6 +468,8 @@ export interface components {
             pass: number;
             passed: boolean;
             lessonCompleted: boolean;
+            /** @description Verdadeiro quando o envio teve sessão e a tentativa foi gravada. Falso para visitante sem sessão, que recebe a correção sem gravar tentativa, XP nem conclusão (id vale 0 nesse caso). */
+            saved: boolean;
             /** @description XP ganho neste envio, incluindo os 30 da lição quando este envio a concluiu pela primeira vez. */
             xpAwarded: number;
             results: components["schemas"]["QuizQuestionResult"][];
@@ -517,7 +598,50 @@ export interface components {
             error: string;
         };
     };
-    responses: never;
+    responses: {
+        /** @description Sem sessão válida (ausente, expirada ou revogada) */
+        AuthRequired: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": "auth_required"
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Sessão válida sem o papel exigido */
+        Forbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": "forbidden"
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Limite de tentativas excedido */
+        TooManyRequests: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": "rate_limited"
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+    };
     parameters: never;
     requestBodies: never;
     headers: never;
@@ -525,6 +649,152 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    registerLearner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Credentials"];
+            };
+        };
+        responses: {
+            /** @description Conta criada e sessão iniciada */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            /** @description Corpo inválido, e-mail inválido ou senha com menos de 10 caracteres */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_credentials"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Já existe uma conta com esse e-mail */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "email_taken"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    loginLearner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Credentials"];
+            };
+        };
+        responses: {
+            /** @description Sessão iniciada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            /** @description Corpo inválido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_body"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description E-mail ou senha incorretos (mesma resposta para e-mail inexistente) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_credentials"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    logoutLearner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sessão encerrada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthRequired"];
+        };
+    };
+    getMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Conta da sessão */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+        };
+    };
     getCatalog: {
         parameters: {
             query?: never;
@@ -563,6 +833,7 @@ export interface operations {
                     "application/json": components["schemas"]["Progress"];
                 };
             };
+            401: components["responses"]["AuthRequired"];
         };
     };
     getLesson: {
@@ -619,6 +890,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["AuthRequired"];
             /** @description Lição não encontrada */
             404: {
                 headers: {
@@ -705,6 +977,7 @@ export interface operations {
                     "application/json": components["schemas"]["QuizAttemptHistory"];
                 };
             };
+            401: components["responses"]["AuthRequired"];
             /** @description Quiz não encontrado */
             404: {
                 headers: {
@@ -736,7 +1009,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Tentativa corrigida e gravada */
+            /** @description Tentativa corrigida. Gravada só quando há sessão (`saved` é true); sem sessão é apenas corrigida. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -773,6 +1046,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            429: components["responses"]["TooManyRequests"];
         };
     };
     getLibrary: {
@@ -927,6 +1201,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["AuthRequired"];
             /** @description Caminho não lista a lição no catálogo */
             404: {
                 headers: {
@@ -961,6 +1236,7 @@ export interface operations {
                     "application/json": components["schemas"]["FavoriteList"];
                 };
             };
+            401: components["responses"]["AuthRequired"];
         };
     };
     addFavorite: {
@@ -996,6 +1272,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            401: components["responses"]["AuthRequired"];
             /** @description Item não existe no pacote para esse tipo */
             404: {
                 headers: {
@@ -1045,6 +1322,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            401: components["responses"]["AuthRequired"];
         };
     };
 }

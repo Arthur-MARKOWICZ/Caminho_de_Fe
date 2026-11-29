@@ -39,12 +39,13 @@ func loadAt(t *testing.T, dir string, store db.Config) *Runtime {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
+	testLearner(t, rt)
 	return rt
 }
 
 func isCompleted(t *testing.T, rt *Runtime, lessonID string) bool {
 	t.Helper()
-	progress, err := rt.Progress()
+	progress, err := rt.Progress(ctx, testLearner(t, rt))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +54,7 @@ func isCompleted(t *testing.T, rt *Runtime, lessonID string) bool {
 
 func quizState(t *testing.T, rt *Runtime, quizID string) (QuizProgress, bool) {
 	t.Helper()
-	progress, err := rt.Progress()
+	progress, err := rt.Progress(ctx, testLearner(t, rt))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,20 +109,20 @@ func TestSubmitRejectsInvalidAttemptsWithoutRecording(t *testing.T) {
 	}
 	for name, answers := range cases {
 		t.Run(name, func(t *testing.T) {
-			_, err := rt.SubmitQuizAttempt(ctx, "qa", answers)
+			_, err := rt.SubmitQuizAttempt(ctx, testLearner(t, rt), "qa", answers)
 			if !errors.Is(err, ErrInvalidAttempt) {
 				t.Fatalf("err = %v, want ErrInvalidAttempt", err)
 			}
 		})
 	}
-	attempts, err := rt.ListQuizAttempts(ctx, "qa")
+	attempts, err := rt.ListQuizAttempts(ctx, testLearner(t, rt), "qa")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(attempts) != 0 {
 		t.Errorf("attempts = %d, want 0", len(attempts))
 	}
-	if _, err := rt.SubmitQuizAttempt(ctx, "missing", nil); !errors.Is(err, ErrQuizNotFound) {
+	if _, err := rt.SubmitQuizAttempt(ctx, testLearner(t, rt), "missing", nil); !errors.Is(err, ErrQuizNotFound) {
 		t.Errorf("unknown quiz err = %v, want ErrQuizNotFound", err)
 	}
 }
@@ -129,7 +130,7 @@ func TestSubmitRejectsInvalidAttemptsWithoutRecording(t *testing.T) {
 func TestSubmitGradesAgainstPackage(t *testing.T) {
 	rt := mustLoad(t, quizFixture(t, twoQuestionQuiz))
 
-	result, err := rt.SubmitQuizAttempt(ctx, "qa", []Answer{{"q1", "b"}, {"q2", "false"}})
+	result, err := rt.SubmitQuizAttempt(ctx, testLearner(t, rt), "qa", []Answer{{"q1", "b"}, {"q2", "false"}})
 	if err != nil {
 		t.Fatalf("Submit: %v", err)
 	}
@@ -151,11 +152,11 @@ func TestSubmitGradesAgainstPackage(t *testing.T) {
 func TestPassingCompletesLessonAndFailingNeverUncompletes(t *testing.T) {
 	rt := mustLoad(t, quizFixture(t, "pass: 1\n"+twoQuestionQuiz))
 	want := ActivityPath{TrailID: "t1", CourseID: "c1", ModuleID: "m1", LessonID: "beta"}
-	if err := rt.RecordActivity(want.TrailID, want.CourseID, want.ModuleID, want.LessonID); err != nil {
+	if err := rt.RecordActivity(ctx, testLearner(t, rt), want.TrailID, want.CourseID, want.ModuleID, want.LessonID); err != nil {
 		t.Fatal(err)
 	}
 
-	passed, err := rt.SubmitQuizAttempt(ctx, "qa", []Answer{{"q1", "a"}, {"q2", "true"}})
+	passed, err := rt.SubmitQuizAttempt(ctx, testLearner(t, rt), "qa", []Answer{{"q1", "a"}, {"q2", "true"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -163,7 +164,7 @@ func TestPassingCompletesLessonAndFailingNeverUncompletes(t *testing.T) {
 		t.Fatalf("1/2 with pass 1 = %+v, want passed and lesson completed", passed)
 	}
 
-	failed, err := rt.SubmitQuizAttempt(ctx, "qa", []Answer{{"q1", "b"}, {"q2", "true"}})
+	failed, err := rt.SubmitQuizAttempt(ctx, testLearner(t, rt), "qa", []Answer{{"q1", "b"}, {"q2", "true"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +172,7 @@ func TestPassingCompletesLessonAndFailingNeverUncompletes(t *testing.T) {
 		t.Errorf("failing after passing = %+v, want lesson still completed", failed)
 	}
 
-	progress, err := rt.Progress()
+	progress, err := rt.Progress(ctx, testLearner(t, rt))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,10 +186,10 @@ func TestQuizFixtureToPersistedAttemptAfterReload(t *testing.T) {
 	store := dbtest.Config(t)
 
 	rt := loadAt(t, dir, store)
-	if _, err := rt.SubmitQuizAttempt(ctx, "qa", []Answer{{"q1", "b"}, {"q2", "false"}}); err != nil {
+	if _, err := rt.SubmitQuizAttempt(ctx, testLearner(t, rt), "qa", []Answer{{"q1", "b"}, {"q2", "false"}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := rt.SubmitQuizAttempt(ctx, "qa", []Answer{{"q1", "a"}, {"q2", "false"}}); err != nil {
+	if _, err := rt.SubmitQuizAttempt(ctx, testLearner(t, rt), "qa", []Answer{{"q1", "a"}, {"q2", "false"}}); err != nil {
 		t.Fatal(err)
 	}
 	if err := rt.Close(); err != nil {
@@ -208,7 +209,7 @@ questions:
 	rt = loadAt(t, dir, store)
 	t.Cleanup(func() { _ = rt.Close() })
 
-	attempts, err := rt.ListQuizAttempts(ctx, "qa")
+	attempts, err := rt.ListQuizAttempts(ctx, testLearner(t, rt), "qa")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -248,7 +249,7 @@ func TestPassedWithErrorsSurvivesReload(t *testing.T) {
 	store := dbtest.Config(t)
 
 	rt := loadAt(t, dir, store)
-	if _, err := rt.SubmitQuizAttempt(ctx, "qa", threeAnswers(2)); err != nil {
+	if _, err := rt.SubmitQuizAttempt(ctx, testLearner(t, rt), "qa", threeAnswers(2)); err != nil {
 		t.Fatal(err)
 	}
 	_ = rt.Close()
@@ -279,7 +280,7 @@ func TestQuizStatesFromBestAttempt(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			rt := mustLoad(t, quizFixture(t, threeQuestionQuiz))
 			for _, score := range tc.scores {
-				if _, err := rt.SubmitQuizAttempt(ctx, "qa", threeAnswers(score)); err != nil {
+				if _, err := rt.SubmitQuizAttempt(ctx, testLearner(t, rt), "qa", threeAnswers(score)); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -293,7 +294,7 @@ func TestQuizStatesFromBestAttempt(t *testing.T) {
 
 func TestQuizProgressEmptyStore(t *testing.T) {
 	rt := mustLoad(t, quizFixture(t, twoQuestionQuiz))
-	progress, err := rt.Progress()
+	progress, err := rt.Progress(ctx, testLearner(t, rt))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -304,13 +305,13 @@ func TestQuizProgressEmptyStore(t *testing.T) {
 
 func TestPerfectAttemptLeavesReviewSubset(t *testing.T) {
 	rt := mustLoad(t, quizFixture(t, threeQuestionQuiz))
-	if _, err := rt.SubmitQuizAttempt(ctx, "qa", threeAnswers(2)); err != nil {
+	if _, err := rt.SubmitQuizAttempt(ctx, testLearner(t, rt), "qa", threeAnswers(2)); err != nil {
 		t.Fatal(err)
 	}
 	if qp, _ := quizState(t, rt, "qa"); qp.State != QuizPassedWithErrors {
 		t.Fatalf("state = %s, want passed_with_errors", qp.State)
 	}
-	if _, err := rt.SubmitQuizAttempt(ctx, "qa", threeAnswers(3)); err != nil {
+	if _, err := rt.SubmitQuizAttempt(ctx, testLearner(t, rt), "qa", threeAnswers(3)); err != nil {
 		t.Fatal(err)
 	}
 	qp, _ := quizState(t, rt, "qa")
@@ -322,20 +323,20 @@ func TestPerfectAttemptLeavesReviewSubset(t *testing.T) {
 func TestCompleteLessonWithQuizIsRejected(t *testing.T) {
 	rt := mustLoad(t, quizFixture(t, "pass: 1\n"+twoQuestionQuiz))
 
-	if err := rt.CompleteLesson("alpha"); !errors.Is(err, ErrQuizRequired) {
+	if err := rt.CompleteLesson(ctx, testLearner(t, rt), "alpha"); !errors.Is(err, ErrQuizRequired) {
 		t.Fatalf("CompleteLesson(alpha) err = %v, want ErrQuizRequired", err)
 	}
 	if isCompleted(t, rt, "alpha") {
 		t.Fatal("manual complete recorded a lesson with quiz")
 	}
 
-	if _, err := rt.SubmitQuizAttempt(ctx, "qa", []Answer{{"q1", "a"}, {"q2", "false"}}); err != nil {
+	if _, err := rt.SubmitQuizAttempt(ctx, testLearner(t, rt), "qa", []Answer{{"q1", "a"}, {"q2", "false"}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := rt.CompleteLesson("alpha"); !errors.Is(err, ErrQuizRequired) {
+	if err := rt.CompleteLesson(ctx, testLearner(t, rt), "alpha"); !errors.Is(err, ErrQuizRequired) {
 		t.Errorf("CompleteLesson on completed quiz lesson err = %v, want ErrQuizRequired", err)
 	}
-	if err := rt.CompleteLesson("beta"); err != nil {
+	if err := rt.CompleteLesson(ctx, testLearner(t, rt), "beta"); err != nil {
 		t.Errorf("CompleteLesson(beta) without quiz: %v", err)
 	}
 }

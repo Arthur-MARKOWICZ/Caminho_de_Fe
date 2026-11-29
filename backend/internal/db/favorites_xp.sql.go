@@ -9,53 +9,63 @@ import (
 	"context"
 	"database/sql"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 const deleteFavorite = `-- name: DeleteFavorite :exec
 DELETE FROM favorite
-WHERE kind = $1 AND item_id = $2
+WHERE learner_id = $1 AND kind = $2 AND item_id = $3
 `
 
 type DeleteFavoriteParams struct {
-	Kind   string
-	ItemID string
+	LearnerID uuid.UUID
+	Kind      string
+	ItemID    string
 }
 
 func (q *Queries) DeleteFavorite(ctx context.Context, arg DeleteFavoriteParams) error {
-	_, err := q.db.ExecContext(ctx, deleteFavorite, arg.Kind, arg.ItemID)
+	_, err := q.db.ExecContext(ctx, deleteFavorite, arg.LearnerID, arg.Kind, arg.ItemID)
 	return err
 }
 
 const insertFavorite = `-- name: InsertFavorite :exec
-INSERT INTO favorite (kind, item_id, added_at)
-VALUES ($1, $2, $3)
+INSERT INTO favorite (learner_id, kind, item_id, added_at)
+VALUES ($1, $2, $3, $4)
 ON CONFLICT DO NOTHING
 `
 
 type InsertFavoriteParams struct {
-	Kind    string
-	ItemID  string
-	AddedAt time.Time
+	LearnerID uuid.UUID
+	Kind      string
+	ItemID    string
+	AddedAt   time.Time
 }
 
 func (q *Queries) InsertFavorite(ctx context.Context, arg InsertFavoriteParams) error {
-	_, err := q.db.ExecContext(ctx, insertFavorite, arg.Kind, arg.ItemID, arg.AddedAt)
+	_, err := q.db.ExecContext(ctx, insertFavorite,
+		arg.LearnerID,
+		arg.Kind,
+		arg.ItemID,
+		arg.AddedAt,
+	)
 	return err
 }
 
 const insertLessonXP = `-- name: InsertLessonXP :execrows
-INSERT INTO xp_event (kind, source_id, attempt_id, xp, created_at)
-VALUES ('lesson', $1, NULL, 30, $2)
+INSERT INTO xp_event (learner_id, kind, source_id, attempt_id, xp, created_at)
+VALUES ($1, 'lesson', $2, NULL, 30, $3)
 ON CONFLICT DO NOTHING
 `
 
 type InsertLessonXPParams struct {
+	LearnerID uuid.UUID
 	SourceID  string
 	CreatedAt time.Time
 }
 
 func (q *Queries) InsertLessonXP(ctx context.Context, arg InsertLessonXPParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, insertLessonXP, arg.SourceID, arg.CreatedAt)
+	result, err := q.db.ExecContext(ctx, insertLessonXP, arg.LearnerID, arg.SourceID, arg.CreatedAt)
 	if err != nil {
 		return 0, err
 	}
@@ -63,11 +73,12 @@ func (q *Queries) InsertLessonXP(ctx context.Context, arg InsertLessonXPParams) 
 }
 
 const insertQuizXP = `-- name: InsertQuizXP :exec
-INSERT INTO xp_event (kind, source_id, attempt_id, xp, created_at)
-VALUES ('quiz', $1, $2, $3, $4)
+INSERT INTO xp_event (learner_id, kind, source_id, attempt_id, xp, created_at)
+VALUES ($1, 'quiz', $2, $3, $4, $5)
 `
 
 type InsertQuizXPParams struct {
+	LearnerID uuid.UUID
 	SourceID  string
 	AttemptID sql.NullInt64
 	Xp        int64
@@ -76,6 +87,7 @@ type InsertQuizXPParams struct {
 
 func (q *Queries) InsertQuizXP(ctx context.Context, arg InsertQuizXPParams) error {
 	_, err := q.db.ExecContext(ctx, insertQuizXP,
+		arg.LearnerID,
 		arg.SourceID,
 		arg.AttemptID,
 		arg.Xp,
@@ -87,18 +99,25 @@ func (q *Queries) InsertQuizXP(ctx context.Context, arg InsertQuizXPParams) erro
 const listFavorites = `-- name: ListFavorites :many
 SELECT kind, item_id, added_at
 FROM favorite
+WHERE learner_id = $1
 ORDER BY added_at DESC, kind, item_id
 `
 
-func (q *Queries) ListFavorites(ctx context.Context) ([]Favorite, error) {
-	rows, err := q.db.QueryContext(ctx, listFavorites)
+type ListFavoritesRow struct {
+	Kind    string
+	ItemID  string
+	AddedAt time.Time
+}
+
+func (q *Queries) ListFavorites(ctx context.Context, learnerID uuid.UUID) ([]ListFavoritesRow, error) {
+	rows, err := q.db.QueryContext(ctx, listFavorites, learnerID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Favorite
+	var items []ListFavoritesRow
 	for rows.Next() {
-		var i Favorite
+		var i ListFavoritesRow
 		if err := rows.Scan(&i.Kind, &i.ItemID, &i.AddedAt); err != nil {
 			return nil, err
 		}
@@ -116,11 +135,16 @@ func (q *Queries) ListFavorites(ctx context.Context) ([]Favorite, error) {
 const sumQuizXP = `-- name: SumQuizXP :one
 SELECT COALESCE(SUM(xp), 0)::bigint AS total
 FROM xp_event
-WHERE kind = 'quiz' AND source_id = $1
+WHERE learner_id = $1 AND kind = 'quiz' AND source_id = $2
 `
 
-func (q *Queries) SumQuizXP(ctx context.Context, sourceID string) (int64, error) {
-	row := q.db.QueryRowContext(ctx, sumQuizXP, sourceID)
+type SumQuizXPParams struct {
+	LearnerID uuid.UUID
+	SourceID  string
+}
+
+func (q *Queries) SumQuizXP(ctx context.Context, arg SumQuizXPParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, sumQuizXP, arg.LearnerID, arg.SourceID)
 	var total int64
 	err := row.Scan(&total)
 	return total, err
@@ -129,10 +153,11 @@ func (q *Queries) SumQuizXP(ctx context.Context, sourceID string) (int64, error)
 const sumXP = `-- name: SumXP :one
 SELECT COALESCE(SUM(xp), 0)::bigint AS total
 FROM xp_event
+WHERE learner_id = $1
 `
 
-func (q *Queries) SumXP(ctx context.Context) (int64, error) {
-	row := q.db.QueryRowContext(ctx, sumXP)
+func (q *Queries) SumXP(ctx context.Context, learnerID uuid.UUID) (int64, error) {
+	row := q.db.QueryRowContext(ctx, sumXP, learnerID)
 	var total int64
 	err := row.Scan(&total)
 	return total, err

@@ -1,6 +1,7 @@
 package contentruntime
 
 import (
+	"database/sql"
 	"errors"
 	"os"
 	"path/filepath"
@@ -8,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"caminho-de-fe/backend/internal/db"
 	"caminho-de-fe/backend/internal/db/dbtest"
 )
 
@@ -192,7 +194,7 @@ func TestCompleteLessonSurvivesReload(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	if err := rt.CompleteLesson("alpha"); err != nil {
+	if err := rt.CompleteLesson(ctx, testLearner(t, rt), "alpha"); err != nil {
 		t.Fatalf("CompleteLesson(alpha): %v", err)
 	}
 	if err := rt.Close(); err != nil {
@@ -205,7 +207,7 @@ func TestCompleteLessonSurvivesReload(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = rt2.Close() })
 
-	progress, err := rt2.Progress()
+	progress, err := rt2.Progress(ctx, testLearner(t, rt2))
 	if err != nil {
 		t.Fatalf("Progress: %v", err)
 	}
@@ -217,7 +219,7 @@ func TestCompleteLessonSurvivesReload(t *testing.T) {
 func TestCompleteLessonUnknownReturnsNotFound(t *testing.T) {
 	rt := mustLoad(t, fixtureContentDir(t))
 
-	err := rt.CompleteLesson("unknown-lesson")
+	err := rt.CompleteLesson(ctx, testLearner(t, rt), "unknown-lesson")
 	if err == nil {
 		t.Fatal("CompleteLesson(unknown-lesson) succeeded, want distinguishable error")
 	}
@@ -225,7 +227,7 @@ func TestCompleteLessonUnknownReturnsNotFound(t *testing.T) {
 		t.Fatalf("CompleteLesson(unknown-lesson) error = %v, want ErrNotFound", err)
 	}
 
-	progress, err := rt.Progress()
+	progress, err := rt.Progress(ctx, testLearner(t, rt))
 	if err != nil {
 		t.Fatalf("Progress: %v", err)
 	}
@@ -237,14 +239,14 @@ func TestCompleteLessonUnknownReturnsNotFound(t *testing.T) {
 func TestCompleteLessonIsIdempotent(t *testing.T) {
 	rt := mustLoad(t, fixtureContentDir(t))
 
-	if err := rt.CompleteLesson("explorar-o-catalogo"); err != nil {
+	if err := rt.CompleteLesson(ctx, testLearner(t, rt), "explorar-o-catalogo"); err != nil {
 		t.Fatalf("first CompleteLesson: %v", err)
 	}
-	if err := rt.CompleteLesson("explorar-o-catalogo"); err != nil {
+	if err := rt.CompleteLesson(ctx, testLearner(t, rt), "explorar-o-catalogo"); err != nil {
 		t.Fatalf("second CompleteLesson: %v", err)
 	}
 
-	progress, err := rt.Progress()
+	progress, err := rt.Progress(ctx, testLearner(t, rt))
 	if err != nil {
 		t.Fatalf("Progress: %v", err)
 	}
@@ -273,7 +275,7 @@ func TestRecordActivitySurvivesReload(t *testing.T) {
 		ModuleID: "bem-vindo",
 		LessonID: "explorar-o-catalogo",
 	}
-	if err := rt.RecordActivity(want.TrailID, want.CourseID, want.ModuleID, want.LessonID); err != nil {
+	if err := rt.RecordActivity(ctx, testLearner(t, rt), want.TrailID, want.CourseID, want.ModuleID, want.LessonID); err != nil {
 		t.Fatalf("RecordActivity: %v", err)
 	}
 	if err := rt.Close(); err != nil {
@@ -286,7 +288,7 @@ func TestRecordActivitySurvivesReload(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = rt2.Close() })
 
-	progress, err := rt2.Progress()
+	progress, err := rt2.Progress(ctx, testLearner(t, rt2))
 	if err != nil {
 		t.Fatalf("Progress: %v", err)
 	}
@@ -306,11 +308,11 @@ func TestRecordActivityRejectsPathThatDoesNotListLesson(t *testing.T) {
 		ModuleID: "bem-vindo",
 		LessonID: "primeira-licao",
 	}
-	if err := rt.RecordActivity(listed.TrailID, listed.CourseID, listed.ModuleID, listed.LessonID); err != nil {
+	if err := rt.RecordActivity(ctx, testLearner(t, rt), listed.TrailID, listed.CourseID, listed.ModuleID, listed.LessonID); err != nil {
 		t.Fatalf("RecordActivity listed: %v", err)
 	}
 
-	err := rt.RecordActivity("navegacao", "catalogo", "exploracao", "primeira-licao")
+	err := rt.RecordActivity(ctx, testLearner(t, rt), "navegacao", "catalogo", "exploracao", "primeira-licao")
 	if err == nil {
 		t.Fatal("RecordActivity(unlisted path) succeeded, want distinguishable error")
 	}
@@ -318,7 +320,7 @@ func TestRecordActivityRejectsPathThatDoesNotListLesson(t *testing.T) {
 		t.Fatalf("RecordActivity error = %v, want ErrInvalidActivity", err)
 	}
 
-	progress, err := rt.Progress()
+	progress, err := rt.Progress(ctx, testLearner(t, rt))
 	if err != nil {
 		t.Fatalf("Progress: %v", err)
 	}
@@ -333,7 +335,7 @@ func TestRecordActivityRejectsPathThatDoesNotListLesson(t *testing.T) {
 func TestProgressEmptyStoreHasNoActivityOrCompletions(t *testing.T) {
 	rt := mustLoad(t, fixtureContentDir(t))
 
-	progress, err := rt.Progress()
+	progress, err := rt.Progress(ctx, testLearner(t, rt))
 	if err != nil {
 		t.Fatalf("Progress: %v", err)
 	}
@@ -358,11 +360,11 @@ func TestProgressFractionsCountSharedLessonOncePerTrail(t *testing.T) {
 	before := readContentFiles(t, contentDir)
 
 	rt := mustLoad(t, contentDir)
-	if err := rt.CompleteLesson("explorar-o-catalogo"); err != nil {
+	if err := rt.CompleteLesson(ctx, testLearner(t, rt), "explorar-o-catalogo"); err != nil {
 		t.Fatalf("CompleteLesson: %v", err)
 	}
 
-	progress, err := rt.Progress()
+	progress, err := rt.Progress(ctx, testLearner(t, rt))
 	if err != nil {
 		t.Fatalf("Progress: %v", err)
 	}
@@ -428,14 +430,14 @@ func TestCompleteLessonDoesNotReplaceLastActivity(t *testing.T) {
 		ModuleID: "bem-vindo",
 		LessonID: "primeira-licao",
 	}
-	if err := rt.RecordActivity(want.TrailID, want.CourseID, want.ModuleID, want.LessonID); err != nil {
+	if err := rt.RecordActivity(ctx, testLearner(t, rt), want.TrailID, want.CourseID, want.ModuleID, want.LessonID); err != nil {
 		t.Fatalf("RecordActivity: %v", err)
 	}
-	if err := rt.CompleteLesson("explorar-o-catalogo"); err != nil {
+	if err := rt.CompleteLesson(ctx, testLearner(t, rt), "explorar-o-catalogo"); err != nil {
 		t.Fatalf("CompleteLesson: %v", err)
 	}
 
-	progress, err := rt.Progress()
+	progress, err := rt.Progress(ctx, testLearner(t, rt))
 	if err != nil {
 		t.Fatalf("Progress: %v", err)
 	}
@@ -497,6 +499,7 @@ func mustLoad(t *testing.T, contentDir string) *Runtime {
 		t.Fatalf("Load(%s): %v", contentDir, err)
 	}
 	t.Cleanup(func() { _ = rt.Close() })
+	testLearner(t, rt)
 	return rt
 }
 
@@ -507,4 +510,26 @@ func fixtureContentDir(t *testing.T) string {
 		t.Fatal("runtime.Caller failed")
 	}
 	return filepath.Clean(filepath.Join(filepath.Dir(file), "testdata", "fixture"))
+}
+
+const testLearnerEmail = "teste@example.com"
+
+// testLearner devolve a conta de teste padrão do store de rt, criando-a se
+// ainda não existir. Testes que usam um só aprendiz passam esse id.
+func testLearner(t testing.TB, rt *Runtime) LearnerID {
+	t.Helper()
+	return newTestLearner(t, rt, testLearnerEmail)
+}
+
+// newTestLearner devolve a conta com esse e-mail no store de rt, criando-a se necessário.
+func newTestLearner(t testing.TB, rt *Runtime, email string) LearnerID {
+	t.Helper()
+	row, err := rt.queries.GetLearnerByEmail(ctx, email)
+	if errors.Is(err, sql.ErrNoRows) {
+		row, err = rt.queries.CreateLearner(ctx, db.CreateLearnerParams{Email: email, PasswordHash: "hash-de-teste"})
+	}
+	if err != nil {
+		t.Fatalf("conta de teste %s: %v", email, err)
+	}
+	return LearnerID(row.ID)
 }

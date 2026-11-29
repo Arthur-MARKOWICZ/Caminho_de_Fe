@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -13,6 +14,8 @@ import (
 
 	"caminho-de-fe/backend/internal/db"
 	"caminho-de-fe/backend/internal/db/dbtest"
+
+	_ "modernc.org/sqlite"
 )
 
 func TestStoreConfigPrefersFlagOverEnvironment(t *testing.T) {
@@ -156,5 +159,88 @@ func TestWatchReloadAppliesAndRejects(t *testing.T) {
 		if term.ID == "trilha" {
 			t.Fatal("unpublished term still served after reload")
 		}
+	}
+}
+
+func TestAdminAndImportUsage(t *testing.T) {
+	for _, args := range [][]string{{"admin", "--help"}, {"admin"}, {"admin", "frobnicar"}, {"import-sqlite", "-h"}} {
+		_, out, stderr := runArgs(t, args...)
+		if !strings.Contains(out+stderr, "admin promote") {
+			t.Errorf("run(%q): sem uso em %q %q", args, out, stderr)
+		}
+	}
+	if code, _, _ := runArgs(t, "admin", "frobnicar"); code != 2 {
+		t.Errorf("admin desconhecido = %d; want 2", code)
+	}
+	if code, _, stderr := runArgs(t, "admin", "promote", "-database-url", "postgres://x/y"); code != 2 || !strings.Contains(stderr, "--email") {
+		t.Errorf("promote sem --email = %d, %q", code, stderr)
+	}
+	if code, _, stderr := runArgs(t, "import-sqlite", "--email", "a@example.com", "-database-url", "postgres://x/y"); code != 2 || !strings.Contains(stderr, "--file") {
+		t.Errorf("import sem --file = %d, %q", code, stderr)
+	}
+}
+
+func TestAdminPromoteDemoteCommands(t *testing.T) {
+	cfg := dbtest.Config(t)
+	sqlDB, err := db.Open(context.Background(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sqlDB.Close()
+	for _, e := range []string{"a@example.com", "b@example.com"} {
+		if _, err := sqlDB.Exec(`INSERT INTO learner (email, password_hash) VALUES ($1, 'x')`, e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run := func(args ...string) (int, string) {
+		code, _, stderr := runArgs(t, append(args, "-database-url", cfg.URL)...)
+		return code, stderr
+	}
+	if code, e := run("admin", "promote", "--email", "a@example.com"); code != 0 {
+		t.Fatalf("promote a = %d %q", code, e)
+	}
+	if code, e := run("admin", "demote", "--email", "a@example.com"); code == 0 || !strings.Contains(e, "último administrador") {
+		t.Fatalf("demote do último = %d %q", code, e)
+	}
+	if code, e := run("admin", "promote", "--email", "b@example.com"); code != 0 {
+		t.Fatalf("promote b = %d %q", code, e)
+	}
+	if code, e := run("admin", "demote", "--email", "a@example.com"); code != 0 {
+		t.Fatalf("demote a = %d %q", code, e)
+	}
+	if code, e := run("admin", "promote", "--email", "ninguem@example.com"); code == 0 || !strings.Contains(e, "não encontrada") {
+		t.Fatalf("promote inexistente = %d %q", code, e)
+	}
+}
+
+func TestImportSQLiteCommand(t *testing.T) {
+	cfg := dbtest.Config(t)
+	file := filepath.Join(t.TempDir(), "caminhos.db")
+	lite, err := sql.Open("sqlite", file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := lite.Exec(`
+		CREATE TABLE lesson_completion (lesson_id TEXT PRIMARY KEY, completed_at TEXT NOT NULL);
+		CREATE TABLE last_activity (id INTEGER PRIMARY KEY, trail_id TEXT, course_id TEXT, module_id TEXT, lesson_id TEXT, updated_at TEXT);
+		CREATE TABLE quiz_attempt (id INTEGER PRIMARY KEY, quiz_id TEXT, lesson_id TEXT, correct INTEGER, total INTEGER, pass INTEGER, passed INTEGER, submitted_at TEXT);
+		CREATE TABLE quiz_attempt_answer (attempt_id INTEGER, question_id TEXT, chosen_option_id TEXT, correct_option_id TEXT, is_correct INTEGER);
+		CREATE TABLE favorite (kind TEXT, item_id TEXT, added_at TEXT);
+		INSERT INTO lesson_completion VALUES ('l1', '2026-01-02T10:00:00Z');`); err != nil {
+		t.Fatal(err)
+	}
+	lite.Close()
+
+	old := readPassword
+	defer func() { readPassword = old }()
+	readPassword = func() (string, error) { return "senha longa 1", nil }
+
+	code, out, stderr := runArgs(t, "import-sqlite", "--file", file, "--email", "autor@example.com", "-database-url", cfg.URL)
+	if code != 0 || !strings.Contains(out, "1 conclusões") || !strings.Contains(out, "30 XP") {
+		t.Fatalf("import = %d, out %q, stderr %q", code, out, stderr)
+	}
+	code, out, _ = runArgs(t, "import-sqlite", "--file", file, "--email", "autor@example.com", "-database-url", cfg.URL)
+	if code != 0 || !strings.Contains(out, "0 conclusões") {
+		t.Fatalf("segunda importação = %d, out %q", code, out)
 	}
 }

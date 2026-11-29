@@ -31,6 +31,8 @@ export type TimelineEventSummary = components['schemas']['TimelineEventSummary']
 export type Favorite = components['schemas']['Favorite']
 export type FavoriteKind = components['schemas']['FavoriteKind']
 export type FavoriteList = components['schemas']['FavoriteList']
+export type Account = components['schemas']['Account']
+export type Credentials = components['schemas']['Credentials']
 export type XPProgress = components['schemas']['XPProgress']
 
 export class HttpError extends Error {
@@ -43,6 +45,105 @@ export class HttpError extends Error {
   }
 }
 
+type AuthRequiredListener = () => void
+
+const authRequiredListeners = new Set<AuthRequiredListener>()
+
+// onAuthRequired registers a listener for the single handling of the 401
+// `auth_required` answer: the session is gone, so the app drops its state.
+export function onAuthRequired(listener: AuthRequiredListener): () => void {
+  authRequiredListeners.add(listener)
+  return () => {
+    authRequiredListeners.delete(listener)
+  }
+}
+
+// apiFetch is the one door to the API. It sends the session cookie and, on
+// 401 `auth_required`, tells the listeners once, whatever the endpoint.
+async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
+  const response = await fetch(input, { credentials: 'same-origin', ...init })
+  if (response.status === 401 && (await isAuthRequired(response))) {
+    for (const listener of [...authRequiredListeners]) {
+      listener()
+    }
+  }
+  return response
+}
+
+async function isAuthRequired(response: Response): Promise<boolean> {
+  try {
+    const body = (await response.clone().json()) as { error?: unknown }
+    return body.error === 'auth_required'
+  } catch {
+    return false
+  }
+}
+
+export function isAuthRequiredError(error: unknown): boolean {
+  return error instanceof HttpError && error.status === 401
+}
+
+// errorCode reads the snake_case code of an error response, or ''.
+async function errorCode(response: Response): Promise<string> {
+  try {
+    const body = (await response.json()) as { error?: unknown }
+    return typeof body.error === 'string' ? body.error : ''
+  } catch {
+    return ''
+  }
+}
+
+// fetchMe returns the account of the current session, or null without one.
+export async function fetchMe(): Promise<Account | null> {
+  const response = await fetch('/api/v1/auth/me', { credentials: 'same-origin' })
+  if (response.status === 401) {
+    return null
+  }
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to load session: ${response.status}`)
+  }
+  return (await response.json()) as Account
+}
+
+export class AuthError extends HttpError {
+  readonly code: string
+
+  constructor(status: number, code: string) {
+    super(status, `auth failed: ${status} ${code}`)
+    this.name = 'AuthError'
+    this.code = code
+  }
+}
+
+async function postCredentials(path: string, credentials: Credentials): Promise<Account> {
+  const response = await fetch(path, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(credentials),
+  })
+  if (!response.ok) {
+    throw new AuthError(response.status, await errorCode(response))
+  }
+  return (await response.json()) as Account
+}
+
+export function registerLearner(credentials: Credentials): Promise<Account> {
+  return postCredentials('/api/v1/auth/register', credentials)
+}
+
+export function loginLearner(credentials: Credentials): Promise<Account> {
+  return postCredentials('/api/v1/auth/login', credentials)
+}
+
+export async function logoutLearner(): Promise<void> {
+  const response = await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' })
+  // 401 means the session was already gone, which is what logout wants.
+  if (!response.ok && response.status !== 401) {
+    throw new HttpError(response.status, `failed to log out: ${response.status}`)
+  }
+}
+
 export function isNotFoundError(error: unknown): boolean {
   return error instanceof HttpError && error.status === 404
 }
@@ -52,7 +153,7 @@ export function isQuizRequiredError(error: unknown): boolean {
 }
 
 export async function fetchCatalog(): Promise<Catalog> {
-  const response = await fetch('/api/v1/catalog')
+  const response = await apiFetch('/api/v1/catalog')
   if (!response.ok) {
     throw new HttpError(response.status, `failed to load catalog: ${response.status}`)
   }
@@ -60,7 +161,7 @@ export async function fetchCatalog(): Promise<Catalog> {
 }
 
 export async function fetchLesson(id: string): Promise<Lesson> {
-  const response = await fetch(`/api/v1/lessons/${encodeURIComponent(id)}`)
+  const response = await apiFetch(`/api/v1/lessons/${encodeURIComponent(id)}`)
   if (!response.ok) {
     throw new HttpError(response.status, `failed to load lesson ${id}: ${response.status}`)
   }
@@ -68,7 +169,7 @@ export async function fetchLesson(id: string): Promise<Lesson> {
 }
 
 export async function fetchProgress(): Promise<Progress> {
-  const response = await fetch('/api/v1/progress')
+  const response = await apiFetch('/api/v1/progress')
   if (!response.ok) {
     throw new HttpError(response.status, `failed to load progress: ${response.status}`)
   }
@@ -76,7 +177,7 @@ export async function fetchProgress(): Promise<Progress> {
 }
 
 export async function completeLesson(id: string): Promise<void> {
-  const response = await fetch(`/api/v1/lessons/${encodeURIComponent(id)}/complete`, {
+  const response = await apiFetch(`/api/v1/lessons/${encodeURIComponent(id)}/complete`, {
     method: 'POST',
   })
   if (!response.ok) {
@@ -85,7 +186,7 @@ export async function completeLesson(id: string): Promise<void> {
 }
 
 export async function putActivity(path: ActivityPath): Promise<void> {
-  const response = await fetch('/api/v1/activity', {
+  const response = await apiFetch('/api/v1/activity', {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(path),
@@ -96,7 +197,7 @@ export async function putActivity(path: ActivityPath): Promise<void> {
 }
 
 export async function fetchQuiz(id: string): Promise<Quiz> {
-  const response = await fetch(`/api/v1/quizzes/${encodeURIComponent(id)}`)
+  const response = await apiFetch(`/api/v1/quizzes/${encodeURIComponent(id)}`)
   if (!response.ok) {
     throw new HttpError(response.status, `failed to load quiz ${id}: ${response.status}`)
   }
@@ -107,7 +208,7 @@ export async function submitQuizAttempt(
   id: string,
   answers: QuizAnswer[],
 ): Promise<QuizAttemptResult> {
-  const response = await fetch(`/api/v1/quizzes/${encodeURIComponent(id)}/attempts`, {
+  const response = await apiFetch(`/api/v1/quizzes/${encodeURIComponent(id)}/attempts`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ answers }),
@@ -119,7 +220,7 @@ export async function submitQuizAttempt(
 }
 
 export async function fetchQuizAttempts(id: string): Promise<QuizAttemptHistory> {
-  const response = await fetch(`/api/v1/quizzes/${encodeURIComponent(id)}/attempts`)
+  const response = await apiFetch(`/api/v1/quizzes/${encodeURIComponent(id)}/attempts`)
   if (!response.ok) {
     throw new HttpError(response.status, `failed to load attempts of quiz ${id}: ${response.status}`)
   }
@@ -127,7 +228,7 @@ export async function fetchQuizAttempts(id: string): Promise<QuizAttemptHistory>
 }
 
 export async function fetchLibrary(): Promise<Library> {
-  const response = await fetch('/api/v1/library')
+  const response = await apiFetch('/api/v1/library')
   if (!response.ok) {
     throw new HttpError(response.status, `failed to load library: ${response.status}`)
   }
@@ -135,7 +236,7 @@ export async function fetchLibrary(): Promise<Library> {
 }
 
 export async function fetchLibraryEntry(id: string): Promise<LibraryEntry> {
-  const response = await fetch(`/api/v1/library/${encodeURIComponent(id)}`)
+  const response = await apiFetch(`/api/v1/library/${encodeURIComponent(id)}`)
   if (!response.ok) {
     throw new HttpError(response.status, `failed to load library entry ${id}: ${response.status}`)
   }
@@ -143,7 +244,7 @@ export async function fetchLibraryEntry(id: string): Promise<LibraryEntry> {
 }
 
 export async function fetchGlossary(): Promise<Glossary> {
-  const response = await fetch('/api/v1/glossary')
+  const response = await apiFetch('/api/v1/glossary')
   if (!response.ok) {
     throw new HttpError(response.status, `failed to load glossary: ${response.status}`)
   }
@@ -151,7 +252,7 @@ export async function fetchGlossary(): Promise<Glossary> {
 }
 
 export async function fetchTimeline(): Promise<Timeline> {
-  const response = await fetch('/api/v1/timeline')
+  const response = await apiFetch('/api/v1/timeline')
   if (!response.ok) {
     throw new HttpError(response.status, `failed to load timeline: ${response.status}`)
   }
@@ -159,7 +260,7 @@ export async function fetchTimeline(): Promise<Timeline> {
 }
 
 export async function fetchTimelineEvent(id: string): Promise<TimelineEvent> {
-  const response = await fetch(`/api/v1/timeline/${encodeURIComponent(id)}`)
+  const response = await apiFetch(`/api/v1/timeline/${encodeURIComponent(id)}`)
   if (!response.ok) {
     throw new HttpError(response.status, `failed to load timeline event ${id}: ${response.status}`)
   }
@@ -167,7 +268,7 @@ export async function fetchTimelineEvent(id: string): Promise<TimelineEvent> {
 }
 
 export async function fetchFavorites(): Promise<FavoriteList> {
-  const response = await fetch('/api/v1/favorites')
+  const response = await apiFetch('/api/v1/favorites')
   if (!response.ok) {
     throw new HttpError(response.status, `failed to load favorites: ${response.status}`)
   }
@@ -179,14 +280,14 @@ function favoriteUrl(kind: FavoriteKind, id: string): string {
 }
 
 export async function addFavorite(kind: FavoriteKind, id: string): Promise<void> {
-  const response = await fetch(favoriteUrl(kind, id), { method: 'PUT' })
+  const response = await apiFetch(favoriteUrl(kind, id), { method: 'PUT' })
   if (!response.ok) {
     throw new HttpError(response.status, `failed to favorite ${kind}/${id}: ${response.status}`)
   }
 }
 
 export async function removeFavorite(kind: FavoriteKind, id: string): Promise<void> {
-  const response = await fetch(favoriteUrl(kind, id), { method: 'DELETE' })
+  const response = await apiFetch(favoriteUrl(kind, id), { method: 'DELETE' })
   if (!response.ok) {
     throw new HttpError(response.status, `failed to unfavorite ${kind}/${id}: ${response.status}`)
   }

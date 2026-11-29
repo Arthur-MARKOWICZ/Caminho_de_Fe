@@ -4,7 +4,7 @@ MVP local: um aplicativo web que abre no navegador da sua máquina, **sem backen
 
 O conteúdo editorial é escrito no formato de `content/` (`catalog.yaml`, `lessons/*.md`, `quizzes/*.yaml` etc.), mas o servidor o lê do **PostgreSQL**: `content/` é a carga inicial do banco (veja [Conteúdo no banco](#conteúdo-no-banco)). O progresso do aprendiz (conclusões, última atividade, tentativas de quiz, favoritos e XP) fica num **PostgreSQL** indicado por `DATABASE_URL`. O processo aplica as migrações ao subir e não sobe sem um banco acessível. A home lista as trilhas do catálogo e pode mostrar **Continuar**; o React consome `GET /api/v1/catalog`, `GET /api/v1/lessons/{id}` e `GET /api/v1/progress` e não acessa o filesystem editorial nem o banco.
 
-> O progresso que estava no SQLite (`data/caminho-de-fe.sqlite` no modo `go run`, ou o volume Docker `caminho_de_fe_progresso` no modo compose) não é copiado automaticamente. O arquivo e o volume ficam intactos (o compose não usa nem apaga mais esse volume) e serão importados pelo comando `import-sqlite` da issue 01 (contas de aprendiz).
+> O progresso que estava no SQLite (`data/caminho-de-fe.sqlite` no modo `go run`, ou o volume Docker `caminho_de_fe_progresso` no modo compose) não é copiado automaticamente. O arquivo e o volume ficam intactos (o compose não usa nem apaga mais esse volume) e podem ser importados para uma conta com o comando `import-sqlite` (veja [Contas e administração](#contas-e-administração)).
 
 ## Requisitos
 
@@ -38,6 +38,8 @@ Opções (os caminhos são relativos ao diretório de onde o comando roda; a fla
 | `-db-max-conns` | `DB_MAX_CONNS` | `5` | Máximo de conexões com o banco |
 | `-web` | `WEB_DIR` | `web/dist` | Build estático da SPA |
 | `-addr` | | `127.0.0.1:8080` | Endereço HTTP |
+| `-insecure-cookie` | `INSECURE_COOKIE=1` | desligada | Tira o atributo `Secure` do cookie de sessão. Necessário para entrar por `http://` em desenvolvimento local; nunca em produção |
+| `-app-origin` | `APP_ORIGIN` | (vazio) | `Origin` aceita em pedidos que alteram estado, separadas por vírgula (ex.: `https://caminhos.example.com`). Vazio: só a `Origin` com o mesmo host do pedido |
 
 Sem `DATABASE_URL`, ou com o banco fora do ar, o processo encerra com código 1 e uma mensagem; a senha nunca aparece no log. Sem conteúdo publicado no banco, ou com um conteúdo que quebra as regras do pacote, ele também encerra, e a mensagem manda rodar `content seed`.
 
@@ -56,6 +58,18 @@ Com `go run`, troque `server` por `go run ./backend/cmd/server`. Todos usam `-da
 Depois de editar `content/`, rode `content seed --replace` e mande `SIGHUP` ao servidor (`kill -HUP <pid>`) para ele recarregar sem reiniciar. Um conteúdo inválido não é aplicado: o servidor registra o erro e continua servindo o anterior.
 
 > `--replace` é a ponte enquanto a API de escrita do CMS (issue 02f) não existe. Depois dela, o conteúdo passa a ser editado pela API e `content/` deixa de ser o caminho: `content export` gera os arquivos para backup e para o Git.
+
+## Contas e administração
+
+O progresso pertence a uma conta (cadastro por e-mail e senha de pelo menos 10 caracteres). Toda conta nova é `learner`; o papel `admin` só se concede pela linha de comando abaixo. Para entrar pelo navegador em `http://127.0.0.1`, suba o servidor com `-insecure-cookie` (ou `INSECURE_COOKIE=1`).
+
+| Comando | O que faz |
+|---|---|
+| `server admin promote --email autor@example.com` | Torna a conta administradora. |
+| `server admin demote --email autor@example.com` | Devolve a conta ao papel `learner`. Recusa rebaixar o último administrador, mesmo com dois rebaixamentos ao mesmo tempo. O papel é lido do banco a cada pedido, então vale na requisição seguinte. |
+| `server import-sqlite --file data/caminho-de-fe.sqlite --email autor@example.com` | Copia conclusões, última atividade, tentativas de quiz (com as respostas) e favoritos do SQLite antigo para a conta. Se a conta não existir, cria como `admin` e pede a senha no terminal, sem eco. O XP é recalculado pelas regras atuais (os eventos antigos não são copiados). Roda numa transação e pode ser repetido: não duplica conclusões, favoritos nem tentativas. |
+
+Todos usam `-database-url`/`DATABASE_URL`. O `import-sqlite` lê o arquivo antigo só para leitura e precisa de um terminal (a senha não vem de flag nem de variável).
 
 ## Quizzes
 

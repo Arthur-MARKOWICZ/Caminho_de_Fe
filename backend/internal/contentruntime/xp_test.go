@@ -11,7 +11,7 @@ import (
 
 func totalXP(t *testing.T, rt *Runtime) XP {
 	t.Helper()
-	progress, err := rt.Progress()
+	progress, err := rt.Progress(ctx, testLearner(t, rt))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func TestCompletingLessonAwards30XPOnce(t *testing.T) {
 	rt := mustLoad(t, quizFixture(t, twoQuestionQuiz))
 
 	for i := 0; i < 2; i++ {
-		if err := rt.CompleteLesson("beta"); err != nil {
+		if err := rt.CompleteLesson(ctx, testLearner(t, rt), "beta"); err != nil {
 			t.Fatalf("CompleteLesson(beta) #%d: %v", i+1, err)
 		}
 		if got := totalXP(t, rt).Total; got != 30 {
@@ -66,13 +66,13 @@ func TestCompletingLessonAwards30XPOnce(t *testing.T) {
 func TestRejectedCompletionsAwardNoXP(t *testing.T) {
 	rt := mustLoad(t, quizFixture(t, twoQuestionQuiz))
 
-	if err := rt.CompleteLesson("alpha"); !errors.Is(err, ErrQuizRequired) {
+	if err := rt.CompleteLesson(ctx, testLearner(t, rt), "alpha"); !errors.Is(err, ErrQuizRequired) {
 		t.Fatalf("CompleteLesson(alpha) = %v, want ErrQuizRequired", err)
 	}
-	if err := rt.CompleteLesson("missing"); !errors.Is(err, ErrNotFound) {
+	if err := rt.CompleteLesson(ctx, testLearner(t, rt), "missing"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("CompleteLesson(missing) = %v, want ErrNotFound", err)
 	}
-	if _, err := rt.SubmitQuizAttempt(ctx, "qa", []Answer{{"q1", "a"}}); !errors.Is(err, ErrInvalidAttempt) {
+	if _, err := rt.SubmitQuizAttempt(ctx, testLearner(t, rt), "qa", []Answer{{"q1", "a"}}); !errors.Is(err, ErrInvalidAttempt) {
 		t.Fatalf("invalid submit = %v, want ErrInvalidAttempt", err)
 	}
 	if got := totalXP(t, rt).Total; got != 0 {
@@ -86,7 +86,7 @@ func TestQuizAwardsImprovementOverBestScore(t *testing.T) {
 
 	rt := loadAt(t, dir, store)
 	// 1/2 = 50, fails the default threshold: XP is still paid.
-	res, err := rt.SubmitQuizAttempt(ctx, "qa", []Answer{{"q1", "a"}, {"q2", "true"}})
+	res, err := rt.SubmitQuizAttempt(ctx, testLearner(t, rt), "qa", []Answer{{"q1", "a"}, {"q2", "true"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestQuizAwardsImprovementOverBestScore(t *testing.T) {
 		{3, 0},             // 100 again: nothing
 	}
 	for i, s := range steps {
-		res, err := rt.SubmitQuizAttempt(ctx, "qa", threeAnswers(s.correct))
+		res, err := rt.SubmitQuizAttempt(ctx, testLearner(t, rt), "qa", threeAnswers(s.correct))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -128,7 +128,7 @@ func TestQuizAwardsImprovementOverBestScore(t *testing.T) {
 func TestFirstPerfectPassAwards130(t *testing.T) {
 	rt := mustLoad(t, quizFixture(t, twoQuestionQuiz))
 
-	res, err := rt.SubmitQuizAttempt(ctx, "qa", []Answer{{"q1", "a"}, {"q2", "false"}})
+	res, err := rt.SubmitQuizAttempt(ctx, testLearner(t, rt), "qa", []Answer{{"q1", "a"}, {"q2", "false"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ func TestXPSurvivesReloadAndLessonRemoval(t *testing.T) {
 	store := dbtest.Config(t)
 
 	rt := loadAt(t, dir, store)
-	if err := rt.CompleteLesson("beta"); err != nil {
+	if err := rt.CompleteLesson(ctx, testLearner(t, rt), "beta"); err != nil {
 		t.Fatal(err)
 	}
 	if err := rt.Close(); err != nil {

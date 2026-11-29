@@ -4,10 +4,11 @@
  * Sem props. Marca "Caminhos / da Fé" em duas linhas à esquerda; no desktop
  * (≥768px) os destinos de `mainNav` à direita, o atual em tinta com
  * sublinhado de 3px na cor de sinal e `aria-current="page"`, e o "◑" no fim.
- * Abaixo de 768px mostra só a marca e o MobileMenu. Fio principal abaixo.
+ * No fim, o estado da sessão (SessionControls). Abaixo de 768px mostra só a marca e o MobileMenu. Fio principal abaixo.
  */
 import { Link, NavLink } from 'react-router'
 
+import { SessionControls } from '@/components/SessionControls'
 import { MobileMenu } from '@/components/MobileMenu'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { mainNav } from '@/lib/navigation'
@@ -40,6 +41,7 @@ export function SiteHeader() {
                 </NavLink>
               </li>
             ))}
+            <SessionControls layout="bar" />
             <li>
               <ThemeToggle className="pb-1" />
             </li>
