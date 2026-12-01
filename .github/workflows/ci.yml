@@ -1,0 +1,128 @@
+# CI: quality gates on every push and pull request.
+# Does not deploy. Content seed fails the job if content/ is inconsistent.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go vet and test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: caminhos
+          POSTGRES_PASSWORD: caminhos
+          POSTGRES_DB: caminhos
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U caminhos -d caminhos"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      TEST_DATABASE_URL: postgres://caminhos:caminhos@127.0.0.1:5432/caminhos?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.work
+          cache-dependency-path: backend/go.sum
+      - name: go vet
+        run: go vet ./backend/...
+      - name: go test
+        run: go test ./backend/...
+
+  spa:
+    name: SPA lint test build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      # Align with Dockerfile: corepack + pnpm@11.24.0
+      - name: Enable pnpm via Corepack
+        run: corepack enable && corepack prepare pnpm@11.24.0 --activate
+      - name: Install
+        run: pnpm --dir web install --frozen-lockfile
+      - name: Lint
+        run: pnpm --dir web lint
+      - name: Test
+        run: pnpm --dir web test
+      - name: Build
+        run: pnpm --dir web build
+
+  generated:
+    name: Generated artifacts drift
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Enable pnpm via Corepack
+        run: corepack enable && corepack prepare pnpm@11.24.0 --activate
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.work
+          cache-dependency-path: backend/go.sum
+      - name: Install sqlc
+        run: go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.28.0
+      - name: Install web and openapi-codegen deps
+        run: |
+          pnpm --dir web install --frozen-lockfile
+          pnpm --dir web/tools/openapi-codegen install --frozen-lockfile
+      - name: Regenerate OpenAPI TypeScript types
+        run: pnpm --dir web generate:api
+      - name: Regenerate sqlc
+        working-directory: backend
+        run: sqlc generate
+      # Proof: any uncommitted change to generated files fails this job (exit 1).
+      - name: Fail on generated drift
+        run: git diff --exit-code
+
+  docker:
+    name: Docker image build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production image
+        run: docker build -t caminhos-da-fe:ci .
+
+  content:
+    name: Content package seed
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: caminhos
+          POSTGRES_PASSWORD: caminhos
+          POSTGRES_DB: caminhos
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U caminhos -d caminhos"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgres://caminhos:caminhos@127.0.0.1:5432/caminhos?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.work
+          cache-dependency-path: backend/go.sum
+      # Migrations run inside db.Open; seed refuses an inconsistent content/ package.
+      - name: Seed content package
+        run: go run ./backend/cmd/server content seed --dir content

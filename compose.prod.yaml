@@ -1,0 +1,52 @@
+# Produção na VPS: app + Postgres, sem portas públicas.
+# Uso: docker compose -f compose.prod.yaml --env-file /etc/caminhos-da-fe/env up -d
+#
+# Imagem esperada no GHCR (ajuste IMAGE via env/var do Actions se o nome mudar):
+#   ghcr.io/arthur-markowicz/caminho_de_fe:latest
+#
+# O Caddy no host faz TLS e aponta para 127.0.0.1:8088
+# (ver deploy/Caddyfile.caminho-de-fe).
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-caminhos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-caminhos}
+    # Sem ports: só rede interna do Compose.
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    mem_limit: 384m
+    cpus: 0.50
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - max_connections=50
+
+  app:
+    image: ${IMAGE:-ghcr.io/arthur-markowicz/caminho_de_fe:latest}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      # Não defina INSECURE_COOKIE em produção (cookie Secure fica ligado).
+      APP_ORIGIN: ${APP_ORIGIN:-https://caminho-de-fe.arthurmlopes.systems}
+    ports:
+      # Só loopback; o Caddy do host faz reverse_proxy para esta porta.
+      - "127.0.0.1:8088:8080"
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.50
+
+volumes:
+  pgdata:
