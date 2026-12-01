@@ -9,7 +9,7 @@ Mas o sistema foi desenhado para **um único aprendiz numa máquina local**. Pub
 1. **Sem contas e progresso global.** As tabelas `lesson_completion`, `last_activity` (linha única `id = 1`), tentativas, favoritos e `xp_event` não têm dono. Todo visitante veria e alteraria o mesmo progresso, XP e favoritos, e não há como levar o progresso para outro aparelho.
 2. **Servidor não endurecido.** `http.ListenAndServe` sem timeouts (slowloris), sem limite de corpo de requisição, sem cabeçalhos de segurança, sem `Cache-Control` nos assets com hash, sem health check, sem shutdown gracioso, sem log de acesso.
 3. **Sem infraestrutura de deploy.** Não há remote Git, CI, configuração de proxy/HTTPS, domínio, nem banco de produção com backup.
-4. **Conteúdo 100% em rascunho.** Nenhum arquivo do pacote tem `responsavelEditorial`, então o runtime classifica todos como `draft`. Para conteúdo doutrinário público, isso precisa de revisão e decisão.
+4. **Revisão editorial pendente (não é “tudo draft”).** O pacote já tem status editorial derivado `published` (tema + datas + ≥1 referência), mas `responsavelEditorial` está vazio. Falta revisão humana e accountability; a política pública de rascunhos permanece status quo (CMS via `published_version_id`).
 5. **Sem páginas institucionais.** Não há política de privacidade (LGPD, RNF08), termos, "sobre/política editorial" ou canal para reportar erro de conteúdo.
 
 ## Solution

@@ -242,10 +242,10 @@ dataUltimaRevisao: 2026-06-10            # opcional, AAAA-MM-DD
 
 - Cada quiz tem **uma** `natureza`, que vale para o quiz inteiro. As perguntas não têm natureza própria.
 - **Status editorial.** O runtime calcula o status de cada conteúdo:
-  - `published`: quando há `responsavelEditorial`, `classificacaoTematica`, as duas datas e ao menos uma referência;
-  - `draft`: em todos os outros casos.
+  - `published`: quando há `classificacaoTematica`, as duas datas e ao menos uma referência; `responsavelEditorial` é opcional e **não** altera o status;
+  - `draft`: em todos os outros casos. Um item `draft` continua carregando e sendo servido normalmente (sem `-require-published`).
 
-  A API expõe o status no objeto `editorial`, mas a SPA não mostra o status nem esconde rascunhos. Ele fica reservado para a futura área de administração.
+  A API expõe o status no objeto `editorial`. A SPA do aprendiz não mostra esse status nem filtra por ele. O que esconde rascunhos CMS (`draft` / `in_review` / `unpublished`) das rotas públicas é o `published_version_id` — ver [Autoria de conteúdo (CMS)](#autoria-de-conteúdo-cms).
 - Na SPA, as páginas da lição, da entrada da biblioteca, do evento e do quiz mostram a natureza, as datas, o responsável e as referências. As referências aparecem na ordem Catecismo, Bíblia, Concílio, Magistério e Outras. No glossário, cada termo mostra a natureza, e as referências ficam recolhidas.
 
 O processo **não sobe** se:

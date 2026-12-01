@@ -1,15 +1,15 @@
 # 07: Revisão editorial para publicação
 
-**What to build:** Todo conteúdo exibido publicamente passou por revisão editorial e está com status `published` no runtime; o que não passou não aparece (ou aparece claramente marcado).
+**What to build:** Pacote versionado revisado humanamente, com `responsavelEditorial` preenchido em todo item; o status editorial derivado `published` (tema + datas + ≥1 ref) já existe no runtime — o que falta é accountability e revisão, não “tornar published”.
 
 **Blocked by:** None (can start immediately).
 
-**Status:** needs-human (revisão de conteúdo e decisão sobre rascunhos)
+**Status:** needs-human (revisão de conteúdo + preenchimento de editor)
 
-Situação atual: **nenhum** arquivo do pacote tem `responsavelEditorial` (0/33 lições, 0/33 quizzes, 0/30 termos, 0/20 eventos, 0/9 entradas). Pelas regras do runtime, tudo é `draft`. Algumas entradas também podem não ter referência.
+**Diagnóstico atual (não é “tudo draft”):** o pacote em `content/` já classifica **125/125** itens como `published` derivado (`classificacaoTematica` + `dataPublicacao` + `dataUltimaRevisao` + ≥1 referência). `responsavelEditorial` está vazio em todos. CMS já esconde rascunhos CMS das rotas públicas via `published_version_id`. Política pública de draft editorial = **status quo** (sem `-require-published`, sem badge no learner).
 
 - [ ] Revisar o pacote com a skill `editorial` (fontes, natureza doutrina × história × interpretação, direitos autorais de citações do Catecismo/Bíblia)
-- [ ] Preencher `responsavelEditorial` e `classificacaoTematica` onde faltar, e garantir ao menos uma referência por item
-- [ ] Decidir o comportamento público dos rascunhos: esconder, mostrar com aviso, ou bloquear o boot em modo produção (`-require-published`)
+- [ ] Em cada item aprovado: preencher `responsavelEditorial` (admin que revisou) e atualizar `dataUltimaRevisao`
+- [ ] Manter política de draft = status quo (CMS/`published_version_id`; não introduzir `-require-published` nem filtragem no learner)
 - [ ] Idealmente, revisão por alguém com formação (catequista/padre/teólogo) antes do lançamento, registrada no próprio responsável editorial
-- [ ] Teste no Content Runtime para a regra escolhida (ex.: modo produção não expõe `draft`)
+- [ ] Extender o check do pacote do repositório para exigir `responsavelEditorial` não vazio (além do `published` derivado já exigido)

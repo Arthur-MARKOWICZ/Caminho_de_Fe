@@ -43,12 +43,17 @@ Favoriting an identifier that the loaded package does not have for that kind, or
 - **AND** the favorites list is unchanged
 
 ### Requirement: Favorites persist on this device
-Favorites SHALL be stored on this device, outside the versioned educational content package, so they remain after the application reloads. Favoriting MUST NOT modify package files.
+Favorites SHALL be stored on the learner's account, outside the versioned educational content package, so they remain after the application reloads and on any device where the learner signs in. Each account SHALL have its own favorites. Favoriting MUST NOT modify package files.
 
 #### Scenario: Favorite survives reload
-- **GIVEN** the learner favorited a glossary term
-- **WHEN** the application reloads from the local learner store
+- **GIVEN** the signed-in learner favorited a glossary term
+- **WHEN** the application reloads from the learner store
 - **THEN** the favorites list still contains that term
+
+#### Scenario: Favorites are per account
+- **GIVEN** account A favorited a glossary term
+- **WHEN** account B lists favorites
+- **THEN** the term is not in the list
 
 ### Requirement: Favorites list resolves each item from the current package
 The favorites list SHALL present each favorite with its kind, identifier, the current title from the package, and a location to open it, ordered from most recently favorited to oldest. A favorited lesson SHALL open at the first catalog path that lists it, regardless of the path it was favorited from.
