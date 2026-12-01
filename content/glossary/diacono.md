@@ -8,7 +8,8 @@ referencias:
     citacao: "CIC §1569–1571"
     url: https://www.vatican.va/archive/cathechism_po/index_new/p2s2cap3_1533-1666_po.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 **Diácono** é quem recebe a imposição das mãos na ordenação não para o sacerdócio, mas para o serviço (CIC §1569).
 

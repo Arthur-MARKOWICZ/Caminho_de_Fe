@@ -20,8 +20,9 @@ referencias:
   - tipo: magisterio
     citacao: Bento XVI, Audiência Geral de 10/05/2006 (A sucessão apostólica)
     url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2006/documents/hf_ben-xvi_aud_20060510.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 # As primeiras comunidades cristãs

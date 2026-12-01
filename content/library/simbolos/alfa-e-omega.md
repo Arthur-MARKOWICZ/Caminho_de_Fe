@@ -19,7 +19,8 @@ referencias:
     citacao: Gaudium et Spes 45
     url: https://www.vatican.va/archive/hist_councils/ii_vatican_council/documents/vat-ii_const_19651207_gaudium-et-spes_po.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 
 **Alfa** (Α) e **Ômega** (Ω) são a primeira e a última letras do alfabeto grego. Juntas, querem dizer "o começo e o fim".

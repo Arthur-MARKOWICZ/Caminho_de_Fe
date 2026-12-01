@@ -12,8 +12,9 @@ referencias:
   - tipo: magisterio
     citacao: Bento XVI, Audiência Geral de 02/01/2008 (A divina maternidade de Maria)
     url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2008/documents/hf_ben-xvi_aud_20080102.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 Em 451 os bispos se reuniram em concílio na cidade de Calcedônia.

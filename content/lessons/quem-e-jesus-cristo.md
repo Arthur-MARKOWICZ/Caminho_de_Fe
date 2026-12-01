@@ -11,8 +11,9 @@ referencias:
   - tipo: catecismo
     citacao: CIC §571, §638–639, §681–682
     url: https://www.vatican.va/archive/cathechism_po/index_new/p1s2cap2_422-682_po.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 # Quem é Jesus Cristo?

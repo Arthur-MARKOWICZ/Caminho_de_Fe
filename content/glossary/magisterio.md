@@ -8,7 +8,8 @@ referencias:
     citacao: "CIC §85–86"
     url: https://www.vatican.va/archive/cathechism_po/index_new/p1s1c2_50-141_po.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 **Magistério** é a função de ensinar com autoridade que a Igreja atribui aos bispos em comunhão com o Papa, sucessor de Pedro.
 

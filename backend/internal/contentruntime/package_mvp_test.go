@@ -37,7 +37,7 @@ const (
 )
 
 // checkMVPPackage returns one problem per violation, each naming the item.
-func checkMVPPackage(rt *Runtime) []string {
+func checkMVPPackage(pkg *Package) []string {
 	var problems []string
 	add := func(format string, args ...any) {
 		problems = append(problems, fmt.Sprintf(format, args...))
@@ -45,7 +45,7 @@ func checkMVPPackage(rt *Runtime) []string {
 
 	trails := map[string]Trail{}
 	lessonIDs := map[string]bool{}
-	for _, t := range rt.content().catalog.Trails {
+	for _, t := range pkg.catalog.Trails {
 		trails[t.ID] = t
 		for _, c := range t.Courses {
 			for _, m := range c.Modules {
@@ -82,7 +82,7 @@ func checkMVPPackage(rt *Runtime) []string {
 
 	questions := 0
 	for id := range lessonIDs {
-		lesson, ok := rt.content().lessons[id]
+		lesson, ok := pkg.lessons[id]
 		if !ok {
 			continue
 		}
@@ -90,11 +90,11 @@ func checkMVPPackage(rt *Runtime) []string {
 			add("lição %q sem quiz", id)
 			continue
 		}
-		if q := len(rt.content().quizzes[lesson.QuizID].Questions); q < mvpMinQuizQuestions {
+		if q := len(pkg.quizzes[lesson.QuizID].Questions); q < mvpMinQuizQuestions {
 			add("quiz %q tem %d pergunta(s), esperado ao menos %d", lesson.QuizID, q, mvpMinQuizQuestions)
 		}
 	}
-	for _, quiz := range rt.content().quizzes {
+	for _, quiz := range pkg.quizzes {
 		questions += len(quiz.Questions)
 	}
 	if questions < mvpMinQuestions {
@@ -102,7 +102,7 @@ func checkMVPPackage(rt *Runtime) []string {
 	}
 
 	symbols := 0
-	for _, e := range rt.content().library.entries {
+	for _, e := range pkg.library.entries {
 		if e.CategoryID == mvpSymbolsCategory {
 			symbols++
 		}
@@ -110,39 +110,44 @@ func checkMVPPackage(rt *Runtime) []string {
 	if symbols < mvpMinSymbols {
 		add("categoria %q tem %d entradas, esperado ao menos %d", mvpSymbolsCategory, symbols, mvpMinSymbols)
 	}
-	if n := len(rt.content().timeline.events); n < mvpMinTimelineEvents {
+	if n := len(pkg.timeline.events); n < mvpMinTimelineEvents {
 		add("linha do tempo tem %d eventos, esperado ao menos %d", n, mvpMinTimelineEvents)
 	}
 
-	problems = append(problems, checkPublished(rt)...)
+	problems = append(problems, checkPublished(pkg)...)
 	return problems
 }
 
-// checkPublished reports every item that is not published and every
-// doctrinal item without a primary reference.
-func checkPublished(rt *Runtime) []string {
+// checkPublished reports every item that is not published, every doctrinal
+// item without a primary reference, and every item without a named editor.
+// Editor is required for the repository package check only; parseEditorial
+// still treats it as optional for derived published status.
+func checkPublished(pkg *Package) []string {
 	var problems []string
 	check := func(kind, id string, ed Editorial) {
 		if ed.Status != EditorialPublished {
 			problems = append(problems, fmt.Sprintf("%s %q está %s", kind, id, ed.Status))
 		}
+		if strings.TrimSpace(ed.Editor) == "" {
+			problems = append(problems, fmt.Sprintf("%s %q sem responsavelEditorial", kind, id))
+		}
 		if ed.Nature == NatureDoctrinal && !hasPrimaryReference(ed) {
 			problems = append(problems, fmt.Sprintf("%s %q é doutrinaria sem referência primária", kind, id))
 		}
 	}
-	for id, l := range rt.content().lessons {
+	for id, l := range pkg.lessons {
 		check("lição", id, l.Editorial)
 	}
-	for id, q := range rt.content().quizzes {
+	for id, q := range pkg.quizzes {
 		check("quiz", id, q.Editorial)
 	}
-	for _, e := range rt.content().library.entries {
+	for _, e := range pkg.library.entries {
 		check("entrada da biblioteca", e.ID, e.Editorial)
 	}
-	for _, g := range rt.content().glossary {
+	for _, g := range pkg.glossary {
 		check("termo do glossário", g.ID, g.Editorial)
 	}
-	for _, ev := range rt.content().timeline.events {
+	for _, ev := range pkg.timeline.events {
 		check("evento", ev.ID, ev.Editorial)
 	}
 	return problems
@@ -158,8 +163,8 @@ func hasPrimaryReference(ed Editorial) bool {
 }
 
 func TestRepositoryPackageMeetsMVPScope(t *testing.T) {
-	rt := mustLoad(t, repositoryContentDir(t))
-	for _, p := range checkMVPPackage(rt) {
+	pkg := mustBuildPackage(t, repositoryContentDir(t))
+	for _, p := range checkMVPPackage(pkg) {
 		t.Error(p)
 	}
 }
@@ -224,14 +229,14 @@ func TestMVPCheckDetectsMissingTrail(t *testing.T) {
 		}
 		c.Trails = kept
 	})
-	assertProblem(t, checkMVPPackage(mustLoad(t, dir)), `trilha "sacramentos" ausente`)
+	assertProblem(t, checkMVPPackage(mustBuildPackage(t, dir)), `trilha "sacramentos" ausente`)
 }
 
 func TestMVPCheckDetectsLessonWithoutQuiz(t *testing.T) {
 	dir := copyRepositoryContent(t)
 	lessonID := firstCatalogLesson(t, dir)
 	removeQuizFromLesson(t, dir, lessonID)
-	assertProblem(t, checkMVPPackage(mustLoad(t, dir)), `lição "`+lessonID+`" sem quiz`)
+	assertProblem(t, checkMVPPackage(mustBuildPackage(t, dir)), `lição "`+lessonID+`" sem quiz`)
 }
 
 func TestMVPCheckDetectsDraftAndSecondaryOnlyDoctrine(t *testing.T) {
@@ -255,8 +260,9 @@ referencias:
 ---
 Termo com fonte só secundária.
 `)
-	problems := checkPublished(mustLoad(t, dir))
+	problems := checkPublished(mustBuildPackage(t, dir))
 	assertProblem(t, problems, `termo do glossário "rascunho" está draft`)
+	assertProblem(t, problems, `termo do glossário "rascunho" sem responsavelEditorial`)
 	assertProblem(t, problems, `termo do glossário "doutrina" é doutrinaria sem referência primária`)
 	for _, p := range problems {
 		if strings.Contains(p, `"doutrina" está`) {
@@ -265,9 +271,43 @@ Termo com fonte só secundária.
 	}
 }
 
+func TestPublishedCheckDetectsMissingEditor(t *testing.T) {
+	dir := copyRepositoryContent(t)
+	lessonID := firstCatalogLesson(t, dir)
+	clearEditorInFile(t, filepath.Join(dir, "lessons", lessonID+".md"))
+	problems := checkPublished(mustBuildPackage(t, dir))
+	assertProblem(t, problems, `lição "`+lessonID+`" sem responsavelEditorial`)
+}
+
+func TestPublishedCheckDetectsBlankEditor(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, dir, "catalog.yaml", "trails: []\n")
+	writeFile(t, dir, "glossary/em-branco.md", `---
+id: em-branco
+termo: Em branco
+natureza: historica
+responsavelEditorial: "   "
+classificacaoTematica: glossario
+dataPublicacao: 2026-11-17
+dataUltimaRevisao: 2026-11-17
+referencias:
+  - tipo: catecismo
+    citacao: "§1"
+---
+Termo com editor só whitespace.
+`)
+	problems := checkPublished(mustBuildPackage(t, dir))
+	assertProblem(t, problems, `termo do glossário "em-branco" sem responsavelEditorial`)
+	for _, p := range problems {
+		if strings.Contains(p, `"em-branco" está`) {
+			t.Errorf("termo publicado reportado como draft: %s", p)
+		}
+	}
+}
+
 func TestFixtureKeepsDrafts(t *testing.T) {
-	rt := mustLoad(t, fixtureContentDir(t))
-	if len(checkPublished(rt)) == 0 {
+	pkg := mustBuildPackage(t, fixtureContentDir(t))
+	if len(checkPublished(pkg)) == 0 {
 		t.Fatal("fixture de teste deveria conter drafts")
 	}
 }
@@ -281,6 +321,17 @@ func repositoryContentDir(t *testing.T) string {
 		t.Fatal("runtime.Caller failed")
 	}
 	return filepath.Clean(filepath.Join(filepath.Dir(file), "..", "..", "..", "content"))
+}
+
+// mustBuildPackage loads content via Build only (no Postgres). Use for MVP /
+// publication checks that inspect the package graph.
+func mustBuildPackage(t *testing.T, contentDir string) *Package {
+	t.Helper()
+	pkg, err := Build(os.DirFS(contentDir))
+	if err != nil {
+		t.Fatalf("Build(%s): %v", contentDir, err)
+	}
+	return pkg
 }
 
 func copyRepositoryContent(t *testing.T) string {
@@ -374,6 +425,31 @@ func writeFile(t *testing.T, dir, rel, content string) {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// clearEditorInFile removes the responsavelEditorial line so the item loads
+// without an editor (derived published status may still hold).
+func clearEditorInFile(t *testing.T, path string) {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var kept []string
+	removed := false
+	for _, line := range strings.Split(string(data), "\n") {
+		if strings.HasPrefix(strings.TrimSpace(line), "responsavelEditorial:") {
+			removed = true
+			continue
+		}
+		kept = append(kept, line)
+	}
+	if !removed {
+		t.Fatalf("%s não tem responsavelEditorial para remover", path)
+	}
+	if err := os.WriteFile(path, []byte(strings.Join(kept, "\n")), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }

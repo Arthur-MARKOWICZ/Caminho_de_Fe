@@ -15,7 +15,8 @@ referencias:
     citacao: Pontifícia Comissão de Arqueologia Sacra, The Christian Catacombs
     url: https://www.vatican.va/roman_curia/pontifical_commissions/archeo/inglese/documents/rc_com_archeo_doc_20011010_cataccrist_en.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 
 A pomba é um dos símbolos do **Espírito Santo**, a terceira Pessoa da Santíssima Trindade. O Catecismo da Igreja Católica diz que usar a pomba para indicar o Espírito Santo é uma tradição da iconografia cristã (CIC §701). Iconografia é o conjunto de imagens usadas na arte religiosa.

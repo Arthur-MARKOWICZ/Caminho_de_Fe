@@ -16,8 +16,9 @@ referencias:
   - tipo: magisterio
     citacao: João Paulo II, Audiência Geral de 04/07/1979
     url: https://www.vatican.va/content/john-paul-ii/pt/audiences/1979/documents/hf_jp-ii_aud_19790704.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 Nos primeiros séculos, ser cristão podia custar a vida. Chamamos de **mártir** quem morre por causa da fé.

@@ -13,7 +13,8 @@ referencias:
     citacao: Pio XII, Haurietis Aquas, 1, 27, 47, 51–52
     url: https://www.vatican.va/content/pius-xii/pt/encyclicals/documents/hf_p-xii_enc_15051956_haurietis-aquas.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 
 O Sagrado Coração de Jesus é a imagem do coração de Cristo, muitas vezes mostrado ferido. Ele é símbolo do amor de Jesus por Deus Pai e por todas as pessoas.

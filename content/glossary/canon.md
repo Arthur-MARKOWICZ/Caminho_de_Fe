@@ -8,7 +8,8 @@ referencias:
     citacao: "CIC §120, §138"
     url: https://www.vatican.va/archive/cathechism_po/index_new/p1s1c2_50-141_po.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 **Cânon** é a lista dos livros que a Igreja reconhece como inspirados e que formam a Bíblia.
 

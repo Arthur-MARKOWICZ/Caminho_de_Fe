@@ -19,8 +19,9 @@ referencias:
   - tipo: magisterio
     citacao: Bento XVI, Audiência Geral de 13/01/2010
     url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2010/documents/hf_ben-xvi_aud_20100113.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 A **universidade** como a conhecemos nasceu na Europa medieval. A palavra latina *universitas* lembra a ideia de um todo e de uma comunidade, como observou o papa Francisco em Bolonha.

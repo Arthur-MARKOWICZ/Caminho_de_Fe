@@ -29,8 +29,9 @@ referencias:
   - tipo: outra
     citacao: Vatican News, Os 400 anos da Congregação de Propaganda Fide (jan. 2022)
     url: https://www.vaticannews.va/pt/vaticano/news/2022-01/congregacao-propaganda-fide-400-anos.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 # A expansão missionária

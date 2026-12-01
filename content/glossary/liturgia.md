@@ -14,7 +14,8 @@ referencias:
     citacao: "CIC §1346"
     url: https://www.vatican.va/archive/cathechism_po/index_new/p2s2cap1_1210-1419_po.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 **Liturgia** é, segundo o Catecismo, a participação do povo de Deus na obra que o próprio Deus realiza (CIC §1069).
 

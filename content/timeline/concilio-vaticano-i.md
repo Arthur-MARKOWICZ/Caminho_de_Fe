@@ -22,8 +22,9 @@ referencias:
   - tipo: outra
     citacao: Vatican News, Santo do dia, Beato Pio IX (7 de fevereiro)
     url: https://www.vaticannews.va/pt/santo-do-dia/02/07/b--pio-ix--papa.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 O **Concílio Vaticano I** foi convocado pelo papa Pio IX com a bula *Aeterni Patris*, de 29 de junho de 1868.

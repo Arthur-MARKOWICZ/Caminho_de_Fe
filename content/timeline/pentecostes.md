@@ -16,8 +16,9 @@ referencias:
   - tipo: magisterio
     citacao: Bento XVI, Angelus de 18/09/2011
     url: https://www.vatican.va/content/benedict-xvi/pt/angelus/2011/documents/hf_ben-xvi_ang_20110918.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 **Pentecostes** é o dia, ao fim das sete semanas depois da Páscoa, em que a Igreja lembra a vinda do Espírito Santo sobre os discípulos de Jesus. O relato está no capítulo 2 do livro dos Atos dos Apóstolos.

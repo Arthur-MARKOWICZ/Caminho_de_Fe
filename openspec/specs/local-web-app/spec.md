@@ -225,3 +225,142 @@ The local web app SHALL present levels only as "Nível" followed by the number, 
 - **GIVEN** a learner at level 3
 - **WHEN** the home screen shows the level
 - **THEN** it reads "Nível 3"
+
+### Requirement: Learner can sign up, sign in, and sign out
+The web app SHALL provide screens to register and to sign in with email and password, and a control to sign out. The header SHALL show whether the learner is signed in, based on the current account.
+
+#### Scenario: Sign in shows the signed-in state
+- **GIVEN** a registered learner
+- **WHEN** the learner signs in
+- **THEN** the header shows the signed-in state
+
+#### Scenario: Sign out returns to the visitor state
+- **GIVEN** a signed-in learner
+- **WHEN** the learner signs out
+- **THEN** the header shows the visitor state
+
+### Requirement: Reading stays open and account actions invite to sign in
+Without an account, the web app SHALL still show catalog, lessons, library, glossary, and timeline. In place of marking a lesson completed, favoriting, and showing progress and XP, it SHALL show an invitation to sign in. After a quiz submitted without an account, the result SHALL show the correction and a message that signing in is needed to save progress and earn XP.
+
+#### Scenario: Visitor sees an invitation instead of the complete control
+- **GIVEN** a visitor on a lesson without a quiz
+- **THEN** the screen shows an invitation to sign in instead of the complete control
+
+#### Scenario: Visitor quiz result
+- **WHEN** a visitor submits a quiz
+- **THEN** the screen shows the correction and the message to sign in to save progress
+
+### Requirement: Expired session returns the learner to the invitation
+When any request answers 401 `auth_required`, the web app SHALL clear its signed-in state and show the invitation to sign in, from one single handling point.
+
+#### Scenario: Session expires while browsing
+- **GIVEN** a signed-in learner whose session has expired
+- **WHEN** the learner completes a lesson
+- **THEN** the app shows the signed-out state and the invitation to sign in
+
+### Requirement: Timeline is reachable from every screen
+The local web app SHALL offer, on every screen, navigation to the timeline page.
+
+#### Scenario: Header link opens the timeline
+- **GIVEN** the learner is on a lesson screen
+- **WHEN** the learner uses the timeline link
+- **THEN** the timeline page opens
+
+### Requirement: Timeline page groups events by century
+The timeline page SHALL list events in the order the runtime provides, each with its date label, title, and summary, grouped under a heading per century of the event's start year. Centuries before Christ SHALL be labelled as such. When there are no events, the page SHALL say so.
+
+#### Scenario: Events appear under their century
+- **GIVEN** events in years -4, 313, 325, and 1054
+- **WHEN** the learner opens the timeline page
+- **THEN** the headings are, in order, century I a.C., century IV, and century XI
+- **AND** the events from 313 and 325 both appear under century IV
+
+#### Scenario: Century boundaries
+- **WHEN** the century of a start year is computed
+- **THEN** year 100 is century I, year 101 is century II, year -1 is century I a.C., and year -100 is century I a.C.
+
+### Requirement: Timeline event screen shows the explanation
+Opening an event from the timeline SHALL show its title, date label, and Markdown explanation rendered as readable text, with a way back to the timeline. An unknown event SHALL show a not-found message.
+
+#### Scenario: Event opens from the list
+- **GIVEN** the timeline page lists event `edito-de-milao`
+- **WHEN** the learner opens it
+- **THEN** the event screen shows its title, date label, and rendered explanation
+
+#### Scenario: Unknown event shows not found
+- **WHEN** the learner opens the event screen for an unknown identifier
+- **THEN** the screen states that the event was not found
+
+### Requirement: Library and glossary are reachable from every screen
+The local web app SHALL offer, on every screen, navigation to the library page and to the glossary page.
+
+#### Scenario: Header links open library and glossary
+- **GIVEN** the learner is on a lesson screen
+- **WHEN** the learner uses the library link
+- **THEN** the library page opens
+- **AND** the glossary link is also available
+
+### Requirement: Library page filters by category
+The library page SHALL list entry summaries and offer one filter per declared category plus an option for all categories. Choosing a category SHALL show only that category's entries.
+
+#### Scenario: Category filter restricts the list
+- **GIVEN** entries in categories `simbolos` and `liturgia`
+- **WHEN** the learner chooses the `simbolos` filter
+- **THEN** only `simbolos` entries are listed
+- **AND** choosing all categories lists every entry again
+
+### Requirement: Library page searches title and summary
+The library page SHALL offer a text search over entry title and summary that ignores accents and letter case, combined with the active category filter. When nothing matches, the page SHALL say so.
+
+#### Scenario: Unaccented query finds accented title
+- **GIVEN** an entry titled `Pomba do Espírito`
+- **WHEN** the learner searches `espirito`
+- **THEN** that entry is listed
+
+#### Scenario: Search with no match says so
+- **GIVEN** the library page with entries
+- **WHEN** the learner searches a text that matches no entry
+- **THEN** the page states that nothing was found
+
+### Requirement: Library entry screen shows the full entry
+Opening an entry from the library SHALL show its title, category, and Markdown body rendered as readable text, with a way back to the library. An unknown entry SHALL show a not-found message.
+
+#### Scenario: Entry opens from the list
+- **GIVEN** the library page lists entry `cruz`
+- **WHEN** the learner opens it
+- **THEN** the entry screen shows its title, category, and rendered body
+
+### Requirement: Glossary page lists and searches terms
+The glossary page SHALL list every term with its rendered definition in alphabetical order and offer a text search over term and definition that ignores accents and letter case. When nothing matches, the page SHALL say so.
+
+#### Scenario: Search narrows the glossary
+- **GIVEN** terms `Eucaristia` and `Diácono`
+- **WHEN** the learner searches `diacono`
+- **THEN** only `Diácono` is listed with its definition
+
+### Requirement: App opens locally without a remote backend
+The learner SHALL be able to open Caminhos da Fé in a web browser on the local machine without depending on any remote backend or hosted service.
+
+#### Scenario: Open the app on the local machine
+- **GIVEN** the local application is running on the learner's machine
+- **WHEN** the learner opens the application in the browser
+- **THEN** the application loads successfully
+- **AND** no remote backend is required for that load
+
+### Requirement: First lesson is displayed in the browser
+The local web app SHALL display the title and body of the lesson exposed by the Content Runtime so the learner can read it in the browser.
+
+#### Scenario: Lesson from the runtime appears in the UI
+- **GIVEN** the Content Runtime exposes a lesson with a title and a body
+- **WHEN** the learner opens the application in the browser
+- **THEN** the lesson title is visible
+- **AND** the lesson body is visible as readable content (not as raw package file paths)
+
+### Requirement: MVP stack is recorded in the repository
+The repository SHALL record, in versioned documentation, that the MVP is a local web app and which language and framework it uses, so a contributor can start the app without guessing the stack.
+
+#### Scenario: Contributor finds how to run the local app
+- **GIVEN** a clone of the repository
+- **WHEN** a contributor reads the versioned project documentation at the repository root
+- **THEN** the documentation states that the MVP runs locally in the browser
+- **AND** it names the language and framework chosen for the MVP

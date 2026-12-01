@@ -8,7 +8,8 @@ referencias:
     citacao: "CIC §78, §83"
     url: https://www.vatican.va/archive/cathechism_po/index_new/p1s1c2_50-141_po.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 **Tradição** é o nome que a Igreja dá à transmissão viva do Evangelho, feita no Espírito Santo, distinta da Sagrada Escritura, mas estreitamente ligada a ela (CIC §78).
 

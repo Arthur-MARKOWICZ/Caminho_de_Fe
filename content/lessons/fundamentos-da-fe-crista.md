@@ -14,8 +14,9 @@ referencias:
   - tipo: catecismo
     citacao: CIC §199
     url: https://www.vatican.va/archive/cathechism_po/index_new/p1s2c1_198-421_po.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 # Fundamentos da fé cristã — o Credo

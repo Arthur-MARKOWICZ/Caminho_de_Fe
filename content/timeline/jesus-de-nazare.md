@@ -23,8 +23,9 @@ referencias:
   - tipo: outra
     citacao: L'Osservatore Romano, Frédéric Manns, "Giuseppe, il santo silenzioso" (dez. 2021)
     url: https://www.osservatoreromano.va/it/news/2021-12/quo-277/giuseppe-il-santo-silenzioso.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 As datas deste evento são **aproximadas**: os evangelhos não marcam anos como fazemos hoje.

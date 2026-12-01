@@ -17,8 +17,9 @@ referencias:
   - tipo: magisterio
     citacao: Bento XVI, Audiência Geral de 05/03/2008 (São Leão Magno)
     url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2008/documents/hf_ben-xvi_aud_20080305.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 # Os primeiros concílios

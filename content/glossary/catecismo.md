@@ -8,7 +8,8 @@ referencias:
     citacao: "CIC §11"
     url: https://www.vatican.va/archive/cathechism_po/index_new/prologo%201-25_po.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 O **Catecismo da Igreja Católica** (abreviado **CIC**) é o livro que apresenta, de forma organizada e resumida, o essencial da doutrina católica sobre a fé e sobre a moral.
 

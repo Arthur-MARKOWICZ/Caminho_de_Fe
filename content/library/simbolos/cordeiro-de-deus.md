@@ -20,7 +20,8 @@ referencias:
     citacao: Instrução Geral do Missal Romano, 83
     url: https://www.vatican.va/roman_curia/congregations/ccdds/documents/rc_con_ccdds_doc_20030317_ordinamento-messale_it.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 
 "Cordeiro de Deus" é um título dado a Jesus na Bíblia. Ao ver Jesus, João Batista disse: "Eis o Cordeiro de Deus, que tira o pecado do mundo" (Jo 1,29).

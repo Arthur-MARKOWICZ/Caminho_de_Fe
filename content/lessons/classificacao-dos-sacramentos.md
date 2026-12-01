@@ -15,7 +15,8 @@ referencias:
     citacao: CIC §1533–1535
     url: https://www.vatican.va/archive/cathechism_po/index_new/p2s2cap3_1533-1666_po.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 
 # Classificação dos sacramentos

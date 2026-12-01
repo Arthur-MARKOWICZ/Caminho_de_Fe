@@ -12,8 +12,9 @@ referencias:
   - tipo: outra
     citacao: Declaração conjunta da Federação Luterana Mundial e do Pontifício Conselho para a Promoção da Unidade dos Cristãos (31/10/2017)
     url: https://press.vatican.va/content/salastampa/en/bollettino/pubblico/2017/10/31/171031a.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 A **Reforma** é o movimento do século XVI que levou à separação entre católicos e luteranos.

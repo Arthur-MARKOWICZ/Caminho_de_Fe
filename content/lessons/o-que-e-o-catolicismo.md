@@ -11,8 +11,9 @@ referencias:
   - tipo: catecismo
     citacao: CIC §816, §819, §830–831, §838, §870
     url: https://www.vatican.va/archive/cathechism_po/index_new/p1s2cap3_683-1065_po.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 # O que é o Catolicismo?

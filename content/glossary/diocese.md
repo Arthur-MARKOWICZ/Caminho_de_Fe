@@ -8,7 +8,8 @@ referencias:
     citacao: "CIC §833, §886"
     url: https://www.vatican.va/archive/cathechism_po/index_new/p1s2cap3_683-1065_po.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 **Diocese** é a principal forma de **Igreja particular**: uma comunidade de fiéis em comunhão de fé e de sacramentos com o seu bispo, ordenado na sucessão apostólica (CIC §833).
 

@@ -11,8 +11,9 @@ referencias:
   - tipo: concilio
     citacao: Dei Verbum 11, 12, 21
     url: https://www.vatican.va/archive/hist_councils/ii_vatican_council/documents/vat-ii_const_19651118_dei-verbum_po.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 # A Bíblia e sua importância

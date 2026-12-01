@@ -12,8 +12,9 @@ referencias:
   - tipo: outra
     citacao: Ordem Equestre do Santo Sepulcro, Newsletter 75 (jan. 2025), "The Origins of the Jubilee"
     url: https://www.vatican.va/roman_curia/institutions_connected/oessh/newsletter/news-letter75_en.pdf
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 Um **Jubileu**, ou **Ano Santo**, é um ano especial em que a Igreja convida os fiéis à peregrinação e ao perdão.

@@ -10,7 +10,8 @@ referencias:
     citacao: Instrução Geral do Missal Romano, 345–347
     url: https://www.vatican.va/roman_curia/congregations/ccdds/documents/rc_con_ccdds_doc_20030317_ordinamento-messale_it.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 
 Quem vai à Missa em épocas diferentes do ano percebe que a cor das vestes do sacerdote muda. Essas são as **cores litúrgicas**.

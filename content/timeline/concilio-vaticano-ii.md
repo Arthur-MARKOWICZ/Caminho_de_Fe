@@ -22,8 +22,9 @@ referencias:
   - tipo: magisterio
     citacao: João XXIII, Discurso de encerramento do primeiro período do Concílio (08/12/1962)
     url: https://www.vatican.va/content/john-xxiii/it/speeches/1962/documents/hf_j-xxiii_spe_19621208_closing-i-period.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 O **Concílio Vaticano II** reuniu os bispos do mundo inteiro em Roma, entre 1962 e 1965.

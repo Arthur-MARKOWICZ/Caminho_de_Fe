@@ -17,8 +17,9 @@ referencias:
   - tipo: magisterio
     citacao: Bento XVI, Audiência Geral de 13/01/2010 (As Ordens Mendicantes)
     url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2010/documents/hf_ben-xvi_aud_20100113.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 # A Igreja na Idade Média

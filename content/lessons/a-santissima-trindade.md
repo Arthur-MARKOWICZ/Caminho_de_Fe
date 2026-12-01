@@ -8,8 +8,9 @@ referencias:
   - tipo: catecismo
     citacao: CIC §232–234, §237, §240, §243, §245, §249–255, §258, §262, §265, §267
     url: https://www.vatican.va/archive/cathechism_po/index_new/p1s2c1_198-421_po.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 # A Santíssima Trindade

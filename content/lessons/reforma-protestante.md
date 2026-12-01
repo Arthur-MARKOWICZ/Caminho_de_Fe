@@ -26,8 +26,9 @@ referencias:
   - tipo: outra
     citacao: L'Osservatore Romano, Kurt Koch, O caminho ecuménico rumo a Augsburgo 2030 (fev. 2026)
     url: https://www.osservatoreromano.va/pt/news/2026-02/por-002/o-caminho-ecumenico-rumo-a-augsburgo-2030.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 # A Reforma Protestante

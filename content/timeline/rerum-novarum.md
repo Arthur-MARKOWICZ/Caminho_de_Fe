@@ -12,8 +12,9 @@ referencias:
   - tipo: magisterio
     citacao: Leão XIII, Rerum Novarum (15/05/1891)
     url: https://www.vatican.va/content/leo-xiii/pt/encyclicals/documents/hf_l-xiii_enc_15051891_rerum-novarum.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 Uma **encíclica** é uma carta do papa dirigida a toda a Igreja. A *Rerum Novarum*, do papa Leão XIII, é de 15 de maio de 1891.

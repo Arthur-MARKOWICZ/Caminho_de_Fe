@@ -6,6 +6,8 @@ resumo: O peixe foi usado na arte cristã antiga para indicar Cristo; a palavra 
 natureza: historica
 classificacaoTematica: simbolos
 referencias:
+  - tipo: biblia
+    citacao: Mt 4,19
   - tipo: outra
     citacao: Pontifícia Comissão de Arqueologia Sacra, The Christian Catacombs
     url: https://www.vatican.va/roman_curia/pontifical_commissions/archeo/inglese/documents/rc_com_archeo_doc_20011010_cataccrist_en.html
@@ -13,7 +15,8 @@ referencias:
     citacao: Boletim do Sínodo dos Bispos, X Assembleia Geral Ordinária (2001), n. 02, "The Synod Chapel"
     url: https://www.vatican.va/news_services/press/sinodo/documents/bollettino_20_x-ordinaria-2001/02_inglese/b02_02.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 
 O peixe é um símbolo antigo usado pelos cristãos para representar Jesus Cristo. O símbolo parte da palavra grega que significa "peixe".

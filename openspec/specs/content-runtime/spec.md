@@ -153,11 +153,80 @@ After a new runtime instance is opened against the same learner store and packag
 - **THEN** the favorites list contains the lesson with the quiz
 - **AND** the total XP is 160 at level 2
 
-### Requirement: Progress recorded before XP existed is credited once
-When the runtime opens a learner store that has lesson completions or quiz attempts recorded before XP existed, it SHALL award the XP those actions would have earned under the XP rules, replaying attempts in submission order, exactly once.
+### Requirement: Runtime exposes the timeline from the package
+The Content Runtime SHALL expose the timeline list in chronological order with derived date labels, and each event in full by identifier, from the loaded package. Requesting an unknown event SHALL fail distinguishably.
 
-#### Scenario: Existing store is upgraded
-- **GIVEN** a learner store, recorded before XP existed, with one completed lesson without a quiz and, for another lesson's quiz, a failing attempt scoring 50 followed by a passing attempt scoring 100 that completed that lesson
-- **WHEN** the runtime opens that store
-- **THEN** the total XP is 160 (30 + 30 for the two completed lessons, 50 + 50 for the attempts)
-- **AND** opening the store again leaves the total unchanged
+#### Scenario: Timeline fixture to ordered events
+- **GIVEN** a package fixture whose timeline files, in file order, are an event in 1054, an approximate event in year -4, and an event from 1545 to 1563
+- **WHEN** the application requests the timeline through the runtime
+- **THEN** it receives the events in the order -4, 1054, 1545 with labels `c. 4 a.C.`, `1054`, and `1545–1563`
+- **AND** requesting each listed identifier returns that event with its explanation
+
+### Requirement: Timeline payloads stay content-only
+Timeline documents MUST be educational content only and MUST NOT carry learner state. Reading them MUST NOT write to the learner store.
+
+#### Scenario: Reading the timeline leaves progress unchanged
+- **GIVEN** a learner store with recorded progress
+- **WHEN** the application reads the timeline and an event
+- **THEN** progress read afterward is unchanged
+
+### Requirement: Runtime exposes the library from the package
+The Content Runtime SHALL expose the library list with categories and entry summaries, and each entry in full by identifier, from the loaded package. Requesting an unknown entry SHALL fail distinguishably.
+
+#### Scenario: Library fixture to retrievable entries
+- **GIVEN** a package fixture with two categories and entries in each
+- **WHEN** the application requests the library through the runtime
+- **THEN** it receives both categories in package order and every entry summary
+- **AND** requesting each listed identifier returns that entry with its body
+
+### Requirement: Runtime exposes the glossary from the package
+The Content Runtime SHALL expose every glossary term with its definition, in alphabetical order, from the loaded package.
+
+#### Scenario: Glossary fixture to retrievable terms
+- **GIVEN** a package fixture with three glossary terms
+- **WHEN** the application requests the glossary through the runtime
+- **THEN** it receives the three terms in alphabetical order with their definitions
+
+### Requirement: Library and glossary payloads stay content-only
+Library and glossary documents MUST be educational content only and MUST NOT carry learner state. Reading them MUST NOT write to the learner store.
+
+#### Scenario: Reading the library leaves progress unchanged
+- **GIVEN** a learner store with recorded progress
+- **WHEN** the application reads the library, an entry, and the glossary
+- **THEN** progress read afterward is unchanged
+
+### Requirement: Runtime is the only reader of the content package
+The Content Runtime SHALL be the only component that reads the versioned content package. Application clients MUST obtain lesson content from the runtime, not by parsing package files themselves.
+
+#### Scenario: Lesson content reaches the app through the runtime
+- **GIVEN** a content package with a fixture lesson
+- **WHEN** the application requests that lesson
+- **THEN** the Content Runtime loads the lesson from the package
+- **AND** the application receives the lesson from the runtime rather than from direct package file access
+
+### Requirement: Runtime exposes the fixture lesson
+Given a valid content package, the Content Runtime SHALL expose the fixture lesson's stable identifier, title, and Markdown body to the application.
+
+#### Scenario: Fixture yields a visible lesson
+- **GIVEN** a content package fixture that contains one valid lesson
+- **WHEN** the Content Runtime loads that package
+- **THEN** the fixture lesson is visible through the runtime seam
+- **AND** the exposed lesson includes its identifier, title, and Markdown body
+
+### Requirement: Runtime works without a remote backend
+The Content Runtime SHALL load the fixture lesson from the local content package without requiring a remote server or hosted content service.
+
+#### Scenario: Local package is enough to load the lesson
+- **GIVEN** the local content package is present
+- **AND** no remote backend is available
+- **WHEN** the Content Runtime is asked for the fixture lesson
+- **THEN** it returns the lesson from the local package
+
+### Requirement: Missing lesson is a distinguishable failure
+When the requested lesson is not in the loaded package, the Content Runtime SHALL fail in a way the application can distinguish from a successful load. It MUST NOT present an empty or placeholder lesson as a successful result.
+
+#### Scenario: Unknown lesson identifier
+- **GIVEN** a loaded content package that does not contain identifier `unknown-lesson`
+- **WHEN** the application requests the lesson `unknown-lesson`
+- **THEN** the Content Runtime reports a failure
+- **AND** that failure is distinguishable from a successful lesson payload
