@@ -11,7 +11,8 @@ referencias:
     citacao: "Comissão Teológica Internacional, Memória e reconciliação (2000), 5.2"
     url: https://www.vatican.va/roman_curia/congregations/cfaith/cti_documents/rc_con_cfaith_doc_20000307_memory-reconc-itc_po.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 **Reforma** é o nome dado aos acontecimentos do século XVI que levaram à divisão entre os cristãos do Ocidente.
 

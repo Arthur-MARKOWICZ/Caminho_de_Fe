@@ -11,7 +11,8 @@ referencias:
   - tipo: biblia
     citacao: At 8,14-17
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 
 # Confirmação (Crisma)

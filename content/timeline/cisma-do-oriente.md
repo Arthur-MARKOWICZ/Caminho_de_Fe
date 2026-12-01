@@ -15,8 +15,9 @@ referencias:
   - tipo: magisterio
     citacao: Francisco, Mensagem a Bartolomeu I na festa de Santo André (30/11/2015)
     url: https://www.vatican.va/content/francesco/pt/messages/pont-messages/2015/documents/papa-francesco_20151130_messaggio-bartolomeo-s-andrea.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 Um **cisma** é uma separação na Igreja. **Excomunhão** é uma pena que exclui alguém da comunhão da Igreja.

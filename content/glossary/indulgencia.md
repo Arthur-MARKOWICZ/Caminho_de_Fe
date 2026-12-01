@@ -11,7 +11,8 @@ referencias:
     citacao: "Santa Sé, Jubileu 2000, Il Giubileo viaggio nella Storia (1525–1550)"
     url: https://www.vatican.va/jubilee_2000/pilgrim/documents/ju_gp_15052000-6_it.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 **Indulgência** é, segundo o Catecismo, a remissão, diante de Deus, da pena temporal devida aos pecados cuja culpa já foi perdoada (CIC §1471).
 

@@ -14,8 +14,9 @@ referencias:
   - tipo: magisterio
     citacao: Bento XVI, Audiência Geral de 02/06/2010 (São Tomás de Aquino)
     url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2010/documents/hf_ben-xvi_aud_20100602.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 # O nascimento das universidades

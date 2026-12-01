@@ -24,7 +24,8 @@ referencias:
   - tipo: biblia
     citacao: Lc 9,23
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 
 A cruz é o símbolo cristão mais conhecido. Ela recorda a morte de Jesus Cristo, que foi crucificado, e o que a Igreja ensina sobre o sentido dessa morte.

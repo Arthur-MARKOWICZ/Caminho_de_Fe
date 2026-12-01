@@ -1,12 +1,16 @@
 id: o-que-e-a-igreja
 natureza: doutrinaria
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 classificacaoTematica: introducao
 referencias:
   - tipo: catecismo
     citacao: CIC §751–752, §779, §811
     url: https://www.vatican.va/archive/cathechism_po/index_new/p1s2cap3_683-1065_po.html
+  - tipo: concilio
+    citacao: Lumen Gentium 8
+    url: https://www.vatican.va/archive/hist_councils/ii_vatican_council/documents/vat-ii_const_19641121_lumen-gentium_po.html
 pass: 2
 questions:
   - id: significado-de-igreja

@@ -12,8 +12,9 @@ referencias:
   - tipo: magisterio
     citacao: Bento XVI, Audiência Geral de 20/06/2007 (Santo Atanásio)
     url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2007/documents/hf_ben-xvi_aud_20070620.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 Um **concílio ecumênico** é uma reunião dos bispos de toda a Igreja. O de Niceia, em 325, foi o primeiro.

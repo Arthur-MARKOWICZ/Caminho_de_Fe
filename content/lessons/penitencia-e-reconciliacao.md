@@ -11,7 +11,8 @@ referencias:
   - tipo: biblia
     citacao: Jo 20,22-23
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 
 # Penitência e Reconciliação

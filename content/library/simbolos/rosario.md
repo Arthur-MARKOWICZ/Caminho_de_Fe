@@ -19,7 +19,8 @@ referencias:
     citacao: João Paulo II, Rosarium Virginis Mariae, 1, 19, 21, 26, 32–34, 36
     url: https://www.vatican.va/content/john-paul-ii/pt/apost_letters/2002/documents/hf_jp-ii_apl_20021016_rosarium-virginis-mariae.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 
 O Rosário é uma oração católica muito difundida. Ela é feita com o auxílio de um cordão de contas, que também costuma ser chamado de rosário ou de terço.

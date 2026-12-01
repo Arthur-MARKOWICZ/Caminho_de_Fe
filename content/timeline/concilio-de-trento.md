@@ -13,8 +13,9 @@ referencias:
   - tipo: outra
     citacao: Jubileu 2000, Il Giubileo viaggio nella storia (1575)
     url: https://www.vatican.va/jubilee_2000/pilgrim/documents/ju_gp_01062000-6_it.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 O **Concílio de Trento** reuniu os bispos na cidade de Trento, no tempo da Reforma Protestante.

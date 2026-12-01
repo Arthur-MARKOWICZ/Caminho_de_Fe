@@ -20,8 +20,9 @@ referencias:
   - tipo: outra
     citacao: Comissão Teológica Internacional, Memória e reconciliação (2000), §1.4, §4, §5.1, §5.3
     url: https://www.vatican.va/roman_curia/congregations/cfaith/cti_documents/rc_con_cfaith_doc_20000307_memory-reconc-itc_po.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 # As Cruzadas

@@ -5,10 +5,11 @@ natureza: doutrinaria
 classificacaoTematica: glossario
 referencias:
   - tipo: catecismo
-    citacao: "CIC §185–188"
+    citacao: "CIC §187–188"
     url: https://www.vatican.va/archive/cathechism_po/index_new/p1s2_185-197_po.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 **Credo** é o resumo, em poucas frases, das principais verdades da fé cristã.
 

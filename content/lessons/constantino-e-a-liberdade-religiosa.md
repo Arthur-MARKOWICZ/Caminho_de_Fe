@@ -23,8 +23,9 @@ referencias:
   - tipo: outra
     citacao: Vatican News, Due secoli fa l'incendio che distrusse la Basilica di San Paolo (jul. 2023)
     url: https://www.vaticannews.va/it/vaticano/news/2023-07/200-anni-incendio-basilica-san-paolo-1823-storia-pio-ix.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 # Constantino e a liberdade religiosa

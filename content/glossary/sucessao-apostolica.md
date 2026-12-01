@@ -8,7 +8,8 @@ referencias:
     citacao: "CIC §861–862"
     url: https://www.vatican.va/archive/cathechism_po/index_new/p1s2cap3_683-1065_po.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 **Sucessão apostólica** é a continuidade, ensinada pela Igreja, entre os Apóstolos e os bispos que os sucedem como pastores.
 

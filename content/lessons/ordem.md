@@ -11,7 +11,8 @@ referencias:
   - tipo: biblia
     citacao: 2 Tm 1,6
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 
 # Ordem

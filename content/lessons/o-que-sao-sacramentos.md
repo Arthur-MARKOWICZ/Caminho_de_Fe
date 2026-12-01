@@ -14,7 +14,8 @@ referencias:
   - tipo: biblia
     citacao: Mt 28,19
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 
 # O que são os sacramentos

@@ -11,7 +11,8 @@ referencias:
     citacao: "Leão XIV, In unitate fidei (2025), 4"
     url: https://www.vatican.va/content/leo-xiv/pt/apost_letters/documents/20251123-in-unitate-fidei.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 **Concílio ecumênico** é uma assembleia dos bispos de toda a Igreja, em união com o Papa. "Ecumênico" quer dizer universal, como explica Leão XIV na carta *In unitate fidei* (n. 4).
 

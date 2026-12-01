@@ -14,7 +14,8 @@ referencias:
   - tipo: biblia
     citacao: Tg 5,14-15
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 
 # Unção dos Enfermos

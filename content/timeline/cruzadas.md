@@ -26,8 +26,9 @@ referencias:
   - tipo: magisterio
     citacao: João Paulo II, Visita ao Arcebispo de Atenas, 04/05/2001 (em francês)
     url: https://www.vatican.va/content/john-paul-ii/fr/speeches/2001/may/documents/hf_jp-ii_spe_20010504_archbishop-athens.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 **Cruzadas** é o nome dado a expedições armadas da Idade Média ligadas à libertação de Jerusalém e ao acesso dos cristãos aos **Lugares Santos** (os lugares da vida de Jesus).

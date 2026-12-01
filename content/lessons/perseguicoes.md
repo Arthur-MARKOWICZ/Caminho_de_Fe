@@ -23,8 +23,9 @@ referencias:
   - tipo: outra
     citacao: "Mons. Mauro Piacenza, Pontifícia Comissão para os Bens Culturais da Igreja, relatório do projeto PERSECA (21/01/2006)"
     url: https://www.vatican.va/roman_curia/pontifical_commissions/pcchc/documents/rc_com_pcchc_20060121_progetto-perseca_it.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 # As perseguições aos cristãos

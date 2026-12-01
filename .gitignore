@@ -5,3 +5,8 @@ web/dist/
 /backend/server
 data/*.sqlite*
 .pnpm-store/
+
+# Local IDE / scratch junk (not project source)
+.vscode/
+.scratch/lockcheck/
+.scratch/pr-worktrees/

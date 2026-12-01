@@ -8,7 +8,8 @@ referencias:
     citacao: "CIC §882–883"
     url: https://www.vatican.va/archive/cathechism_po/index_new/p1s2cap3_683-1065_po.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 **Papa** é o bispo de Roma e sucessor de São Pedro.
 

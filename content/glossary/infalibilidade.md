@@ -8,7 +8,8 @@ referencias:
     citacao: "CIC §890–891"
     url: https://www.vatican.va/archive/cathechism_po/index_new/p1s2cap3_683-1065_po.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 **Infalibilidade** é o dom (carisma) que, segundo a Igreja, Cristo deu aos pastores para ensinar sem erro em matéria de fé e de costumes.
 

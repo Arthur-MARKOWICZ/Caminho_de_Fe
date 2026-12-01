@@ -15,8 +15,9 @@ referencias:
   - tipo: magisterio
     citacao: João Paulo II, Homilia em Javier, 06/11/1982
     url: https://www.vatican.va/content/john-paul-ii/it/homilies/1982/documents/hf_jp-ii_hom_19821106_missionari-javier.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 Uma **congregação**, na Cúria Romana, é um órgão que ajuda o papa num campo do governo da Igreja. Em 1622 foi criada uma congregação dedicada às missões.

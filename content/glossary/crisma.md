@@ -8,7 +8,8 @@ referencias:
     citacao: "CIC §1285, §1289"
     url: https://www.vatican.va/archive/cathechism_po/index_new/p2s2cap1_1210-1419_po.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 **Crisma** é outro nome do sacramento da **Confirmação**, que, com o Batismo e a Eucaristia, forma os sacramentos da iniciação cristã (CIC §1285).
 

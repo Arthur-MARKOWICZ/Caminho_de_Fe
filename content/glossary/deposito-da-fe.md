@@ -8,7 +8,8 @@ referencias:
     citacao: "CIC §84, §86, §97"
     url: https://www.vatican.va/archive/cathechism_po/index_new/p1s1c2_50-141_po.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 **Depósito da fé** (em latim, *depositum fidei*) é o conjunto daquilo que foi revelado, contido na Tradição e na Sagrada Escritura.
 

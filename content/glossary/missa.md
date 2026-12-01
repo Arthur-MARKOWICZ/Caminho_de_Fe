@@ -8,7 +8,8 @@ referencias:
     citacao: "CIC §1332"
     url: https://www.vatican.va/archive/cathechism_po/index_new/p2s2cap1_1210-1419_po.html
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
+responsavelEditorial: Arthur Markowicz
 ---
 **Missa** (ou Santa Missa) é o nome mais comum da celebração da Eucaristia.
 

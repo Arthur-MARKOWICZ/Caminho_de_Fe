@@ -32,8 +32,9 @@ referencias:
   - tipo: magisterio
     citacao: Pio XII, Carta Apostólica Nosti profecto (06/07/1940), IV centenário da bula Regimini militantis Ecclesiae
     url: https://www.vatican.va/content/pius-xii/it/apost_letters/documents/hf_p-xii_apl_19400706_nosti-profecto.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 # O Concílio de Trento

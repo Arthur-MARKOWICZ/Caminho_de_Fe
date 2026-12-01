@@ -12,8 +12,9 @@ referencias:
   - tipo: magisterio
     citacao: Bento XVI, Audiência Geral de 10/10/2012
     url: https://www.vatican.va/content/benedict-xvi/pt/audiences/2012/documents/hf_ben-xvi_aud_20121010.html
+responsavelEditorial: Arthur Markowicz
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-11-19
+dataUltimaRevisao: 2026-12-01
 ---
 
 Em 431, cinquenta anos depois do concílio de Constantinopla, bispos se reuniram em concílio na cidade de Éfeso.
