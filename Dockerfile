@@ -13,7 +13,7 @@ COPY web/ ./
 RUN pnpm build
 
 # 2. Servidor Go (driver PostgreSQL em Go puro, sem CGO)
-FROM golang:1.26-alpine AS server
+FROM golang:1.27-alpine AS server
 WORKDIR /src
 COPY go.work ./
 COPY backend/go.mod backend/go.sum ./backend/
