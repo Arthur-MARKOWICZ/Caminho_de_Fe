@@ -8,6 +8,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -63,8 +64,14 @@ func runServer(ctx context.Context, args []string, stderr io.Writer) int {
 	webDir := fs.String("web", defaultPath("WEB_DIR", "web/dist"), "diretório dos estáticos da SPA")
 	insecureCookie := fs.Bool("insecure-cookie", os.Getenv("INSECURE_COOKIE") == "1", "tira o atributo Secure do cookie de sessão (só desenvolvimento local)")
 	appOrigin := fs.String("app-origin", os.Getenv("APP_ORIGIN"), "Origin aceita em pedidos que alteram estado, separadas por vírgula (vazio: o host do próprio pedido)")
+	baseURLFlag := fs.String("base-url", os.Getenv("PUBLIC_BASE_URL"), "origem pública do site, ex.: https://exemplo.org (canonical, Open Graph e sitemap; vazio: omite essas URLs)")
 	store := dbFlags(fs)
 	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	baseURL, err := parseBaseURL(*baseURLFlag)
+	if err != nil {
+		fmt.Fprintf(stderr, "PUBLIC_BASE_URL/-base-url: %v\n", err)
 		return 2
 	}
 	cfg := store()
@@ -94,7 +101,7 @@ func runServer(ctx context.Context, args []string, stderr io.Writer) int {
 	})
 	server := &http.Server{
 		Addr:              *addr,
-		Handler:           httpapi.NewRouter(rt, authn, *webDir),
+		Handler:           httpapi.NewRouterWith(rt, authn, *webDir, httpapi.RouterOptions{PublicBaseURL: baseURL}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -134,6 +141,21 @@ func serveHTTP(server *http.Server, stop <-chan os.Signal) error {
 		}
 		return nil
 	}
+}
+
+// parseBaseURL valida a origem pública (http/https, sem caminho) e a devolve
+// sem barra final; vazio é válido e desliga as URLs absolutas.
+func parseBaseURL(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", nil
+	}
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" ||
+		u.User != nil || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" {
+		return "", fmt.Errorf("%q inválida: use só a origem, ex.: https://exemplo.org", raw)
+	}
+	return u.Scheme + "://" + u.Host, nil
 }
 
 // splitList separa uma lista por vírgulas, sem itens vazios.

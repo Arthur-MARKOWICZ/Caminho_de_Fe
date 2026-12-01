@@ -1,0 +1,184 @@
+package httpapi
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"caminho-de-fe/backend/internal/contenttest"
+	"caminho-de-fe/backend/internal/db/dbtest"
+)
+
+func TestPlainText(t *testing.T) {
+	cases := []struct {
+		name, in string
+		max      int
+		want     string
+	}{
+		{"negrito e itálico", "Um **forte** e _suave_ texto", 160, "Um forte e suave texto"},
+		{"lista", "- um\n- dois\n1. três", 160, "um dois três"},
+		{"link e imagem", "Veja [o Catecismo](https://x.org/a_b) e ![foto](f.png).", 160, "Veja o Catecismo e foto."},
+		{"título e citação", "# Título\n\n> citação", 160, "Título citação"},
+		{"truncamento em palavra", "alfa beta gama delta", 12, "alfa beta…"},
+		{"cabe", "curto", 160, "curto"},
+	}
+	for _, c := range cases {
+		if got := plainText(c.in, c.max); got != c.want {
+			t.Errorf("%s: plainText(%q) = %q, want %q", c.name, c.in, got, c.want)
+		}
+	}
+}
+
+func TestHeadEscapesAndOmitsOrigin(t *testing.T) {
+	m := seoMeta{Title: `A "b" <c>`, Description: `x" onload="y`, Path: "/biblioteca/a", Type: "article"}
+	withBase := m.head("https://exemplo.test")
+	for _, bad := range []string{`A "b" <c>`, `x" onload="y`} {
+		if strings.Contains(withBase, bad) {
+			t.Errorf("head contém valor cru %q:\n%s", bad, withBase)
+		}
+	}
+	for _, want := range []string{
+		`<title>A &#34;b&#34; &lt;c&gt;</title>`,
+		`<link rel="canonical" href="https://exemplo.test/biblioteca/a" />`,
+		`og:url" content="https://exemplo.test/biblioteca/a"`,
+		`og:image" content="https://exemplo.test/og-default.png"`,
+	} {
+		if !strings.Contains(withBase, want) {
+			t.Errorf("head sem %q:\n%s", want, withBase)
+		}
+	}
+	noBase := m.head("")
+	for _, bad := range []string{"canonical", "og:url", "og:image", "twitter:image", "http"} {
+		if strings.Contains(noBase, bad) {
+			t.Errorf("head sem origem contém %q:\n%s", bad, noBase)
+		}
+	}
+}
+
+func newSEOHandler(t *testing.T, baseURL string) http.Handler {
+	t.Helper()
+	webDir := t.TempDir()
+	index, err := os.ReadFile(filepath.Join("..", "..", "..", "web", "index.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(webDir, "index.html"), index, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	rt, _, err := contenttest.Open(fixtureContentDir(t), dbtest.Config(t))
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	t.Cleanup(func() { _ = rt.Close() })
+	return NewRouterWith(rt, testAuth(rt), webDir, RouterOptions{Logger: quietLogger(), PublicBaseURL: baseURL})
+}
+
+func seoGet(h http.Handler, target string) *httptest.ResponseRecorder {
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, target, nil))
+	return rec
+}
+
+func TestSPAInjectsRouteMetadata(t *testing.T) {
+	h := newSEOHandler(t, "https://exemplo.test")
+	lessonPath := "/trilhas/esboco/cursos/primeiros-passos/modulos/bem-vindo/licoes/"
+	cases := []struct {
+		path   string
+		status int
+		want   []string
+	}{
+		{"/", 200, []string{`<title>Caminhos da Fé</title>`, `og:image" content="https://exemplo.test/og-default.png"`, `twitter:card`, `canonical" href="https://exemplo.test/"`}},
+		{"/biblioteca/como-usar-a-biblioteca", 200, []string{`<title>Como usar a biblioteca · Caminhos da Fé</title>`, `og:description" content="A biblioteca reúne textos`, `canonical" href="https://exemplo.test/biblioteca/como-usar-a-biblioteca"`, `og:type" content="article"`}},
+		{"/linha-do-tempo/ideia-do-caminhos-da-fe", 200, []string{`<title>A ideia do Caminhos da Fé ·`}},
+		{"/glossario/modulo", 200, []string{`<title>Módulo · Caminhos da Fé</title>`, `content="Parte de um curso que agrupa algumas lições em sequência.`, `canonical" href="https://exemplo.test/glossario/modulo"`}},
+		{lessonPath + "primeira-licao", 200, []string{`<title>Bem-vindo ao Caminhos da Fé ·`, `canonical" href="https://exemplo.test` + lessonPath + `primeira-licao"`}},
+		// lição em duas trilhas: canonical é a primeira posição no catálogo
+		{"/trilhas/navegacao/cursos/catalogo/modulos/exploracao/licoes/explorar-o-catalogo", 200, []string{`canonical" href="https://exemplo.test` + lessonPath + `explorar-o-catalogo"`}},
+		{"/biblioteca/nao-existe", 404, []string{`<title>Caminhos da Fé</title>`, `<div id="root">`}},
+		{"/glossario/nao-existe", 404, nil},
+		{"/linha-do-tempo/nao-existe", 404, nil},
+		{lessonPath + "nao-existe", 404, nil},
+		{"/entrar", 200, []string{`<title>Caminhos da Fé</title>`}},
+	}
+	for _, c := range cases {
+		rec := seoGet(h, c.path)
+		if rec.Code != c.status {
+			t.Errorf("GET %s = %d, want %d", c.path, rec.Code, c.status)
+		}
+		if got := rec.Header().Get("Cache-Control"); got != "no-cache" {
+			t.Errorf("GET %s Cache-Control = %q", c.path, got)
+		}
+		body := rec.Body.String()
+		if strings.Count(body, "<title>") != 1 || strings.Count(body, `property="og:title"`) != 1 {
+			t.Errorf("GET %s: tags duplicadas:\n%s", c.path, body)
+		}
+		for _, w := range c.want {
+			if !strings.Contains(body, w) {
+				t.Errorf("GET %s sem %q:\n%s", c.path, w, body)
+			}
+		}
+		if c.status == 404 && strings.Contains(body, "canonical") {
+			t.Errorf("GET %s 404 com canonical", c.path)
+		}
+	}
+}
+
+func TestSPAWithoutOriginOmitsAbsoluteURLs(t *testing.T) {
+	h := newSEOHandler(t, "")
+	body := seoGet(h, "/biblioteca/como-usar-a-biblioteca").Body.String()
+	for _, bad := range []string{"canonical", "og:url", "og:image", "twitter:image"} {
+		if strings.Contains(body, bad) {
+			t.Errorf("sem origem, HTML contém %q", bad)
+		}
+	}
+	if !strings.Contains(body, "<title>Como usar a biblioteca") {
+		t.Errorf("título ausente:\n%s", body)
+	}
+	if rec := seoGet(h, "/sitemap.xml"); rec.Code != 404 {
+		t.Errorf("sitemap sem origem = %d, want 404", rec.Code)
+	}
+}
+
+func TestRobotsAndSitemap(t *testing.T) {
+	h := newSEOHandler(t, "https://exemplo.test")
+	robots := seoGet(h, "/robots.txt")
+	if ct := robots.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/plain") {
+		t.Errorf("robots Content-Type = %q", ct)
+	}
+	for _, w := range []string{"Disallow: /admin", "Disallow: /api/", "Sitemap: https://exemplo.test/sitemap.xml"} {
+		if !strings.Contains(robots.Body.String(), w) {
+			t.Errorf("robots sem %q:\n%s", w, robots.Body.String())
+		}
+	}
+	if body := seoGet(newSEOHandler(t, ""), "/robots.txt").Body.String(); strings.Contains(body, "Sitemap:") {
+		t.Errorf("robots sem origem tem Sitemap:\n%s", body)
+	}
+
+	sm := seoGet(h, "/sitemap.xml")
+	if sm.Code != 200 || !strings.HasPrefix(sm.Header().Get("Content-Type"), "application/xml") {
+		t.Fatalf("sitemap = %d %q", sm.Code, sm.Header().Get("Content-Type"))
+	}
+	body := sm.Body.String()
+	for _, w := range []string{
+		"<loc>https://exemplo.test/</loc>",
+		"<loc>https://exemplo.test/biblioteca/como-usar-a-biblioteca</loc>",
+		"<loc>https://exemplo.test/glossario/modulo</loc>",
+		"<loc>https://exemplo.test/linha-do-tempo/ideia-do-caminhos-da-fe</loc>",
+		"<loc>https://exemplo.test/trilhas/esboco/cursos/primeiros-passos/modulos/bem-vindo/licoes/primeira-licao</loc>",
+	} {
+		if !strings.Contains(body, w) {
+			t.Errorf("sitemap sem %q:\n%s", w, body)
+		}
+	}
+	if n := strings.Count(body, "licoes/explorar-o-catalogo<"); n != 1 {
+		t.Errorf("lição repetida aparece %d vezes no sitemap", n)
+	}
+	for _, bad := range []string{"/entrar", "/favoritos", "/revisar", "/admin", "/quiz"} {
+		if strings.Contains(body, bad) {
+			t.Errorf("sitemap contém %q", bad)
+		}
+	}
+}

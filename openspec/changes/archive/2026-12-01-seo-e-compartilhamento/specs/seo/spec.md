@@ -1,0 +1,93 @@
+# Spec Delta
+
+## Purpose
+
+Faz o conteúdo público do Caminhos da Fé ser encontrado por buscadores e gerar boa prévia ao ser compartilhado, mesmo sendo uma SPA, entregando metadados por rota no HTML inicial, `robots.txt` e `sitemap.xml`.
+
+## ADDED Requirements
+
+### Requirement: Default share metadata is present
+O `index.html` servido SHALL conter `meta description`, Open Graph e Twitter Card padrão, incluindo uma imagem de compartilhamento.
+
+#### Scenario: Home page carries default metadata
+- **WHEN** um cliente pede `/`
+- **THEN** o HTML contém `<title>`, `meta name="description"`, `og:title`, `og:description`, `og:image` e `twitter:card`
+
+### Requirement: Content routes carry their own metadata in the initial HTML
+Para as rotas de lição, entrada da biblioteca, evento da linha do tempo e termo do glossário, o servidor SHALL devolver no HTML inicial `<title>`, `description`, `canonical`, `og:title`, `og:description`, `og:url` e `og:type` derivados do conteúdo publicado, sem depender de JavaScript.
+
+#### Scenario: Library entry metadata
+- **GIVEN** a entrada `eucaristia` publicada com título e resumo
+- **WHEN** um cliente pede `/biblioteca/eucaristia`
+- **THEN** o `<title>` contém o título da entrada
+- **AND** `og:description` é derivado do resumo
+
+#### Scenario: Lesson metadata
+- **GIVEN** uma lição publicada
+- **WHEN** um cliente pede o caminho da lição no catálogo
+- **THEN** o HTML traz o título da lição e uma descrição em texto plano tirada do início do corpo
+
+#### Scenario: Glossary term metadata
+- **GIVEN** o termo `bispo` publicado
+- **WHEN** um cliente pede `/glossario/bispo`
+- **THEN** o `<title>` contém `Bispo`
+- **AND** a descrição é o início da definição em texto plano, sem Markdown
+
+### Requirement: Injected values are escaped
+Valores de conteúdo injetados no HTML SHALL ser escapados para atributos e texto HTML.
+
+#### Scenario: Title with markup characters
+- **GIVEN** um conteúdo cujo título contém `"` e `<`
+- **WHEN** a rota desse conteúdo é pedida
+- **THEN** o HTML não contém o título cru e o atributo permanece íntegro
+
+### Requirement: Canonical URLs are absolute and stable
+Cada página com metadados SHALL declarar `canonical` e `og:url` absolutos a partir da origem pública configurada. A URL canônica de uma lição SHALL ser seu caminho completo no catálogo; um termo usa `/glossario/<id>`.
+
+#### Scenario: Canonical uses the public origin
+- **GIVEN** `PUBLIC_BASE_URL` igual a `https://exemplo.test`
+- **WHEN** um cliente pede `/biblioteca/eucaristia`
+- **THEN** `canonical` e `og:url` são `https://exemplo.test/biblioteca/eucaristia`
+
+#### Scenario: Origin not configured
+- **GIVEN** `PUBLIC_BASE_URL` ausente
+- **WHEN** qualquer página é servida
+- **THEN** o HTML omite `canonical`, `og:url` e URLs absolutas de imagem em vez de emitir URLs relativas ou inválidas
+
+### Requirement: Unknown content has not-found status
+Pedido a uma rota de conteúdo cujo identificador não existe no pacote publicado SHALL responder 404 com `index.html` e metadados padrão, sem metadados de outro conteúdo.
+
+#### Scenario: Unknown library entry
+- **WHEN** um cliente pede `/biblioteca/nao-existe`
+- **THEN** o status é 404
+- **AND** o corpo é o `index.html` com metadados padrão
+
+### Requirement: robots.txt is served
+O servidor SHALL servir `/robots.txt` permitindo o rastreamento do conteúdo público, bloqueando `/admin` e `/api/`, e apontando para o `sitemap.xml` quando a origem pública estiver configurada.
+
+#### Scenario: robots points to the sitemap
+- **GIVEN** `PUBLIC_BASE_URL` configurada
+- **WHEN** um cliente pede `/robots.txt`
+- **THEN** a resposta é `text/plain` e inclui `Sitemap: <origem>/sitemap.xml`
+- **AND** bloqueia `/admin` e `/api/`
+
+### Requirement: sitemap.xml lists public content
+O servidor SHALL servir `/sitemap.xml` válido com a URL canônica de cada página inicial, lição, biblioteca, entrada da biblioteca, glossário, termo, linha do tempo e evento publicados, e SHALL omitir telas de conta, favoritos, revisão, quiz e admin.
+
+#### Scenario: Sitemap reflects the published package
+- **GIVEN** um pacote com uma lição, uma entrada, um termo e um evento
+- **WHEN** um cliente pede `/sitemap.xml`
+- **THEN** a resposta é XML com a URL canônica de cada um
+- **AND** não contém `/entrar`, `/favoritos`, `/revisar` nem `/admin`
+
+#### Scenario: Sitemap without origin
+- **GIVEN** `PUBLIC_BASE_URL` ausente
+- **WHEN** um cliente pede `/sitemap.xml`
+- **THEN** a resposta é 404
+
+### Requirement: Default share image follows the product identity
+A imagem de compartilhamento padrão SHALL ser um PNG de 1200×630 servido pelo próprio site, usando as cores e o nome do produto definidos no `DESIGN.md`.
+
+#### Scenario: OG image is reachable
+- **WHEN** um cliente pede a URL de `og:image`
+- **THEN** a resposta é 200 com `Content-Type: image/png`

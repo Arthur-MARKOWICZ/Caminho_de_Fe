@@ -41,6 +41,8 @@ services:
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
       # Não defina INSECURE_COOKIE em produção (cookie Secure fica ligado).
       APP_ORIGIN: ${APP_ORIGIN:-https://caminho-de-fe.arthurmlopes.systems}
+      # Origem pública para canonical, Open Graph e sitemap.xml (sem barra final).
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://caminho-de-fe.arthurmlopes.systems}
     ports:
       # Só loopback; o Caddy do host faz reverse_proxy para esta porta.
       - "127.0.0.1:8088:8080"

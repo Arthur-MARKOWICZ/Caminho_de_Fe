@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { Glossary, Library, LibraryEntry } from '@/lib/api'
@@ -228,6 +228,23 @@ describe('glossary editorial', () => {
     expect(screen.getByRole('button', { name: 'Diácono' }).getAttribute('aria-expanded')).toBe(
       'false',
     )
+  })
+})
+
+describe('glossary term address', () => {
+  it('opens and focuses the term named in the path', async () => {
+    renderLibrary('/glossario/eucaristia')
+    const toggle = await screen.findByRole('button', { name: 'Eucaristia' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    await waitFor(() => expect(document.activeElement?.id).toBe('eucaristia'))
+    expect(screen.getByRole('button', { name: 'Diácono' }).getAttribute('aria-expanded')).toBe(
+      'false',
+    )
+  })
+
+  it('shows the not-found screen for an unknown term', async () => {
+    renderLibrary('/glossario/nao-existe')
+    expect(await screen.findByText('Esta página não existe.')).toBeTruthy()
   })
 })
 

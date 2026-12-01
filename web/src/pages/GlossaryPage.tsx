@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { useLocation } from 'react-router'
+import { useLocation, useParams } from 'react-router'
 
 import { ErrorState } from '@/components/ErrorState'
 import { FavoriteToggle } from '@/components/FavoriteToggle'
 import { MarkdownBody } from '@/components/MarkdownBody'
+import { NotFound } from '@/components/NotFound'
 import { NatureBadge } from '@/components/NatureBadge'
 import { ReferenceList } from '@/components/ReferenceList'
 import { Skeleton } from '@/components/Skeleton'
@@ -39,6 +40,7 @@ function groupByLetter(terms: GlossaryTerm[]): LetterGroup[] {
 
 export function GlossaryPage() {
   const glossaryQuery = useQuery({ queryKey: ['glossary'], queryFn: fetchGlossary })
+  const { termId } = useParams()
   useDocumentTitle('Glossário')
 
   if (glossaryQuery.isPending) {
@@ -52,6 +54,9 @@ export function GlossaryPage() {
       />
     )
   }
+  if (termId !== undefined && !glossaryQuery.data.terms.some((term) => term.id === termId)) {
+    return <NotFound />
+  }
   return <GlossaryIndex glossary={glossaryQuery.data} />
 }
 
@@ -59,14 +64,16 @@ function GlossaryIndex({ glossary }: { glossary: Glossary }) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set())
   const { hash } = useLocation()
+  const { termId } = useParams()
+  // "/glossario/bispo" or the legacy "/glossario#bispo" name the focused term.
+  const target = termId ?? decodeURIComponent(hash.slice(1))
 
-  // A hash naming a term ("/glossario#bispo") opens that term and clears a
-  // search that would hide it. Adjusted while rendering, so the effect below
-  // already finds the expanded term in the DOM.
-  const [handledHash, setHandledHash] = useState('')
-  if (hash !== handledHash) {
-    setHandledHash(hash)
-    const id = decodeURIComponent(hash.slice(1))
+  // The target term opens and clears a search that would hide it. Adjusted
+  // while rendering, so the effect below already finds the expanded term in the DOM.
+  const [handledTarget, setHandledTarget] = useState('')
+  if (target !== handledTarget) {
+    setHandledTarget(target)
+    const id = target
     if (glossary.terms.some((term) => term.id === id)) {
       setOpen((prev) => new Set(prev).add(id))
       setQuery('')
@@ -75,13 +82,13 @@ function GlossaryIndex({ glossary }: { glossary: Glossary }) {
 
   // React Router does not scroll to anchors; do it once the terms are rendered.
   useEffect(() => {
-    if (!hash) {
+    if (!target) {
       return
     }
-    const target = document.getElementById(decodeURIComponent(hash.slice(1)))
-    target?.scrollIntoView?.({ block: 'start' })
-    target?.focus({ preventScroll: true })
-  }, [hash])
+    const element = document.getElementById(target)
+    element?.scrollIntoView?.({ block: 'start' })
+    element?.focus({ preventScroll: true })
+  }, [target])
 
   function toggle(id: string) {
     setOpen((prev) => {

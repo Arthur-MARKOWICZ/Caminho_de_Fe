@@ -33,6 +33,7 @@ Arquivos no repo: `compose.prod.yaml`, `deploy/nginx/caminho-de-fe.conf`, `deplo
    - `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` (user e banco dedicados ao projeto)
    - `DATABASE_URL` apontando para o serviço `postgres` da rede Compose (ex.: `postgres://caminhos:<senha>@postgres:5432/caminhos?sslmode=disable`)
    - `APP_ORIGIN=https://caminho-de-fe.arthurmlopes.systems` (recomendado)
+   - `PUBLIC_BASE_URL=https://caminho-de-fe.arthurmlopes.systems` (origem pública, sem caminho; usada em `canonical`, Open Graph e `/sitemap.xml`; o padrão do `compose.prod.yaml` já é este valor; sem ela o servidor sobe, mas omite essas URLs e `/sitemap.xml` responde 404)
    - `IMAGE=ghcr.io/arthur-markowicz/caminho_de_fe:<tag>` (opcional; padrão no compose é `:latest`)
    - **Não** defina `INSECURE_COOKIE` em produção
 3. **Login GHCR** na VPS (usuário de deploy): `echo "$GHCR_TOKEN" | docker login ghcr.io -u <user> --password-stdin` (token só na máquina / secret do Actions, nunca no Git).
@@ -119,6 +120,14 @@ Logs de acesso HTTP na borda ficam no nginx do host (fora deste compose).
 - Volume Docker `pgdata` (definido em `compose.prod.yaml`): conteúdo editorial publicado, contas, sessões e progresso.
 - Backup offsite **não** faz parte deste procedimento (issue 05).
 - Seed/reseed: subcomando `content seed` no container `app` (ver bootstrap).
+
+## SEO e prévia de link
+
+O servidor injeta título, descrição, `canonical` e `og:*` no `<head>` das lições, entradas da biblioteca, eventos e termos do glossário, e serve `/robots.txt` e `/sitemap.xml` (gerados do conteúdo publicado; recarregam com o `SIGHUP`). Depois de publicar:
+
+1. Confira a prévia de uma lição e de `/glossario/<termo>` no WhatsApp ou no [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/) (a imagem padrão é `/og-default.png`).
+2. `curl -s https://caminho-de-fe.arthurmlopes.systems/robots.txt` deve apontar para o sitemap.
+3. Envie `https://caminho-de-fe.arthurmlopes.systems/sitemap.xml` no Google Search Console.
 
 ## Sessão / cookies
 

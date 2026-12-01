@@ -364,3 +364,19 @@ The repository SHALL record, in versioned documentation, that the MVP is a local
 - **WHEN** a contributor reads the versioned project documentation at the repository root
 - **THEN** the documentation states that the MVP runs locally in the browser
 - **AND** it names the language and framework chosen for the MVP
+
+### Requirement: Glossary term has its own address
+A web app SHALL expose each glossary term at `/glossario/<id>`, showing the glossary with that term open and in view. The legacy `/glossario#<id>` SHALL keep opening the same term, and favorites of glossary terms SHALL link to the new address.
+
+#### Scenario: Term address opens the term
+- **GIVEN** the glossary term `bispo`
+- **WHEN** the learner opens `/glossario/bispo`
+- **THEN** the glossary is shown with `Bispo` expanded and in view
+
+#### Scenario: Legacy hash still opens the term
+- **WHEN** the learner opens `/glossario#bispo`
+- **THEN** the glossary is shown with `Bispo` expanded and in view
+
+#### Scenario: Unknown term address
+- **WHEN** the learner opens `/glossario/nao-existe`
+- **THEN** the app shows the not-found screen

@@ -27,6 +27,9 @@ type RouterOptions struct {
 	Ping func(context.Context) error
 	// MountPanicRoute, só para testes, expõe GET /__test/panic.
 	MountPanicRoute bool
+	// PublicBaseURL é a origem pública (https://host, sem barra final) usada em
+	// canonical, og:* e sitemap; vazia omite essas URLs e o sitemap responde 404.
+	PublicBaseURL string
 }
 
 // NewRouter monta as rotas. Leitura de conteúdo e envio de quiz são públicos;
@@ -52,6 +55,9 @@ func NewRouterWith(rt *contentruntime.Runtime, a *auth.Auth, webDir string, opts
 			panic("test panic")
 		})
 	}
+
+	r.Get("/robots.txt", robotsTxt(opts.PublicBaseURL))
+	r.Get("/sitemap.xml", sitemapXML(rt, opts.PublicBaseURL))
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Use(a.CheckOrigin, a.Identify, limitMutations(a))
@@ -85,13 +91,14 @@ func NewRouterWith(rt *contentruntime.Runtime, a *auth.Auth, webDir string, opts
 		})
 	})
 	if webDir != "" {
-		r.NotFound(spaHandler(webDir))
+		r.NotFound(spaHandler(webDir, rt, opts.PublicBaseURL))
 	}
 	return r
 }
 
-func spaHandler(webDir string) http.HandlerFunc {
+func spaHandler(webDir string, rt *contentruntime.Runtime, baseURL string) http.HandlerFunc {
 	root := filepath.Clean(webDir)
+	tpl := &indexTemplate{path: filepath.Join(root, "index.html")}
 	fileServer := http.FileServer(http.Dir(root))
 	return func(w http.ResponseWriter, r *http.Request) {
 		rel := strings.TrimPrefix(filepath.Clean(r.URL.Path), "/")
@@ -100,42 +107,25 @@ func spaHandler(webDir string) http.HandlerFunc {
 			http.NotFound(w, r)
 			return
 		}
-		if info, err := os.Stat(full); err == nil && !info.IsDir() {
+		if info, err := os.Stat(full); err == nil && !info.IsDir() && rel != "index.html" {
 			setSPACacheControl(w, rel)
-			// index.html: ServeContent evita o redirect de FileServer/ServeFile para ./
-			if rel == "index.html" {
-				serveFileNoRedirect(w, r, full, info)
-				return
-			}
 			fileServer.ServeHTTP(w, r)
 			return
 		}
-		w.Header().Set("Cache-Control", "no-cache")
-		index := filepath.Join(root, "index.html")
-		if info, err := os.Stat(index); err == nil {
-			serveFileNoRedirect(w, r, index, info)
-			return
+		urlPath := r.URL.Path
+		if rel == "index.html" {
+			urlPath = "/"
 		}
-		http.NotFound(w, r)
+		if !serveIndex(w, tpl, rt, baseURL, urlPath) {
+			http.NotFound(w, r)
+		}
 	}
-}
-
-func serveFileNoRedirect(w http.ResponseWriter, r *http.Request, path string, info os.FileInfo) {
-	f, err := os.Open(path)
-	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	defer f.Close()
-	http.ServeContent(w, r, info.Name(), info.ModTime(), f)
 }
 
 func setSPACacheControl(w http.ResponseWriter, rel string) {
 	switch {
 	case strings.HasPrefix(rel, "assets/"):
 		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-	case rel == "index.html":
-		w.Header().Set("Cache-Control", "no-cache")
 	}
 }
 

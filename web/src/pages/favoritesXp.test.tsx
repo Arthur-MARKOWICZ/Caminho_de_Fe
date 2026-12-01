@@ -149,7 +149,7 @@ describe('favorites page', () => {
     const link = (name: string) => screen.findByRole('link', { name })
     expect((await link('Título sem-quiz')).getAttribute('href')).toBe(`${lessonUrl}/sem-quiz`)
     expect((await link('Título cruz')).getAttribute('href')).toBe('/biblioteca/cruz')
-    expect((await link('Título trilha')).getAttribute('href')).toBe('/glossario#trilha')
+    expect((await link('Título trilha')).getAttribute('href')).toBe('/glossario/trilha')
     expect((await link('Título niceia')).getAttribute('href')).toBe('/linha-do-tempo/niceia')
     const main = screen.getByRole('main')
     for (const label of ['Lições', 'Biblioteca', 'Glossário', 'Linha do tempo']) {
