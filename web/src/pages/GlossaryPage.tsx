@@ -7,6 +7,7 @@ import { FavoriteToggle } from '@/components/FavoriteToggle'
 import { MarkdownBody } from '@/components/MarkdownBody'
 import { NotFound } from '@/components/NotFound'
 import { NatureBadge } from '@/components/NatureBadge'
+import { ReportProblem } from '@/components/ReportProblem'
 import { ReferenceList } from '@/components/ReferenceList'
 import { Skeleton } from '@/components/Skeleton'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
@@ -231,7 +232,10 @@ function TermItem({
               <ReferenceList references={term.editorial.references} />
             </section>
           ) : null}
-          <FavoriteToggle kind="glossary" id={term.id} label={term.term} />
+          <div className="flex flex-wrap gap-x-6">
+            <FavoriteToggle kind="glossary" id={term.id} label={term.term} />
+            <ReportProblem kind="glossary" id={term.id} label={term.term} />
+          </div>
         </div>
       ) : (
         <p className="type-body mt-1 max-w-[640px] text-body">

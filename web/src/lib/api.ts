@@ -37,6 +37,8 @@ export type AdminAccount = components['schemas']['AdminAccount']
 export type AdminAccountPage = components['schemas']['AdminAccountPage']
 export type AuditEntry = components['schemas']['AuditEntry']
 export type AuditPage = components['schemas']['AuditPage']
+export type ReportSubmission = components['schemas']['ReportSubmission']
+export type ReportKind = ReportSubmission['kind']
 export type XPProgress = components['schemas']['XPProgress']
 
 export class HttpError extends Error {
@@ -294,5 +296,17 @@ export async function removeFavorite(kind: FavoriteKind, id: string): Promise<vo
   const response = await apiFetch(favoriteUrl(kind, id), { method: 'DELETE' })
   if (!response.ok) {
     throw new HttpError(response.status, `failed to unfavorite ${kind}/${id}: ${response.status}`)
+  }
+}
+
+// submitReport sends a content problem report; the API answers 201 without body.
+export async function submitReport(report: ReportSubmission): Promise<void> {
+  const response = await apiFetch('/api/v1/reports', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(report),
+  })
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to submit report: ${response.status}`)
   }
 }

@@ -100,6 +100,23 @@ const (
 	Outra      ReferenceKind = "outra"
 )
 
+// Defines values for ReportKind.
+const (
+	ReportKindGlossary ReportKind = "glossary"
+	ReportKindLesson   ReportKind = "lesson"
+	ReportKindLibrary  ReportKind = "library"
+	ReportKindQuiz     ReportKind = "quiz"
+	ReportKindTimeline ReportKind = "timeline"
+)
+
+// Defines values for ReportProblem.
+const (
+	Doctrinal  ReportProblem = "doctrinal"
+	Historical ReportProblem = "historical"
+	Other      ReportProblem = "other"
+	Typo       ReportProblem = "typo"
+)
+
 // Account defines model for Account.
 type Account struct {
 	Email string      `json:"email"`
@@ -638,6 +655,24 @@ type Reference struct {
 // ReferenceKind defines model for Reference.Kind.
 type ReferenceKind string
 
+// ReportKind defines model for ReportKind.
+type ReportKind string
+
+// ReportProblem defines model for ReportProblem.
+type ReportProblem string
+
+// ReportSubmission defines model for ReportSubmission.
+type ReportSubmission struct {
+	// Body Texto livre, não vazio, até 2000 caracteres.
+	Body string `json:"body"`
+
+	// Email E-mail opcional de retorno, até 254 caracteres; só o autor o lê.
+	Email   *string       `json:"email,omitempty"`
+	Id      string        `json:"id"`
+	Kind    ReportKind    `json:"kind"`
+	Problem ReportProblem `json:"problem"`
+}
+
 // RestoreContentRequest defines model for RestoreContentRequest.
 type RestoreContentRequest struct {
 	// BaseVersionId Versão mais recente que o cliente viu.
@@ -865,3 +900,6 @@ type RegisterLearnerJSONRequestBody = Credentials
 
 // SubmitQuizAttemptJSONRequestBody defines body for SubmitQuizAttempt for application/json ContentType.
 type SubmitQuizAttemptJSONRequestBody = QuizAttemptSubmission
+
+// SubmitReportJSONRequestBody defines body for SubmitReport for application/json ContentType.
+type SubmitReportJSONRequestBody = ReportSubmission

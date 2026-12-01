@@ -399,3 +399,58 @@ func TestContentAuthoringMigrationOnSeededDatabase(t *testing.T) {
 		t.Fatalf("up again: %v", err)
 	}
 }
+
+func TestContentReportMigrationAndQueries(t *testing.T) {
+	ctx := context.Background()
+	sqlDB := openDB(t, dbtest.Config(t))
+	q := db.New(sqlDB)
+	id := newLearner(t, q, "a@example.com")
+	at := time.Now().UTC().Truncate(time.Microsecond)
+	insert := func(kind, body string, email sql.NullString, learner uuid.NullUUID) error {
+		return q.InsertContentReport(ctx, db.InsertContentReportParams{Kind: kind, ItemID: "x", Problem: "typo", Body: body, ContactEmail: email, LearnerID: learner, CreatedAt: at})
+	}
+	if err := insert("lesson", "primeiro", sql.NullString{}, uuid.NullUUID{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := insert("quiz", "segundo", sql.NullString{String: "l@example.com", Valid: true}, uuid.NullUUID{UUID: id, Valid: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := insert("outro", "x", sql.NullString{}, uuid.NullUUID{}); err == nil {
+		t.Error("kind inválido aceito")
+	}
+	if err := insert("lesson", "  ", sql.NullString{}, uuid.NullUUID{}); err == nil {
+		t.Error("texto em branco aceito")
+	}
+	if err := insert("lesson", strings.Repeat("a", 2001), sql.NullString{}, uuid.NullUUID{}); err == nil {
+		t.Error("texto longo aceito")
+	}
+
+	rows, err := q.ListContentReports(ctx)
+	if err != nil || len(rows) != 2 || rows[0].Body != "segundo" || !rows[0].LearnerID.Valid {
+		t.Fatalf("ListContentReports = %+v, %v; want 2, newest first", rows, err)
+	}
+	if _, err := sqlDB.ExecContext(ctx, `DELETE FROM learner WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	rows, _ = q.ListContentReports(ctx)
+	if len(rows) != 2 || rows[0].LearnerID.Valid {
+		t.Fatalf("after learner delete = %+v; want reports kept with null learner", rows)
+	}
+
+	p, err := db.NewMigrationProvider(sqlDB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.DownTo(ctx, 5); err != nil {
+		t.Fatalf("down 00006: %v", err)
+	}
+	if _, err := q.ListContentReports(ctx); err == nil {
+		t.Fatal("content_report still exists after Down")
+	}
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatalf("up again: %v", err)
+	}
+	if rows, err := q.ListContentReports(ctx); err != nil || len(rows) != 0 {
+		t.Fatalf("after Up again = %+v, %v; want empty", rows, err)
+	}
+}

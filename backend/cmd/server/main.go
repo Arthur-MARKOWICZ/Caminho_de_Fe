@@ -30,6 +30,8 @@ const usage = `uso:
   server content export --dir DIR              exporta o conteúdo publicado para arquivos
   server admin promote --email E-MAIL          torna a conta administradora
   server admin demote --email E-MAIL           devolve a conta ao papel de aprendiz (recusa o último admin)
+  server reports list                          lista os reportes de erro de conteúdo, do mais novo para o mais antigo
+  server reports export                        emite os reportes em JSON Lines (uma linha por reporte)
   server import-sqlite --file ARQ --email E-MAIL
                                                copia o progresso do SQLite antigo para a conta (cria a admin; pede a senha no terminal)
 
@@ -46,6 +48,9 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	}
 	if len(args) > 0 && args[0] == "admin" {
 		return runAdmin(ctx, args[1:], stdout, stderr)
+	}
+	if len(args) > 0 && args[0] == "reports" {
+		return runReports(ctx, args[1:], stdout, stderr)
 	}
 	if len(args) > 0 && args[0] == "import-sqlite" {
 		return runImportSQLite(ctx, args[1:], stdout, stderr)

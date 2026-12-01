@@ -175,6 +175,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reporta um possível erro num conteúdo publicado (aceita visitantes; guarda a conta quando há sessão) */
+        post: operations["submitReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library": {
         parameters: {
             query?: never;
@@ -765,6 +782,19 @@ export interface components {
         };
         QuizAttemptSubmission: {
             answers: components["schemas"]["QuizAnswer"][];
+        };
+        /** @enum {string} */
+        ReportKind: "lesson" | "library" | "glossary" | "timeline" | "quiz";
+        /** @enum {string} */
+        ReportProblem: "doctrinal" | "historical" | "typo" | "other";
+        ReportSubmission: {
+            kind: components["schemas"]["ReportKind"];
+            id: string;
+            problem: components["schemas"]["ReportProblem"];
+            /** @description Texto livre, não vazio, até 2000 caracteres. */
+            body: string;
+            /** @description E-mail opcional de retorno, até 254 caracteres; só o autor o lê. */
+            email?: string;
         };
         QuizQuestionResult: {
             questionId: string;
@@ -1578,6 +1608,71 @@ export interface operations {
                     /**
                      * @example {
                      *       "error": "quiz_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    submitReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportSubmission"];
+            };
+        };
+        responses: {
+            /** @description Reporte gravado (sem corpo) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Tipo do problema, texto ou e-mail inválido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_report"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description O conteúdo reportado não existe no pacote para esse tipo */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "report_target_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Corpo da requisição grande demais (limite de 8 KiB) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "body_too_large"
                      *     }
                      */
                     "application/json": components["schemas"]["Error"];

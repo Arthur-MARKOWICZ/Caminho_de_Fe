@@ -328,3 +328,39 @@ func TestRunServerRejectsInvalidBaseURL(t *testing.T) {
 		t.Fatalf("exit = %d, want 2; stderr = %s", code, stderr.String())
 	}
 }
+
+func TestReportsListAndExportCommands(t *testing.T) {
+	cfg := dbtest.Config(t)
+	sqlDB, err := db.Open(context.Background(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sqlDB.Close()
+
+	code, out, stderr := runArgs(t, "reports", "list", "-database-url", cfg.URL)
+	if code != 0 || !strings.Contains(out, "nenhum reporte") {
+		t.Fatalf("list vazio = %d, %q, %q", code, out, stderr)
+	}
+	if code, out, _ := runArgs(t, "reports", "export", "-database-url", cfg.URL); code != 0 || out != "" {
+		t.Fatalf("export vazio = %d, %q; want vazio", code, out)
+	}
+
+	if _, err := sqlDB.Exec(`INSERT INTO content_report (kind, item_id, problem, body, contact_email, created_at) VALUES
+		('lesson', 'a', 'typo', 'primeiro', NULL, '2026-01-01T10:00:00Z'),
+		('quiz', 'b', 'doctrinal', E'segundo\nlinha', 'l@example.com', '2026-01-02T10:00:00Z')`); err != nil {
+		t.Fatal(err)
+	}
+	code, out, stderr = runArgs(t, "reports", "list", "-database-url", cfg.URL)
+	if code != 0 || strings.Index(out, "quiz/b") > strings.Index(out, "lesson/a") || strings.Index(out, "quiz/b") < 0 ||
+		!strings.Contains(out, "doctrinal") || !strings.Contains(out, "e-mail: l@example.com") || !strings.Contains(out, "segundo\n    linha") {
+		t.Fatalf("list = %d, %q, %q", code, out, stderr)
+	}
+	code, out, _ = runArgs(t, "reports", "export", "-database-url", cfg.URL)
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	if code != 0 || len(lines) != 2 || !strings.Contains(lines[0], `"kind":"quiz"`) || !strings.Contains(lines[0], `"email":"l@example.com"`) {
+		t.Fatalf("export = %d, %q", code, out)
+	}
+	if code, _, _ := runArgs(t, "reports", "frobnicar"); code != 2 {
+		t.Errorf("reports desconhecido = %d; want 2", code)
+	}
+}

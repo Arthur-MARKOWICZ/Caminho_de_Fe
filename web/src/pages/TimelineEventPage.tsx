@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router'
 import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { ErrorState } from '@/components/ErrorState'
 import { FavoriteToggle } from '@/components/FavoriteToggle'
+import { ReportProblem } from '@/components/ReportProblem'
 import { LessonArticle } from '@/components/LessonArticle'
 import { Skeleton } from '@/components/Skeleton'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
@@ -77,7 +78,10 @@ export function TimelineEventPage() {
     <div className="space-y-6 lg:space-y-10">
       <div className="flex flex-wrap items-start justify-between gap-x-6">
         {crumbs}
-        <FavoriteToggle kind="timeline" id={event.id} />
+        <div className="flex flex-wrap items-start gap-x-6">
+          <ReportProblem kind="timeline" id={event.id} />
+          <FavoriteToggle kind="timeline" id={event.id} />
+        </div>
       </div>
       <div className="grid-12">
         <div className="col-span-12 lg:col-span-8 lg:col-start-5">

@@ -79,6 +79,25 @@ Toda ação administrativa grava exatamente um registro em `admin_audit` (conta 
 
 **Retenção da auditoria.** O registro guarda o id da conta autora e o id do alvo, nunca e-mail, senha nem dado de aprendizado, e sobrevive à exclusão das contas. Prazo de retenção proposto: **12 meses** a partir da data do registro, depois removidos (a finalidade é segurança e prestação de contas da administração). Ainda não há rotina automática de remoção; até existir, a limpeza é manual (`DELETE FROM admin_audit WHERE created_at < now() - interval '12 months'`). Este texto é o gancho para a política de privacidade da issue 08, que deve repetir o prazo.
 
+## Reportes de erro no conteúdo
+
+Cada lição, verbete, termo do glossário, evento da linha do tempo e resultado de quiz tem o botão "Reportar um problema" (`POST /api/v1/reports`). Aceita visitantes sem conta; com sessão, o reporte guarda a conta. Limites: texto de até 2000 caracteres e 5 envios por hora por IP.
+
+**Privacidade.** A finalidade é só revisar e corrigir o conteúdo. O e-mail de retorno é opcional, fica numa coluna própria, não aparece em nenhuma resposta da API nem no registro de acesso, e só o autor o lê para responder. Ao apagar uma conta o reporte permanece, sem ligação com ela. Prazo de retenção proposto: **12 meses** a partir da data do reporte. Ainda não há rotina automática; até existir, a limpeza é manual:
+
+```sql
+DELETE FROM content_report WHERE created_at < now() - interval '12 months';
+```
+
+Este texto é o gancho para a política de privacidade pública, que deve repetir o prazo.
+
+**Ler os reportes** (direto do banco, com `-database-url`/`DATABASE_URL`, do mais novo para o mais antigo):
+
+```bash
+go run ./backend/cmd/server reports list                       # texto legível; "nenhum reporte" se vazio
+go run ./backend/cmd/server reports export > reportes.jsonl    # JSON Lines
+```
+
 ## Autoria de conteúdo (CMS)
 
 O admin cria, edita e publica conteúdo pela tela `/admin/conteudo` ou pela API `/api/v1/admin/content/*` (descrita no `openapi/openapi.yaml`). Toda a área exige sessão de admin.
