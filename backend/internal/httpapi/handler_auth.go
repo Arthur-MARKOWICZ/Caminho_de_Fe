@@ -2,7 +2,6 @@ package httpapi
 
 import (
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"net/http"
 
@@ -61,8 +60,7 @@ func registerLearner(a *auth.Auth) http.HandlerFunc {
 			return
 		}
 		var body Credentials
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-			writeJSON(w, http.StatusBadRequest, Error{Error: invalidCredentials})
+		if !decodeJSON(w, r, &body, maxJSONBody, invalidCredentials) {
 			return
 		}
 		if !allowed(a.Limits.RegisterEmail, auth.NormalizeEmail(body.Email)) {
@@ -95,8 +93,7 @@ func loginLearner(a *auth.Auth) http.HandlerFunc {
 			return
 		}
 		var body Credentials
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-			writeJSON(w, http.StatusBadRequest, Error{Error: "invalid_body"})
+		if !decodeJSON(w, r, &body, maxJSONBody, "invalid_body") {
 			return
 		}
 		if !allowed(a.Limits.LoginEmail, auth.NormalizeEmail(body.Email)) {

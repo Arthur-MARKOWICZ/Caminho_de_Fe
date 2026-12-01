@@ -1,7 +1,6 @@
 package httpapi
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 
@@ -31,8 +30,7 @@ func getQuiz(rt *contentruntime.Runtime) http.HandlerFunc {
 func submitQuizAttempt(rt *contentruntime.Runtime) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var body QuizAttemptSubmission
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-			writeJSON(w, http.StatusBadRequest, Error{Error: "invalid_body"})
+		if !decodeJSON(w, r, &body, maxJSONBody, "invalid_body") {
 			return
 		}
 		answers := make([]contentruntime.Answer, 0, len(body.Answers))

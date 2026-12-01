@@ -18,9 +18,6 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-// maxContentBody limita o corpo das escritas de conteúdo (um documento).
-const maxContentBody = 1 << 20
-
 // contentAdmin é a API admin de conteúdo (/admin/content/*). Toda escrita roda
 // numa transação de autoria junto com o registro de auditoria; publicar e
 // despublicar pedem a recarga do runtime depois do commit.
@@ -84,6 +81,13 @@ func contentPath(w http.ResponseWriter, r *http.Request) (string, bool) {
 func decodeContentBody(w http.ResponseWriter, r *http.Request, dst any) bool {
 	r.Body = http.MaxBytesReader(w, r.Body, maxContentBody)
 	if err := json.NewDecoder(r.Body).Decode(dst); err != nil {
+		if isBodyTooLarge(err) {
+			writeJSON(w, http.StatusRequestEntityTooLarge, ContentError{
+				Error:   bodyTooLarge,
+				Message: ptr("O corpo ultrapassa o limite de 1 MiB."),
+			})
+			return false
+		}
 		writeJSON(w, http.StatusBadRequest, ContentError{Error: "invalid_body", Message: ptr("O corpo precisa ser um JSON válido, com os campos descritos no contrato, de até 1 MiB.")})
 		return false
 	}

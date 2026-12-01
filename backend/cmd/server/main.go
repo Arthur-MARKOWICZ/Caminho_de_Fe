@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 
 	"caminho-de-fe/backend/internal/auth"
 	"caminho-de-fe/backend/internal/contentruntime"
@@ -58,7 +59,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 func runServer(ctx context.Context, args []string, stderr io.Writer) int {
 	fs := flag.NewFlagSet("server", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	addr := fs.String("addr", "127.0.0.1:8080", "endereço HTTP de escuta")
+	addr := fs.String("addr", defaultPath("ADDR", "127.0.0.1:8080"), "endereço HTTP de escuta (padrão: $ADDR ou 127.0.0.1:8080)")
 	webDir := fs.String("web", defaultPath("WEB_DIR", "web/dist"), "diretório dos estáticos da SPA")
 	insecureCookie := fs.Bool("insecure-cookie", os.Getenv("INSECURE_COOKIE") == "1", "tira o atributo Secure do cookie de sessão (só desenvolvimento local)")
 	appOrigin := fs.String("app-origin", os.Getenv("APP_ORIGIN"), "Origin aceita em pedidos que alteram estado, separadas por vírgula (vazio: o host do próprio pedido)")
@@ -75,10 +76,13 @@ func runServer(ctx context.Context, args []string, stderr io.Writer) int {
 	}
 	defer rt.Close()
 
+	runCtx, cancelRun := context.WithCancel(ctx)
+	defer cancelRun()
+
 	hup := make(chan os.Signal, 1)
 	signal.Notify(hup, syscall.SIGHUP)
 	defer signal.Stop(hup)
-	go watchReload(ctx, rt, hup, log.Printf)
+	go watchReload(runCtx, rt, hup, log.Printf)
 
 	log.Printf("Caminhos da Fé em http://%s (conteúdo: banco; spa: %s; db: %s, até %d conexões; SIGHUP recarrega o conteúdo)",
 		*addr, *webDir, db.Redact(cfg.URL), cfg.MaxConns)
@@ -88,11 +92,48 @@ func runServer(ctx context.Context, args []string, stderr io.Writer) int {
 		AllowedOrigins: splitList(*appOrigin),
 		TrustedProxies: auth.LoopbackProxies(),
 	})
-	if err := http.ListenAndServe(*addr, httpapi.NewRouter(rt, authn, *webDir)); err != nil {
+	server := &http.Server{
+		Addr:              *addr,
+		Handler:           httpapi.NewRouter(rt, authn, *webDir),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
+	defer signal.Stop(stop)
+
+	if err := serveHTTP(server, stop); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
+	cancelRun()
 	return 0
+}
+
+// serveHTTP escuta até o servidor falhar ou chegar um sinal de parada; no
+// sinal, drena as conexões com Shutdown (~10s) e devolve nil.
+func serveHTTP(server *http.Server, stop <-chan os.Signal) error {
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- server.ListenAndServe()
+	}()
+	select {
+	case err := <-errCh:
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return err
+	case <-stop:
+		shutCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := server.Shutdown(shutCtx); err != nil {
+			return fmt.Errorf("shutdown: %w", err)
+		}
+		return nil
+	}
 }
 
 // splitList separa uma lista por vírgulas, sem itens vazios.

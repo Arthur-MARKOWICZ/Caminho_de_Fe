@@ -1,6 +1,8 @@
 package httpapi
 
 import (
+	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -30,7 +32,7 @@ func newAuthRig(t *testing.T, cfg auth.Config) authRig {
 	t.Cleanup(func() { _ = rt.Close() })
 	q := db.New(rt.DB())
 	a := auth.New(auth.NewService(q), auth.NewDBSessions(q), cfg)
-	return authRig{h: NewRouter(rt, a, ""), a: a, rt: rt}
+	return authRig{h: NewRouterWith(rt, a, "", RouterOptions{Logger: slog.New(slog.NewTextHandler(io.Discard, nil))}), a: a, rt: rt}
 }
 
 type reply struct {
