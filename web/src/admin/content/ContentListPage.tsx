@@ -72,7 +72,7 @@ export default function ContentListPage() {
       {items.isPending ? (
         <Skeleton label="Carregando conteúdo…" variant="list" />
       ) : items.isError ? (
-        <ErrorState onRetry={() => void items.refetch()} />
+        <ErrorState error={items.error} onRetry={() => void items.refetch()} />
       ) : rows.length === 0 ? (
         <p className="type-body text-body">
           {queue ? 'Nada esperando revisão.' : 'Nenhum documento deste tipo ainda.'}

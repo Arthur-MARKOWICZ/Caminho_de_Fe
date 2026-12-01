@@ -62,7 +62,7 @@ export default function ContentEditPage() {
   }
   const missing = query.error instanceof AdminError && query.error.status === 404
   if (query.isError && !missing) {
-    return <ErrorState onRetry={() => void query.refetch()} />
+    return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   }
 
   const item: ContentItem = query.data ?? { path, type, state: 'draft', issues: [] }

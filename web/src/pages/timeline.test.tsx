@@ -110,3 +110,22 @@ describe('header', () => {
     )
   })
 })
+
+describe('load failures', () => {
+  it('shows the server-failure message after retries when the API answers 500', async () => {
+    renderApp('/linha-do-tempo', empty, [], {
+      handle: (url) => (url === '/api/v1/timeline' ? new Response('{}', { status: 500 }) : undefined),
+    })
+    // Default test client has retry: false, so the error is immediate.
+    expect(await screen.findByText(/O servidor teve um problema/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeTruthy()
+  })
+
+  it('keeps the header and clears the error when navigating away from a throwing route', async () => {
+    renderApp('/linha-do-tempo', empty, [], { timeline: { events: null as never } })
+    expect(await screen.findByText('Algo deu errado.', { exact: false })).toBeTruthy()
+    fireEvent.click(screen.getAllByRole('link', { name: 'Glossário' })[0])
+    expect(await screen.findByRole('heading', { name: 'Glossário' })).toBeTruthy()
+    expect(screen.queryByText('Algo deu errado.', { exact: false })).toBeNull()
+  })
+})

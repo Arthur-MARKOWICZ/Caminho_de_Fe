@@ -3,7 +3,8 @@
  *
  * Props
  * - title?: string — padrão "Não foi possível carregar."; vem após "✕".
- * - children?: ReactNode — explicação em Body (padrão: confirmar a API).
+ * - children?: ReactNode — explicação em Body (padrão: errorMessage(error)).
+ * - error?: unknown — a falha da consulta; escolhe a mensagem quando não há children.
  * - onRetry?: () => void — mostra o botão secundário "Tentar de novo".
  * - className?: string
  *
@@ -11,16 +12,19 @@
  */
 import type { ReactNode } from 'react'
 
+import { errorMessage } from '@/lib/errors'
 import { cn } from '@/lib/utils'
 
 export function ErrorState({
   title = 'Não foi possível carregar.',
   children,
+  error,
   onRetry,
   className,
 }: {
   title?: string
   children?: ReactNode
+  error?: unknown
   onRetry?: () => void
   className?: string
 }) {
@@ -31,7 +35,7 @@ export function ErrorState({
         {title}
       </p>
       <div className="type-body max-w-[640px] text-body">
-        {children ?? <p>Confirme que a API local está no ar e tente de novo.</p>}
+        {children ?? <p>{errorMessage(error)}</p>}
       </div>
       {onRetry ? (
         <button

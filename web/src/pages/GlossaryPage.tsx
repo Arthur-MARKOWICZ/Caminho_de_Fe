@@ -48,7 +48,7 @@ export function GlossaryPage() {
     return (
       <ErrorState
         title="Não foi possível carregar o glossário."
-        onRetry={() => void glossaryQuery.refetch()}
+        error={glossaryQuery.error} onRetry={() => void glossaryQuery.refetch()}
       />
     )
   }

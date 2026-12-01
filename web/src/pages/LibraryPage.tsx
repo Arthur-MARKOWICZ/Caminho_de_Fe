@@ -25,7 +25,7 @@ export function LibraryPage() {
     return (
       <ErrorState
         title="Não foi possível carregar a biblioteca."
-        onRetry={() => void libraryQuery.refetch()}
+        error={libraryQuery.error} onRetry={() => void libraryQuery.refetch()}
       />
     )
   }

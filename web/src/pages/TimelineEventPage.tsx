@@ -18,7 +18,6 @@ export function TimelineEventPage() {
     queryKey: ['timeline', eventId],
     queryFn: () => fetchTimelineEvent(eventId),
     enabled: eventId !== '',
-    retry: (failureCount, error) => !isNotFoundError(error) && failureCount < 2,
   })
 
   const notFound = isNotFoundError(eventQuery.error)
@@ -67,7 +66,7 @@ export function TimelineEventPage() {
         {crumbs}
         <ErrorState
           title="Não foi possível carregar o acontecimento."
-          onRetry={() => void eventQuery.refetch()}
+          error={eventQuery.error} onRetry={() => void eventQuery.refetch()}
         />
       </div>
     )

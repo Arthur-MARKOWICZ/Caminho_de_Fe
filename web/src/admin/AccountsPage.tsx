@@ -133,7 +133,7 @@ export default function AccountsPage() {
       {accounts.isPending ? (
         <Skeleton label="Carregando contas…" variant="list" />
       ) : accounts.isError || !data ? (
-        <ErrorState onRetry={() => void accounts.refetch()} />
+        <ErrorState error={accounts.error} onRetry={() => void accounts.refetch()} />
       ) : data.items.length === 0 ? (
         <p className="type-body text-body">Nenhuma conta encontrada.</p>
       ) : (
