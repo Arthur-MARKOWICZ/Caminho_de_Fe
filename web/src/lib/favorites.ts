@@ -29,6 +29,6 @@ export function favoritePath(favorite: Favorite): string | undefined {
     case 'timeline':
       return `/linha-do-tempo/${id}`
     case 'glossary':
-      return `/glossario#${id}`
+      return `/glossario/${id}`
   }
 }

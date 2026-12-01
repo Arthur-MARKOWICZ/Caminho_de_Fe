@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -298,5 +299,32 @@ func TestImportSQLiteCommand(t *testing.T) {
 	code, out, _ = runArgs(t, "import-sqlite", "--file", file, "--email", "autor@example.com", "-database-url", cfg.URL)
 	if code != 0 || !strings.Contains(out, "0 conclusões") {
 		t.Fatalf("segunda importação = %d, out %q", code, out)
+	}
+}
+
+func TestParseBaseURL(t *testing.T) {
+	for in, want := range map[string]string{
+		"":                       "",
+		"https://exemplo.org":    "https://exemplo.org",
+		"https://exemplo.org/":   "https://exemplo.org",
+		"http://localhost:8080":  "http://localhost:8080",
+		"  https://exemplo.org ": "https://exemplo.org",
+	} {
+		got, err := parseBaseURL(in)
+		if err != nil || got != want {
+			t.Errorf("parseBaseURL(%q) = %q, %v; want %q", in, got, err, want)
+		}
+	}
+	for _, in := range []string{"exemplo.org", "ftp://exemplo.org", "https://exemplo.org/app", "https://exemplo.org?x=1", "https://u:p@exemplo.org", "https://"} {
+		if got, err := parseBaseURL(in); err == nil {
+			t.Errorf("parseBaseURL(%q) = %q, want error", in, got)
+		}
+	}
+}
+
+func TestRunServerRejectsInvalidBaseURL(t *testing.T) {
+	var stderr bytes.Buffer
+	if code := run(context.Background(), []string{"-base-url", "ftp://x"}, io.Discard, &stderr); code != 2 {
+		t.Fatalf("exit = %d, want 2; stderr = %s", code, stderr.String())
 	}
 }

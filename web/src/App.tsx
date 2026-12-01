@@ -60,7 +60,7 @@ function App() {
               <Route path="favoritos" element={<FavoritesPage />} />
               <Route path="biblioteca" element={<LibraryPage />} />
               <Route path="biblioteca/:entryId" element={<LibraryEntryPage />} />
-              <Route path="glossario" element={<GlossaryPage />} />
+              <Route path="glossario/:termId?" element={<GlossaryPage />} />
               <Route path="linha-do-tempo" element={<TimelinePage />} />
               <Route path="linha-do-tempo/:eventId" element={<TimelineEventPage />} />
               <Route path="trilhas/:trailId">
