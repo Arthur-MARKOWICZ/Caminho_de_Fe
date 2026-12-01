@@ -4,7 +4,7 @@
 
 # 1. SPA (React + Vite)
 FROM node:25-alpine AS web
-RUN npm install -g corepack@0.34.0 && corepack enable && corepack prepare pnpm@11.24.0 --activate
+RUN npm install -g pnpm@11.24.0 --force
 WORKDIR /src/web
 COPY web/package.json web/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
