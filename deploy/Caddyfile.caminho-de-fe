@@ -1,0 +1,12 @@
+# Site block para o Caminhos da Fé na VPS compartilhada.
+# Inclua este arquivo (ou copie o bloco) na config do Caddy do host
+# sem alterar os outros vhosts (gastos, rotina, controle-de-horas).
+#
+# Depois de editar: caddy validate --config <arquivo> && systemctl reload caddy
+# (ou o comando equivalente já usado nos outros sites).
+
+caminho-de-fe.arthurmlopes.systems {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+	reverse_proxy 127.0.0.1:8088
+}
