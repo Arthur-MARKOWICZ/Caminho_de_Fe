@@ -50,6 +50,7 @@ type InsertContentVersionParams struct {
 	CreatedAt time.Time
 }
 
+// O estado nasce 'superseded' (padrão da coluna); quem publica marca 'published'.
 func (q *Queries) InsertContentVersion(ctx context.Context, arg InsertContentVersionParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, insertContentVersion,
 		arg.Path,
@@ -66,14 +67,15 @@ const listContentItemsWithLatest = `-- name: ListContentItemsWithLatest :many
 SELECT i.path,
        i.published_version_id,
        pv.body AS published_body,
-       lv.id AS latest_version_id,
-       lv.body AS latest_body
+       COALESCE(lv.id, 0)::bigint AS latest_version_id,
+       COALESCE(lv.body, '')::text AS latest_body,
+       (lv.id IS NOT NULL)::boolean AS has_latest
 FROM content_item i
 LEFT JOIN content_version pv ON pv.id = i.published_version_id
-JOIN LATERAL (
+LEFT JOIN LATERAL (
     SELECT v.id, v.body
     FROM content_version v
-    WHERE v.path = i.path
+    WHERE v.path = i.path AND v.state IN ('published', 'superseded')
     ORDER BY v.id DESC
     LIMIT 1
 ) lv ON true
@@ -86,10 +88,12 @@ type ListContentItemsWithLatestRow struct {
 	PublishedBody      sql.NullString
 	LatestVersionID    int64
 	LatestBody         string
+	HasLatest          bool
 }
 
 // Estado de cada item para o replace: a versão publicada (se houver) e a
-// versão mais recente, com os respectivos textos.
+// versão mais recente já decidida (publicada ou substituída; rascunhos e
+// itens em revisão não contam), com os respectivos textos.
 func (q *Queries) ListContentItemsWithLatest(ctx context.Context) ([]ListContentItemsWithLatestRow, error) {
 	rows, err := q.db.QueryContext(ctx, listContentItemsWithLatest)
 	if err != nil {
@@ -105,6 +109,7 @@ func (q *Queries) ListContentItemsWithLatest(ctx context.Context) ([]ListContent
 			&i.PublishedBody,
 			&i.LatestVersionID,
 			&i.LatestBody,
+			&i.HasLatest,
 		); err != nil {
 			return nil, err
 		}

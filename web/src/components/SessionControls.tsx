@@ -65,6 +65,13 @@ export function SessionControls({
 
   return (
     <>
+      {session.account.role === 'admin' ? (
+        <li>
+          <Link to="/admin" onClick={onNavigate} className={item}>
+            Administração
+          </Link>
+        </li>
+      ) : null}
       <li className={cn('type-ui text-muted-foreground', menu ? 'min-h-12 py-3' : 'pb-1')}>
         <span className="sr-only">Conta: </span>
         {session.account.email}

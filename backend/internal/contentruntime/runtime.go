@@ -161,11 +161,16 @@ func Build(fsys fs.FS) (*Package, error) {
 	}
 
 	p := &Package{lessons: make(map[string]Lesson, len(files))}
+	lessonFile := make(map[string]string, len(files))
 	for _, file := range files {
 		lesson, err := parseLessonFile(fsys, file)
 		if err != nil {
 			return nil, fmt.Errorf("parse %s: %w", file, err)
 		}
+		if prev, dup := lessonFile[lesson.ID]; dup {
+			return nil, fmt.Errorf("lesson id %q repeated in %s and %s", lesson.ID, prev, file)
+		}
+		lessonFile[lesson.ID] = file
 		p.lessons[lesson.ID] = lesson
 	}
 

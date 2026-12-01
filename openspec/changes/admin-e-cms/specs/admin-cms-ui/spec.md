@@ -1,0 +1,41 @@
+# Spec Delta
+
+## Purpose
+
+Oferecer ao admin as telas para criar, revisar, publicar e auditar conteúdo, sem editar arquivos nem fazer deploy.
+
+## ADDED Requirements
+
+### Requirement: Content lists and review queue
+O painel SHALL listar o conteúdo por tipo, mostrando estado, autor e canal da última edição, e SHALL ter a fila "em revisão" como tela principal de trabalho, com o item mais antigo primeiro.
+
+#### Scenario: Review queue order
+- **GIVEN** dois itens em revisão enviados em momentos diferentes
+- **WHEN** o admin abre a fila
+- **THEN** o enviado há mais tempo aparece primeiro
+
+### Requirement: Editors for every content type
+O admin SHALL editar lições em Markdown com pré-visualização igual à página pública, e quizzes, glossário, biblioteca, linha do tempo e catálogo por formulários. As referências e os metadados editoriais SHALL mostrar o que falta para o item poder ser publicado. O CMS MUST NOT oferecer upload de imagem.
+
+#### Scenario: Preview matches public page
+- **WHEN** o admin edita o Markdown de uma lição
+- **THEN** a pré-visualização é renderizada como a página pública da lição
+
+#### Scenario: Publish criteria visible
+- **GIVEN** um item sem referência
+- **WHEN** o admin abre o formulário
+- **THEN** a falta de referência aparece como pendência para publicar
+
+### Requirement: Review, publish and return
+Na revisão o admin SHALL ver o diff entre o rascunho e a versão publicada e poder publicar ou devolver com uma nota.
+
+#### Scenario: Return with note
+- **WHEN** o admin devolve um item com uma nota
+- **THEN** o item volta a rascunho e a nota é mostrada ao próximo editor
+
+### Requirement: History and conflict handling
+O admin SHALL consultar o histórico de um item, comparar duas versões e restaurar uma como rascunho. Ao receber 409, a tela SHALL explicar o conflito e oferecer recarregar a versão mais nova.
+
+#### Scenario: Conflict explained
+- **WHEN** salvar devolve 409
+- **THEN** a tela explica que outra edição ocorreu antes e oferece recarregar a versão mais nova

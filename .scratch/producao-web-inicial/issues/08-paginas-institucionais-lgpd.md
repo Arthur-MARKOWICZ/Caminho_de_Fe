@@ -8,6 +8,7 @@
 
 - [ ] Página "Sobre" com a proposta e a política editorial (natureza do conteúdo, fontes, revisão) — PRODUCT.md e `ideia-do-projeto.md` têm a base
 - [ ] Política de privacidade (LGPD, RNF08): dados pessoais coletados (e-mail), finalidade, base legal, cookies de sessão, o que é guardado e por quanto tempo, logs, backups, operadores (hospedagem, e-mail) e contato do controlador
+- [ ] Retenção da auditoria administrativa (gancho da change `admin-e-cms`, tarefa 3.5): a política deve informar que os registros de `admin_audit` (ids de conta autora e alvo, ação, canal e data; sem e-mail nem dados de aprendizado) são mantidos por 12 meses (prazo proposto no README, seção "Administração de contas e auditoria"; confirmar na revisão humana) e que ainda falta a rotina automática de remoção
 - [ ] Termos de uso simples (conteúdo educacional, não substitui orientação pastoral)
 - [ ] Contato (e-mail) para dúvidas e correções
 - [ ] Links no rodapé de todas as páginas

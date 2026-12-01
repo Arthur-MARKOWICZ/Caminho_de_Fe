@@ -142,7 +142,7 @@ Esses itens entram em mudanças futuras, sem reabrir a família de stack acima.
 
 ### Decisões posteriores
 
-- **CMS online (2026-11-26, issue 02 de `.scratch/producao-web-inicial/`):** saiu da lista acima. O conteúdo educacional passa a morar no **PostgreSQL**, com histórico de versões por item e só a versão publicada servida. `content/` vira a carga inicial (`content seed`) e um export de mão única (`content export`, banco → arquivo) gera backup legível. Admins e agentes de IA vão escrever pela API (issues 02f–02h); mídia segue fora (object storage continua fora do acordo).
+- **CMS online (2026-11-26, issue 02 de `.scratch/producao-web-inicial/`):** saiu da lista acima. O conteúdo educacional passa a morar no **PostgreSQL**, com histórico de versões por item e só a versão publicada servida. `content/` vira a carga inicial (`content seed`) e um export de mão única (`content export`, banco → arquivo) gera backup legível. Admins escrevem pela área `/admin` e pela API `/api/v1/admin/content/*` (issues 02f e 02h, feitas): rascunho, revisão, publicação e despublicação com histórico, validação do pacote antes de publicar, recarga do runtime sem reinício e auditoria em `admin_audit` (issue 02b). Tokens de agente de IA (02g) ficaram em aberto por decisão do projeto; a API exige sessão humana para publicar. Mídia segue fora (object storage continua fora do acordo). Fluxo detalhado no `README.md`.
 
 ---
 

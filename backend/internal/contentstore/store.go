@@ -37,6 +37,7 @@ var ErrExportTargetNotEmpty = errors.New("export directory is not empty")
 const (
 	originSeed    = "seed"
 	originReplace = "replace"
+	originAPI     = "api"
 )
 
 // Store reads and writes the content tables.
@@ -52,7 +53,11 @@ func New(sqlDB *sql.DB) *Store {
 // Published returns the published version of every item as a file system
 // with the package layout. It implements contentruntime.Source.
 func (s *Store) Published(ctx context.Context) (fs.FS, error) {
-	rows, err := s.q.ListPublishedContent(ctx)
+	return publishedFS(ctx, s.q)
+}
+
+func publishedFS(ctx context.Context, q *db.Queries) (fs.FS, error) {
+	rows, err := q.ListPublishedContent(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list published content: %w", err)
 	}
@@ -138,7 +143,7 @@ func (s *Store) Replace(ctx context.Context, dir string) (Report, error) {
 				report.Added++
 			case row.PublishedVersionID.Valid && row.PublishedBody.String == doc.body:
 				report.Unchanged++
-			case !row.PublishedVersionID.Valid && row.LatestBody == doc.body:
+			case !row.PublishedVersionID.Valid && row.HasLatest && row.LatestBody == doc.body:
 				// Back in the package as it was: publish the existing version.
 				if err := publish(ctx, q, doc.path, row.LatestVersionID); err != nil {
 					return err
@@ -156,8 +161,8 @@ func (s *Store) Replace(ctx context.Context, dir string) (Report, error) {
 			if inPackage[row.Path] || !row.PublishedVersionID.Valid {
 				continue
 			}
-			if err := q.UnpublishContentItem(ctx, row.Path); err != nil {
-				return fmt.Errorf("unpublish %s: %w", row.Path, err)
+			if err := unpublish(ctx, q, row.Path); err != nil {
+				return err
 			}
 			report.Unpublished++
 		}
@@ -233,6 +238,9 @@ func readPackage(dir string) ([]document, error) {
 // IsPackagePath reports whether p (slash separated, relative) is a place
 // where the package keeps a document.
 func IsPackagePath(p string) bool {
+	if p != path.Clean(p) || strings.HasPrefix(p, "/") || strings.HasPrefix(p, "../") {
+		return false
+	}
 	dir, name := path.Split(p)
 	dir = strings.TrimSuffix(dir, "/")
 	switch {
@@ -256,9 +264,29 @@ func addAndPublish(ctx context.Context, q *db.Queries, doc document, origin stri
 	return publish(ctx, q, doc.path, id)
 }
 
+// publish makes the version the item's published one: the previous published
+// version becomes superseded, so there is at most one published per item.
 func publish(ctx context.Context, q *db.Queries, p string, versionID int64) error {
+	if err := q.SupersedePublishedVersion(ctx, p); err != nil {
+		return fmt.Errorf("supersede published %s: %w", p, err)
+	}
+	if err := q.SetContentVersionState(ctx, db.SetContentVersionStateParams{ID: versionID, State: string(StatePublished)}); err != nil {
+		return fmt.Errorf("publish version of %s: %w", p, err)
+	}
 	if err := q.PublishContentVersion(ctx, db.PublishContentVersionParams{Path: p, PublishedVersionID: sql.NullInt64{Int64: versionID, Valid: true}}); err != nil {
 		return fmt.Errorf("publish %s: %w", p, err)
+	}
+	return nil
+}
+
+// unpublish clears the item's published pointer; the version stays in the
+// history as superseded.
+func unpublish(ctx context.Context, q *db.Queries, p string) error {
+	if err := q.UnpublishContentItem(ctx, p); err != nil {
+		return fmt.Errorf("unpublish %s: %w", p, err)
+	}
+	if err := q.SupersedePublishedVersion(ctx, p); err != nil {
+		return fmt.Errorf("supersede published %s: %w", p, err)
 	}
 	return nil
 }

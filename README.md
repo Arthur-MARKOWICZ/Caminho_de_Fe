@@ -57,7 +57,7 @@ Com `go run`, troque `server` por `go run ./backend/cmd/server`. Todos usam `-da
 
 Depois de editar `content/`, rode `content seed --replace` e mande `SIGHUP` ao servidor (`kill -HUP <pid>`) para ele recarregar sem reiniciar. Um conteúdo inválido não é aplicado: o servidor registra o erro e continua servindo o anterior.
 
-> `--replace` é a ponte enquanto a API de escrita do CMS (issue 02f) não existe. Depois dela, o conteúdo passa a ser editado pela API e `content/` deixa de ser o caminho: `content export` gera os arquivos para backup e para o Git.
+> `--replace` é a ponte de carga em lote. A edição do dia a dia passa pela área admin e pela API (seção [Autoria de conteúdo](#autoria-de-conteúdo-cms)); `content export` gera os arquivos para backup e para o Git.
 
 ## Contas e administração
 
@@ -70,6 +70,26 @@ O progresso pertence a uma conta (cadastro por e-mail e senha de pelo menos 10 c
 | `server import-sqlite --file data/caminho-de-fe.sqlite --email autor@example.com` | Copia conclusões, última atividade, tentativas de quiz (com as respostas) e favoritos do SQLite antigo para a conta. Se a conta não existir, cria como `admin` e pede a senha no terminal, sem eco. O XP é recalculado pelas regras atuais (os eventos antigos não são copiados). Roda numa transação e pode ser repetido: não duplica conclusões, favoritos nem tentativas. |
 
 Todos usam `-database-url`/`DATABASE_URL`. O `import-sqlite` lê o arquivo antigo só para leitura e precisa de um terminal (a senha não vem de flag nem de variável).
+
+### Administração de contas e auditoria (API e tela)
+
+Em `/admin/contas` (e `GET /api/v1/admin/accounts`) o admin busca contas por e-mail e pode promover, rebaixar, revogar sessões e excluir. A listagem traz só e-mail, papel, data de cadastro e último acesso, nunca progresso, favoritos nem XP. Pela API, ninguém rebaixa nem exclui a si mesmo e o último administrador não pode ser rebaixado nem excluído (a CLI acima continua podendo rebaixar a si mesma). Excluir apaga a conta e, em cascata, progresso, favoritos, XP e sessões.
+
+Toda ação administrativa grava exatamente um registro em `admin_audit` (conta autora, canal, ação, tipo e id do alvo, resumo e data) na mesma transação da ação; `/admin/auditoria` (`GET /api/v1/admin/audit`) só lê, filtrando por ação e conta.
+
+**Retenção da auditoria.** O registro guarda o id da conta autora e o id do alvo, nunca e-mail, senha nem dado de aprendizado, e sobrevive à exclusão das contas. Prazo de retenção proposto: **12 meses** a partir da data do registro, depois removidos (a finalidade é segurança e prestação de contas da administração). Ainda não há rotina automática de remoção; até existir, a limpeza é manual (`DELETE FROM admin_audit WHERE created_at < now() - interval '12 months'`). Este texto é o gancho para a política de privacidade da issue 08, que deve repetir o prazo.
+
+## Autoria de conteúdo (CMS)
+
+O admin cria, edita e publica conteúdo pela tela `/admin/conteudo` ou pela API `/api/v1/admin/content/*` (descrita no `openapi/openapi.yaml`). Toda a área exige sessão de admin.
+
+**Estados.** Cada versão de um item (lição, quiz, glossário, biblioteca, linha do tempo, catálogo) está em `draft`, `in_review`, `published`, `unpublished` ou `superseded` (versão antiga, só no histórico). Há no máximo um rascunho aberto por item. Fluxo: salvar rascunho (`PUT item`, com `baseVersionId`; se outra edição passou na frente, a resposta é 409 e a tela oferece recarregar) → enviar para revisão (`item/submit`) → publicar (`item/publish`) ou devolver com nota (`item/return`, nota obrigatória). `item/unpublish` tira o item do ar; histórico, comparação e restauração (`item/history`, `item/compare`, `item/restore`) não mexem no que está publicado: restaurar cria um rascunho. Transição fora da tabela responde `invalid_transition`.
+
+**Publicação.** Publicar valida o pacote inteiro com a versão candidata no lugar da publicada (ids duplicados, referências quebradas, critérios editoriais), com erros por campo. Se falhar, nada muda. Se passar, a publicação e a auditoria gravam na mesma transação e o runtime recarrega depois do commit, então as rotas públicas refletem a mudança sem reiniciar. Rascunhos, itens em revisão e despublicados nunca aparecem na API pública. Publicar e despublicar só valem com sessão humana.
+
+**Auditoria.** Salvar rascunho, enviar, devolver, publicar, despublicar e restaurar gravam `content.*` em `admin_audit` (conta, canal `session`), visível em `/admin/auditoria`. Cada versão guarda autor e canal.
+
+**Fora desta entrega.** Tokens de agente de IA (issue 02g, em aberto por decisão do projeto; por isso a API de conteúdo só aceita sessão humana), mídia/upload de imagens, reportes de erro (02c) e indicadores (02d).
 
 ## Quizzes
 
