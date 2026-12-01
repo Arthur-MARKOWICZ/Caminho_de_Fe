@@ -1,8 +1,10 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -18,12 +20,41 @@ const lessonNotFound = "lesson_not_found"
 const activityPathNotFound = "activity_path_not_found"
 const quizRequired = "quiz_required"
 
+// RouterOptions ajusta dependências injetáveis (logger, ping, rota de panic de teste).
+type RouterOptions struct {
+	Logger *slog.Logger
+	// Ping verifica o banco para GET /healthz; nil usa rt.DB().PingContext.
+	Ping func(context.Context) error
+	// MountPanicRoute, só para testes, expõe GET /__test/panic.
+	MountPanicRoute bool
+}
+
 // NewRouter monta as rotas. Leitura de conteúdo e envio de quiz são públicos;
 // as rotas do aprendiz exigem sessão (401 auth_required).
 func NewRouter(rt *contentruntime.Runtime, a *auth.Auth, webDir string) http.Handler {
+	return NewRouterWith(rt, a, webDir, RouterOptions{})
+}
+
+// NewRouterWith é NewRouter com opções (logger, ping, rotas de teste).
+func NewRouterWith(rt *contentruntime.Runtime, a *auth.Auth, webDir string, opts RouterOptions) http.Handler {
+	ping := opts.Ping
+	if ping == nil {
+		db := rt.DB()
+		ping = db.PingContext
+	}
+
 	r := chi.NewRouter()
+	r.Use(recoverJSON, securityHeaders, accessLog(opts.Logger), apiNoStore)
+
+	r.Get("/healthz", healthz(ping))
+	if opts.MountPanicRoute {
+		r.Get("/__test/panic", func(http.ResponseWriter, *http.Request) {
+			panic("test panic")
+		})
+	}
+
 	r.Route("/api/v1", func(r chi.Router) {
-		r.Use(a.CheckOrigin, a.Identify)
+		r.Use(a.CheckOrigin, a.Identify, limitMutations(a))
 
 		r.Post("/auth/register", registerLearner(a))
 		r.Post("/auth/login", loginLearner(a))
@@ -70,10 +101,41 @@ func spaHandler(webDir string) http.HandlerFunc {
 			return
 		}
 		if info, err := os.Stat(full); err == nil && !info.IsDir() {
+			setSPACacheControl(w, rel)
+			// index.html: ServeContent evita o redirect de FileServer/ServeFile para ./
+			if rel == "index.html" {
+				serveFileNoRedirect(w, r, full, info)
+				return
+			}
 			fileServer.ServeHTTP(w, r)
 			return
 		}
-		http.ServeFile(w, r, filepath.Join(root, "index.html"))
+		w.Header().Set("Cache-Control", "no-cache")
+		index := filepath.Join(root, "index.html")
+		if info, err := os.Stat(index); err == nil {
+			serveFileNoRedirect(w, r, index, info)
+			return
+		}
+		http.NotFound(w, r)
+	}
+}
+
+func serveFileNoRedirect(w http.ResponseWriter, r *http.Request, path string, info os.FileInfo) {
+	f, err := os.Open(path)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer f.Close()
+	http.ServeContent(w, r, info.Name(), info.ModTime(), f)
+}
+
+func setSPACacheControl(w http.ResponseWriter, rel string) {
+	switch {
+	case strings.HasPrefix(rel, "assets/"):
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+	case rel == "index.html":
+		w.Header().Set("Cache-Control", "no-cache")
 	}
 }
 
@@ -159,8 +221,7 @@ func completeLesson(rt *contentruntime.Runtime) http.HandlerFunc {
 func putActivity(rt *contentruntime.Runtime) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var body ActivityPath
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-			writeJSON(w, http.StatusBadRequest, Error{Error: "invalid_body"})
+		if !decodeJSON(w, r, &body, maxJSONBody, "invalid_body") {
 			return
 		}
 		err := rt.RecordActivity(r.Context(), learnerOf(r), body.TrailId, body.CourseId, body.ModuleId, body.LessonId)

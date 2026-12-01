@@ -2,6 +2,8 @@ package httpapi
 
 import (
 	"context"
+	"io"
+	"log/slog"
 	"net/http"
 	"testing"
 
@@ -33,7 +35,7 @@ func newRouter(t *testing.T, rt *contentruntime.Runtime, webDir string) http.Han
 	if err != nil {
 		t.Fatal(err)
 	}
-	inner := NewRouter(rt, a, webDir)
+	inner := NewRouterWith(rt, a, webDir, RouterOptions{Logger: slog.New(slog.NewTextHandler(io.Discard, nil))})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") == "" && r.Header.Get(anonymousHeader) == "" {
 			r.Header.Set("Authorization", "Bearer "+token)

@@ -5,12 +5,15 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	goruntime "runtime"
 	"strings"
 	"syscall"
 	"testing"
+	"time"
 
 	"caminho-de-fe/backend/internal/db"
 	"caminho-de-fe/backend/internal/db/dbtest"
@@ -34,6 +37,59 @@ func TestStoreConfigPrefersFlagOverEnvironment(t *testing.T) {
 				t.Errorf("storeConfig(%q, %q) = %+v; want URL %q, MaxConns 3", c.flag, c.env, got, c.want)
 			}
 		})
+	}
+}
+
+func TestAddrDefaultUsesADDR(t *testing.T) {
+	t.Setenv("ADDR", "0.0.0.0:9999")
+	if got := defaultPath("ADDR", "127.0.0.1:8080"); got != "0.0.0.0:9999" {
+		t.Errorf("defaultPath(ADDR) = %q, want 0.0.0.0:9999", got)
+	}
+	t.Setenv("ADDR", "")
+	if got := defaultPath("ADDR", "127.0.0.1:8080"); got != "127.0.0.1:8080" {
+		t.Errorf("defaultPath empty ADDR = %q", got)
+	}
+}
+
+func TestServeHTTPShutdownOnStopSignal(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := &http.Server{
+		Handler: http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusNoContent)
+		}),
+		ReadHeaderTimeout: time.Second,
+	}
+	server.Addr = ln.Addr().String()
+	_ = ln.Close()
+
+	stop := make(chan os.Signal, 1)
+	done := make(chan error, 1)
+	go func() { done <- serveHTTP(server, stop) }()
+
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		resp, err := http.Get("http://" + server.Addr + "/")
+		if err == nil {
+			resp.Body.Close()
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("server never became ready: %v", err)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+
+	stop <- syscall.SIGTERM
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("serveHTTP = %v", err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("shutdown timed out")
 	}
 }
 
