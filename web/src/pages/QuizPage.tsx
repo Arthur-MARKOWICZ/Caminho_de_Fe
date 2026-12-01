@@ -65,8 +65,6 @@ function QuizFromCatalog({
     queryKey: ['lesson', path.lessonId],
     queryFn: () => fetchLesson(path.lessonId),
     enabled: listed && path.lessonId !== '',
-    retry: (failureCount, error) =>
-      !isNotFoundError(error) && failureCount < 2,
   })
   const quizId = lessonQuery.data?.quizId ?? ''
   const quizQuery = useQuery({

@@ -1,6 +1,7 @@
 import { lazy, Suspense, type MouseEvent } from 'react'
-import { Route, Routes } from 'react-router'
+import { Route, Routes, useLocation } from 'react-router'
 
+import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { NotFound } from '@/components/NotFound'
 import { RouteFocus } from '@/components/RouteFocus'
 import { SiteHeader } from '@/components/SiteHeader'
@@ -31,6 +32,7 @@ function focusMain(event: MouseEvent<HTMLAnchorElement>) {
 }
 
 function App() {
+  const location = useLocation()
   return (
     <div className="min-h-svh bg-background text-foreground">
       <a
@@ -49,41 +51,43 @@ function App() {
         className="page-grid py-8 outline-none md:py-10"
       >
         <div className="col-span-12 min-w-0">
-          <Routes>
-            <Route index element={<HomePage />} />
-            <Route path="entrar" element={<AuthPage mode="login" />} />
-            <Route path="criar-conta" element={<AuthPage mode="register" />} />
-            <Route path="revisar" element={<ReviewPage />} />
-            <Route path="favoritos" element={<FavoritesPage />} />
-            <Route path="biblioteca" element={<LibraryPage />} />
-            <Route path="biblioteca/:entryId" element={<LibraryEntryPage />} />
-            <Route path="glossario" element={<GlossaryPage />} />
-            <Route path="linha-do-tempo" element={<TimelinePage />} />
-            <Route path="linha-do-tempo/:eventId" element={<TimelineEventPage />} />
-            <Route path="trilhas/:trailId">
-              <Route index element={<TrailPage />} />
-              <Route path="cursos/:courseId">
-                <Route index element={<CoursePage />} />
-                <Route path="modulos/:moduleId">
-                  <Route index element={<ModulePage />} />
-                  <Route path="licoes/:lessonId" element={<LessonPage />} />
-                  <Route
-                    path="licoes/:lessonId/quiz"
-                    element={<QuizPage />}
-                  />
+          <ErrorBoundary key={location.pathname}>
+            <Routes>
+              <Route index element={<HomePage />} />
+              <Route path="entrar" element={<AuthPage mode="login" />} />
+              <Route path="criar-conta" element={<AuthPage mode="register" />} />
+              <Route path="revisar" element={<ReviewPage />} />
+              <Route path="favoritos" element={<FavoritesPage />} />
+              <Route path="biblioteca" element={<LibraryPage />} />
+              <Route path="biblioteca/:entryId" element={<LibraryEntryPage />} />
+              <Route path="glossario" element={<GlossaryPage />} />
+              <Route path="linha-do-tempo" element={<TimelinePage />} />
+              <Route path="linha-do-tempo/:eventId" element={<TimelineEventPage />} />
+              <Route path="trilhas/:trailId">
+                <Route index element={<TrailPage />} />
+                <Route path="cursos/:courseId">
+                  <Route index element={<CoursePage />} />
+                  <Route path="modulos/:moduleId">
+                    <Route index element={<ModulePage />} />
+                    <Route path="licoes/:lessonId" element={<LessonPage />} />
+                    <Route
+                      path="licoes/:lessonId/quiz"
+                      element={<QuizPage />}
+                    />
+                  </Route>
                 </Route>
               </Route>
-            </Route>
-            <Route
-              path="admin/*"
-              element={
-                <Suspense fallback={<Skeleton />}>
-                  <AdminArea />
-                </Suspense>
-              }
-            />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+              <Route
+                path="admin/*"
+                element={
+                  <Suspense fallback={<Skeleton />}>
+                    <AdminArea />
+                  </Suspense>
+                }
+              />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </ErrorBoundary>
         </div>
       </main>
     </div>

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { ErrorState } from '@/components/ErrorState'
+import { HttpError } from '@/lib/api'
 import { NatureBadge } from '@/components/NatureBadge'
 import { NumberedList } from '@/components/NumberedList'
 import { SegmentedProgress } from '@/components/SegmentedProgress'
@@ -246,5 +247,20 @@ describe('global states', () => {
     expect(screen.getByRole('alert').textContent).toContain('✕ Não foi possível carregar.')
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
     expect(retried).toBe(1)
+  })
+})
+
+describe('ErrorState messages', () => {
+  it('words each failure kind', () => {
+    const cases: [unknown, string][] = [
+      [new HttpError(429, 'x'), 'Muitas tentativas'],
+      [new HttpError(500, 'x'), 'servidor'],
+      [new TypeError('Failed to fetch'), 'conexão'],
+    ]
+    for (const [error, text] of cases) {
+      const { unmount } = render(<ErrorState error={error} />)
+      expect(screen.getByRole('alert').textContent).toContain(text)
+      unmount()
+    }
   })
 })

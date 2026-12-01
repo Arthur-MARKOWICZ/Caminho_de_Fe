@@ -121,8 +121,6 @@ function LessonFromCatalog({
     queryKey: ['lesson', lessonId],
     queryFn: () => fetchLesson(lessonId),
     enabled: listed && lessonId !== '',
-    retry: (failureCount, error) =>
-      !isNotFoundError(error) && failureCount < 2,
   })
 
   // The quiz is fetched only to say how many questions it has; the action
@@ -160,7 +158,7 @@ function LessonFromCatalog({
     reading = <Skeleton variant="article" label="Carregando a lição…" />
   } else if (lessonQuery.isError) {
     reading = (
-      <ErrorState title="Não foi possível carregar a lição." onRetry={() => void lessonQuery.refetch()} />
+      <ErrorState title="Não foi possível carregar a lição." error={lessonQuery.error} onRetry={() => void lessonQuery.refetch()} />
     )
   } else {
     const lesson = lessonQuery.data

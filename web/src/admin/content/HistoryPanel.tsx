@@ -62,7 +62,7 @@ export function HistoryPanel({
     return <Skeleton label="Carregando histórico…" variant="list" />
   }
   if (history.isError) {
-    return <ErrorState title="Não foi possível carregar o histórico." onRetry={() => void history.refetch()} />
+    return <ErrorState title="Não foi possível carregar o histórico." error={history.error} onRetry={() => void history.refetch()} />
   }
 
   const options = versions.map((v) => ({
@@ -130,7 +130,7 @@ export function HistoryPanel({
                 comparison.isPending ? (
                   <Skeleton label="Comparando…" variant="list" rows={2} />
                 ) : comparison.isError ? (
-                  <ErrorState title="Não foi possível comparar." onRetry={() => void comparison.refetch()} />
+                  <ErrorState title="Não foi possível comparar." error={comparison.error} onRetry={() => void comparison.refetch()} />
                 ) : (
                   <DiffView
                     lines={comparison.data.lines}

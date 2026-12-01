@@ -153,7 +153,7 @@ export function ReviewPanel({
           diff.isPending ? (
             <Skeleton label="Carregando diferenças…" variant="list" rows={2} />
           ) : diff.isError ? (
-            <ErrorState title="Não foi possível carregar as diferenças." onRetry={() => void diff.refetch()} />
+            <ErrorState title="Não foi possível carregar as diferenças." error={diff.error} onRetry={() => void diff.refetch()} />
           ) : (
             <DiffView lines={diff.data.lines} changed={diff.data.changed} label="Diferenças do rascunho" />
           )

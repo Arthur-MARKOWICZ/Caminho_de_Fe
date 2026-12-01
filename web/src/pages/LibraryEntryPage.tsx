@@ -21,7 +21,6 @@ export function LibraryEntryPage() {
     queryKey: ['library', entryId],
     queryFn: () => fetchLibraryEntry(entryId),
     enabled: entryId !== '',
-    retry: (failureCount, error) => !isNotFoundError(error) && failureCount < 2,
   })
   const libraryQuery = useQuery({ queryKey: ['library'], queryFn: fetchLibrary })
 
@@ -68,7 +67,7 @@ export function LibraryEntryPage() {
         {crumbs}
         <ErrorState
           title="Não foi possível carregar a entrada."
-          onRetry={() => void entryQuery.refetch()}
+          error={entryQuery.error} onRetry={() => void entryQuery.refetch()}
         />
       </div>
     )

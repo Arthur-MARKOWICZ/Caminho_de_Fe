@@ -20,7 +20,7 @@ export function TimelinePage() {
     return (
       <ErrorState
         title="Não foi possível carregar a linha do tempo."
-        onRetry={() => void timelineQuery.refetch()}
+        error={timelineQuery.error} onRetry={() => void timelineQuery.refetch()}
       />
     )
   }
