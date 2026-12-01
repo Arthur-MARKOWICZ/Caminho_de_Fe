@@ -6,10 +6,10 @@
 
 **Blocked by:** 01a — Papel de administrador (`role` em `GET /auth/me` e `requireAdmin`)
 
-**Status:** ready-for-agent (depois da 01a)
+**Status:** concluída (change OpenSpec `admin-e-cms`)
 
-- [ ] Rotas `/admin/*` na SPA, carregadas sob demanda (code splitting, ver issue 11), para o código do admin não pesar no bundle do aprendiz
-- [ ] Guarda de rota a partir do `role` de `GET /auth/me`: sem sessão leva ao login; aprendiz vê "acesso negado"
-- [ ] Layout seguindo `DESIGN.md` (Grade Suíça), com navegação lateral e página inicial do admin
-- [ ] Prefixo `/api/v1/admin/*` montado no router com `requireAdmin` aplicado ao grupo inteiro, para nenhuma rota nova esquecer a proteção
-- [ ] Testes: o grupo `/api/v1/admin/*` responde 401 sem sessão e 403 para aprendiz; a SPA não mostra o link nem a área para aprendiz
+- [x] Rotas `/admin/*` na SPA, carregadas sob demanda (code splitting, ver issue 11), para o código do admin não pesar no bundle do aprendiz
+- [x] Guarda de rota a partir do `role` de `GET /auth/me`: sem sessão leva ao login; aprendiz vê "acesso negado"
+- [x] Layout seguindo `DESIGN.md` (Grade Suíça), com navegação lateral e página inicial do admin
+- [x] Prefixo `/api/v1/admin/*` montado no router com `requireAdmin` aplicado ao grupo inteiro, para nenhuma rota nova esquecer a proteção
+- [x] Testes: o grupo `/api/v1/admin/*` responde 401 sem sessão e 403 para aprendiz; a SPA não mostra o link nem a área para aprendiz

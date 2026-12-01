@@ -4,7 +4,7 @@
 
 **Blocked by:** 01a — Papel de administrador (para todas as subissues); 07 — Revisão editorial para publicação (só para publicar conteúdo de verdade, não para construir o CMS)
 
-**Status:** pai das subissues 02a–02h (decisões de arquitetura tomadas; o trabalho acontece nas subissues)
+**Status:** pai das subissues 02a–02h; concluídas 02a, 02b, 02e, 02f e 02h; em aberto 02c, 02d e 02g
 
 **Tipo:** pós-lançamento. A primeira versão pública sai com o conteúdo vindo de `content/` e publicação por deploy.
 
@@ -40,17 +40,17 @@
                                                   02h telas do CMS
 ```
 
-- [ ] [02a — Shell da área administrativa](02a-shell-area-admin.md)
-- [ ] [02b — Administração de contas e auditoria](02b-admin-contas-auditoria.md)
+- [x] [02a — Shell da área administrativa](02a-shell-area-admin.md)
+- [x] [02b — Administração de contas e auditoria](02b-admin-contas-auditoria.md)
 - [ ] [02c — Reportes de erro no admin](02c-admin-reportes.md)
 - [ ] [02d — Indicadores de uso no admin](02d-admin-indicadores.md)
-- [ ] [02e — Conteúdo no PostgreSQL](02e-conteudo-no-postgresql.md)
-- [ ] [02f — API admin de conteúdo e fluxo de publicação](02f-api-admin-conteudo.md)
+- [x] [02e — Conteúdo no PostgreSQL](02e-conteudo-no-postgresql.md)
+- [x] [02f — API admin de conteúdo e fluxo de publicação](02f-api-admin-conteudo.md)
 - [ ] [02g — Tokens de API para agentes de IA](02g-tokens-agentes-ia.md)
-- [ ] [02h — Telas do CMS](02h-telas-cms.md)
+- [x] [02h — Telas do CMS](02h-telas-cms.md)
 
 ## Testes que valem para o conjunto
 
-- [ ] `requireAdmin` em todas as rotas `/api/v1/admin/*` (aprendiz comum recebe 403, sem sessão recebe 401)
-- [ ] Conteúdo que não está publicado nunca aparece nas rotas públicas; publicar torna visível sem reiniciar o servidor
+- [x] `requireAdmin` em todas as rotas `/api/v1/admin/*` (aprendiz comum recebe 403, sem sessão recebe 401)
+- [x] Conteúdo que não está publicado nunca aparece nas rotas públicas; publicar torna visível sem reiniciar o servidor
 - [ ] Toda ação administrativa gera registro de auditoria (quem, o quê, quando, por qual canal)

@@ -7,10 +7,24 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"time"
 
 	"github.com/google/uuid"
 )
+
+const countAccounts = `-- name: CountAccounts :one
+SELECT count(*)::bigint AS total
+FROM learner l
+WHERE ($1::text IS NULL OR position(lower($1::text) in l.email) > 0)
+`
+
+func (q *Queries) CountAccounts(ctx context.Context, q_ sql.NullString) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countAccounts, q_)
+	var total int64
+	err := row.Scan(&total)
+	return total, err
+}
 
 const createLearner = `-- name: CreateLearner :one
 INSERT INTO learner (email, password_hash)
@@ -44,6 +58,19 @@ WHERE expires_at <= $1
 
 func (q *Queries) DeleteExpiredSessions(ctx context.Context, expiresAt time.Time) (int64, error) {
 	result, err := q.db.ExecContext(ctx, deleteExpiredSessions, expiresAt)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const deleteLearner = `-- name: DeleteLearner :execrows
+DELETE FROM learner
+WHERE id = $1
+`
+
+func (q *Queries) DeleteLearner(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteLearner, id)
 	if err != nil {
 		return 0, err
 	}
@@ -152,6 +179,65 @@ func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) er
 		arg.UserAgent,
 	)
 	return err
+}
+
+const listAccounts = `-- name: ListAccounts :many
+SELECT l.id, l.email, l.role, l.created_at,
+       CASE WHEN s.last_seen_at IS NULL THEN NULL ELSE s.last_seen_at END AS last_seen_at
+FROM learner l
+LEFT JOIN LATERAL (
+    SELECT last_seen_at FROM session
+    WHERE learner_id = l.id
+    ORDER BY last_seen_at DESC
+    LIMIT 1
+) s ON true
+WHERE ($3::text IS NULL OR position(lower($3::text) in l.email) > 0)
+ORDER BY l.created_at DESC, l.id
+LIMIT $1 OFFSET $2
+`
+
+type ListAccountsParams struct {
+	Limit  int32
+	Offset int32
+	Q      sql.NullString
+}
+
+type ListAccountsRow struct {
+	ID         uuid.UUID
+	Email      string
+	Role       string
+	CreatedAt  time.Time
+	LastSeenAt interface{}
+}
+
+// Listagem administrativa: só identidade, papel e datas; nada de progresso.
+func (q *Queries) ListAccounts(ctx context.Context, arg ListAccountsParams) ([]ListAccountsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listAccounts, arg.Limit, arg.Offset, arg.Q)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAccountsRow
+	for rows.Next() {
+		var i ListAccountsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.Role,
+			&i.CreatedAt,
+			&i.LastSeenAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const renewSession = `-- name: RenewSession :exec

@@ -6,7 +6,7 @@
 
 **Blocked by:** 02f — API admin de conteúdo (rotas em que o escopo é aplicado); 02b — Administração de contas e auditoria
 
-**Status:** ready-for-agent (depois da 02f)
+**Status:** em aberto por decisão do usuário (fora da change `admin-e-cms`). Enquanto isso, a API de conteúdo já exige sessão humana para publicar e despublicar, e recusa qualquer outro canal.
 
 - [ ] Tabela de tokens: dono (admin), nome dado pelo admin (ex.: "Claude no notebook"), hash do token (SHA-256, como a sessão), escopo, criado em, último uso, validade, revogado em
 - [ ] O token aparece uma única vez, na criação

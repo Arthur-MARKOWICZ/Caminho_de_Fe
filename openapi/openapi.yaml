@@ -466,7 +466,921 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: invalid_favorite_kind
+  /api/v1/admin/ping:
+    get:
+      operationId: adminPing
+      summary: Verifica o acesso administrativo (rota de teste do grupo admin)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Sessão de admin válida
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                properties:
+                  ok:
+                    type: boolean
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/admin/audit:
+    get:
+      operationId: listAdminAudit
+      summary: Lista a auditoria administrativa, mais recentes primeiro (somente leitura)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: action
+          in: query
+          description: Só registros dessa ação (ex. account.promote)
+          schema:
+            type: string
+        - name: accountId
+          in: query
+          description: Só registros feitos por essa conta (UUID)
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: Página, a partir de 1
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          description: Registros por página (máximo 100)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        "200":
+          description: Página de registros
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditPage"
+        "400":
+          description: Filtro ou paginação inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_query
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/admin/accounts:
+    get:
+      operationId: listAdminAccounts
+      summary: Lista e busca contas (só identidade, papel e datas; sem progresso, favoritos nem XP)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          description: Parte do e-mail (sem diferenciar maiúsculas)
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: Página, a partir de 1
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          description: Contas por página (máximo 100)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        "200":
+          description: Página de contas, mais recentes primeiro
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAccountPage"
+        "400":
+          description: Paginação inválida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_query
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/admin/accounts/{id}/promote:
+    post:
+      operationId: promoteAdminAccount
+      summary: Promove a conta a admin (uma entrada de auditoria account.promote)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Id da conta (UUID)
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Conta depois da mudança
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAccount"
+        "400":
+          description: Id inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_account_id
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Conta não existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: account_not_found
+  /api/v1/admin/accounts/{id}/demote:
+    post:
+      operationId: demoteAdminAccount
+      summary: Rebaixa o admin a aprendiz (uma entrada de auditoria account.demote)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Id da conta (UUID)
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Conta depois da mudança
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminAccount"
+        "400":
+          description: Id inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_account_id
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Conta não existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: account_not_found
+        "409":
+          description: last_admin (último admin), self_action (a própria conta) ou not_admin (a conta não é admin)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: last_admin
+  /api/v1/admin/accounts/{id}/revoke-sessions:
+    post:
+      operationId: revokeAdminAccountSessions
+      summary: Revoga todas as sessões da conta (uma entrada de auditoria account.revoke_sessions)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Id da conta (UUID)
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Sessões revogadas; a conta precisa entrar de novo
+        "400":
+          description: Id inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_account_id
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Conta não existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: account_not_found
+  /api/v1/admin/accounts/{id}:
+    delete:
+      operationId: deleteAdminAccount
+      summary: Exclui a conta e todos os seus dados (uma entrada de auditoria account.delete)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Id da conta (UUID)
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Conta excluída
+        "400":
+          description: Id inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_account_id
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Conta não existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: account_not_found
+        "409":
+          description: last_admin (último admin) ou self_action (a própria conta)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: self_action
+  /api/v1/admin/content/items:
+    get:
+      operationId: listAdminContentItems
+      summary: Lista os itens de conteúdo com estado, autor e canal (inclui a fila "em revisão")
+      description: >-
+        Um item é um documento do pacote de conteúdo (lição, quiz, verbete, evento, entrada da biblioteca, catálogo),
+        identificado pelo caminho (ex.: `lessons/a-biblia.md`). O estado do item é o da versão em andamento
+        (`draft` ou `in_review`); sem ela, `published` ou `unpublished`. Com `state=in_review` o resultado vem do
+        mais antigo para o mais novo (a fila de revisão); nos demais casos, por caminho.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: state
+          in: query
+          description: Só itens neste estado
+          schema:
+            $ref: "#/components/schemas/ContentState"
+        - name: type
+          in: query
+          description: Só itens deste tipo de documento
+          schema:
+            $ref: "#/components/schemas/ContentItemType"
+      responses:
+        "200":
+          description: "Itens"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentItemList"
+        "400":
+          description: "`invalid_query`: state ou type desconhecido"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: invalid_query
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/admin/content/item:
+    get:
+      operationId: getAdminContentItem
+      summary: Detalhe de um item - versão publicada, versão em andamento e pendências
+      description: >-
+        Devolve a versão publicada e a versão em andamento (com o texto exato do arquivo, `body`), o id da versão mais
+        recente (`latestVersionId`, o valor a enviar como `baseVersionId` ao editar) e `issues`: os problemas de formato
+        e as pendências editoriais de publicação da versão que seria revisada (a em andamento ou, sem ela, a publicada).
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ContentPath"
+      responses:
+        "200":
+          description: "Item"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentItem"
+        "400":
+          description: "`invalid_path` (o caminho não é um documento do pacote de conteúdo) ou `invalid_body` (JSON inválido, campo faltando ou corpo maior que 1 MiB)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: invalid_path
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "`content_not_found`: o item ou a versão não existe"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: content_not_found
+    put:
+      operationId: saveAdminContentDraft
+      summary: Cria o item ou salva um rascunho (nunca altera o que o público vê)
+      description: >-
+        `body` é o texto exato do arquivo do pacote (Markdown com frontmatter YAML, ou YAML). Para item novo omita
+        `baseVersionId`; para editar envie o `latestVersionId` que o cliente viu. Editar um item publicado abre um
+        rascunho novo e o público continua vendo a versão publicada. O rascunho é salvo mesmo incompleto; os problemas
+        encontrados voltam em `issues` (avisos, não bloqueiam). Item em revisão não aceita edição (devolva-o antes).
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ContentPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveContentRequest"
+      responses:
+        "200":
+          description: "Rascunho salvo"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SaveContentResult"
+        "400":
+          description: "`invalid_path` (o caminho não é um documento do pacote de conteúdo) ou `invalid_body` (JSON inválido, campo faltando ou corpo maior que 1 MiB)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: invalid_path
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: >-
+            Dois casos, distintos por `error`. `conflict`: `baseVersionId` não é a versão mais recente do item
+            (outra pessoa salvou antes); nada foi gravado; leia `currentVersionId`, recarregue o item e refaça a edição.
+            `invalid_transition`: a ação não é permitida no estado atual (`state` e `action` dizem qual); o estado não mudou.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              examples:
+                conflict:
+                  value:
+                    error: conflict
+                    message: "Outra pessoa salvou este item depois da versão 3; a mais recente é a 5. Recarregue o item antes de editar."
+                    baseVersionId: 3
+                    currentVersionId: 5
+                invalid_transition:
+                  value:
+                    error: invalid_transition
+                    message: "Não é possível publicar a partir do estado draft: envie o rascunho para revisão antes."
+                    state: draft
+                    action: publish
+  /api/v1/admin/content/item/submit:
+    post:
+      operationId: submitAdminContent
+      summary: Envia o rascunho para revisão (draft para in_review)
+      description: >-
+        Valida o documento sozinho (formato e campos obrigatórios). Se houver problema, responde 422 com `issues` por
+        campo e o rascunho continua rascunho.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ContentPath"
+      responses:
+        "200":
+          description: "Versão em revisão"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentVersion"
+        "400":
+          description: "`invalid_path` (o caminho não é um documento do pacote de conteúdo) ou `invalid_body` (JSON inválido, campo faltando ou corpo maior que 1 MiB)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: invalid_path
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "`content_not_found`: o item ou a versão não existe"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: content_not_found
+        "409":
+          description: >-
+            Dois casos, distintos por `error`. `conflict`: `baseVersionId` não é a versão mais recente do item
+            (outra pessoa salvou antes); nada foi gravado; leia `currentVersionId`, recarregue o item e refaça a edição.
+            `invalid_transition`: a ação não é permitida no estado atual (`state` e `action` dizem qual); o estado não mudou.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              examples:
+                conflict:
+                  value:
+                    error: conflict
+                    message: "Outra pessoa salvou este item depois da versão 3; a mais recente é a 5. Recarregue o item antes de editar."
+                    baseVersionId: 3
+                    currentVersionId: 5
+                invalid_transition:
+                  value:
+                    error: invalid_transition
+                    message: "Não é possível publicar a partir do estado draft: envie o rascunho para revisão antes."
+                    state: draft
+                    action: publish
+        "422":
+          description: "`validation_failed`: o conteúdo não passou na validação. `issues` lista cada problema (documento, campo, código, mensagem); corrija e tente de novo. Nada foi gravado."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: validation_failed
+  /api/v1/admin/content/item/return:
+    post:
+      operationId: returnAdminContent
+      summary: Devolve o item em revisão ao rascunho, com uma nota (in_review para draft)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ContentPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReturnContentRequest"
+      responses:
+        "200":
+          description: "Rascunho com a nota"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentVersion"
+        "400":
+          description: "`invalid_path`, `invalid_body` ou `note_required` (nota vazia)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: note_required
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "`content_not_found`: o item ou a versão não existe"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: content_not_found
+        "409":
+          description: >-
+            Dois casos, distintos por `error`. `conflict`: `baseVersionId` não é a versão mais recente do item
+            (outra pessoa salvou antes); nada foi gravado; leia `currentVersionId`, recarregue o item e refaça a edição.
+            `invalid_transition`: a ação não é permitida no estado atual (`state` e `action` dizem qual); o estado não mudou.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              examples:
+                conflict:
+                  value:
+                    error: conflict
+                    message: "Outra pessoa salvou este item depois da versão 3; a mais recente é a 5. Recarregue o item antes de editar."
+                    baseVersionId: 3
+                    currentVersionId: 5
+                invalid_transition:
+                  value:
+                    error: invalid_transition
+                    message: "Não é possível publicar a partir do estado draft: envie o rascunho para revisão antes."
+                    state: draft
+                    action: publish
+  /api/v1/admin/content/item/publish:
+    post:
+      operationId: publishAdminContent
+      summary: Publica o item em revisão (exige sessão humana)
+      description: >-
+        Valida o pacote inteiro com esta versão no lugar da publicada (regras do boot: ids únicos, referências
+        cruzadas, quiz ligado à lição) e os critérios editoriais do item (classificação temática, datas, ao menos uma
+        referência). Se algo falhar, responde 422 com `issues` por campo e o público continua vendo a versão
+        anterior. Se passar, publica, grava a auditoria (`content.publish`) e depois recarrega o conteúdo servido,
+        sem reiniciar. Se só a recarga falhar, a publicação vale (será servida no próximo SIGHUP ou boot) e `warnings`
+        diz isso. Só sessão de admin: outro canal recebe 403 `forbidden`.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ContentPath"
+      responses:
+        "200":
+          description: "Publicado"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublishResult"
+        "400":
+          description: "`invalid_path` (o caminho não é um documento do pacote de conteúdo) ou `invalid_body` (JSON inválido, campo faltando ou corpo maior que 1 MiB)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: invalid_path
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "`content_not_found`: o item ou a versão não existe"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: content_not_found
+        "409":
+          description: >-
+            Dois casos, distintos por `error`. `conflict`: `baseVersionId` não é a versão mais recente do item
+            (outra pessoa salvou antes); nada foi gravado; leia `currentVersionId`, recarregue o item e refaça a edição.
+            `invalid_transition`: a ação não é permitida no estado atual (`state` e `action` dizem qual); o estado não mudou.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              examples:
+                conflict:
+                  value:
+                    error: conflict
+                    message: "Outra pessoa salvou este item depois da versão 3; a mais recente é a 5. Recarregue o item antes de editar."
+                    baseVersionId: 3
+                    currentVersionId: 5
+                invalid_transition:
+                  value:
+                    error: invalid_transition
+                    message: "Não é possível publicar a partir do estado draft: envie o rascunho para revisão antes."
+                    state: draft
+                    action: publish
+        "422":
+          description: "`validation_failed`: o conteúdo não passou na validação. `issues` lista cada problema (documento, campo, código, mensagem); corrija e tente de novo. Nada foi gravado."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: validation_failed
+  /api/v1/admin/content/item/unpublish:
+    post:
+      operationId: unpublishAdminContent
+      summary: Despublica o item (exige sessão humana)
+      description: >-
+        Tira o item do público (published para unpublished); as versões ficam no histórico. Valida o pacote sem o item
+        (ex.: não se despublica uma lição que o catálogo ainda lista) e responde 422 com `issues` se ficar inválido.
+        Recarrega o conteúdo servido depois do commit, como na publicação. Só sessão de admin.
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ContentPath"
+      responses:
+        "200":
+          description: "Despublicado"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnpublishResult"
+        "400":
+          description: "`invalid_path` (o caminho não é um documento do pacote de conteúdo) ou `invalid_body` (JSON inválido, campo faltando ou corpo maior que 1 MiB)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: invalid_path
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "`content_not_found`: o item ou a versão não existe"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: content_not_found
+        "409":
+          description: >-
+            Dois casos, distintos por `error`. `conflict`: `baseVersionId` não é a versão mais recente do item
+            (outra pessoa salvou antes); nada foi gravado; leia `currentVersionId`, recarregue o item e refaça a edição.
+            `invalid_transition`: a ação não é permitida no estado atual (`state` e `action` dizem qual); o estado não mudou.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              examples:
+                conflict:
+                  value:
+                    error: conflict
+                    message: "Outra pessoa salvou este item depois da versão 3; a mais recente é a 5. Recarregue o item antes de editar."
+                    baseVersionId: 3
+                    currentVersionId: 5
+                invalid_transition:
+                  value:
+                    error: invalid_transition
+                    message: "Não é possível publicar a partir do estado draft: envie o rascunho para revisão antes."
+                    state: draft
+                    action: publish
+        "422":
+          description: "`validation_failed`: o conteúdo não passou na validação. `issues` lista cada problema (documento, campo, código, mensagem); corrija e tente de novo. Nada foi gravado."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: validation_failed
+  /api/v1/admin/content/item/history:
+    get:
+      operationId: listAdminContentHistory
+      summary: Histórico de versões do item, da mais nova para a mais antiga (sem o texto)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ContentPath"
+      responses:
+        "200":
+          description: "Versões"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentVersionList"
+        "400":
+          description: "`invalid_path` (o caminho não é um documento do pacote de conteúdo) ou `invalid_body` (JSON inválido, campo faltando ou corpo maior que 1 MiB)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: invalid_path
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "`content_not_found`: o item ou a versão não existe"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: content_not_found
+  /api/v1/admin/content/item/version:
+    get:
+      operationId: getAdminContentVersion
+      summary: Uma versão do item, com o texto
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ContentPath"
+        - name: versionId
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: "Versão"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentVersion"
+        "400":
+          description: "`invalid_path` ou `invalid_query` (versionId ausente ou inválido)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: invalid_query
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "`content_not_found`: o item ou a versão não existe"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: content_not_found
+  /api/v1/admin/content/item/compare:
+    get:
+      operationId: compareAdminContentVersions
+      summary: Compara duas versões do item, linha a linha
+      description: O diff vai da versão `from` para a `to`; cada linha é `same`, `added` (só em `to`) ou `removed` (só em `from`).
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ContentPath"
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: "Comparação"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentComparison"
+        "400":
+          description: "`invalid_path` ou `invalid_query` (from/to ausente ou inválido)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: invalid_query
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "`content_not_found`: o item ou a versão não existe"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: content_not_found
+  /api/v1/admin/content/item/restore:
+    post:
+      operationId: restoreAdminContentVersion
+      summary: Restaura uma versão antiga como novo rascunho (nunca publica)
+      description: >-
+        Cria um rascunho com o texto da versão `versionId`; o que o público vê não muda. `baseVersionId` segue a regra
+        do salvamento (a versão mais recente que o cliente viu; 409 `conflict` se divergir).
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ContentPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RestoreContentRequest"
+      responses:
+        "200":
+          description: "Rascunho criado"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SaveContentResult"
+        "400":
+          description: "`invalid_path` (o caminho não é um documento do pacote de conteúdo) ou `invalid_body` (JSON inválido, campo faltando ou corpo maior que 1 MiB)"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: invalid_path
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "`content_not_found`: o item ou a versão não existe"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              example:
+                error: content_not_found
+        "409":
+          description: >-
+            Dois casos, distintos por `error`. `conflict`: `baseVersionId` não é a versão mais recente do item
+            (outra pessoa salvou antes); nada foi gravado; leia `currentVersionId`, recarregue o item e refaça a edição.
+            `invalid_transition`: a ação não é permitida no estado atual (`state` e `action` dizem qual); o estado não mudou.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentError"
+              examples:
+                conflict:
+                  value:
+                    error: conflict
+                    message: "Outra pessoa salvou este item depois da versão 3; a mais recente é a 5. Recarregue o item antes de editar."
+                    baseVersionId: 3
+                    currentVersionId: 5
+                invalid_transition:
+                  value:
+                    error: invalid_transition
+                    message: "Não é possível publicar a partir do estado draft: envie o rascunho para revisão antes."
+                    state: draft
+                    action: publish
 components:
+  parameters:
+    ContentPath:
+      name: path
+      in: query
+      required: true
+      description: Caminho do documento no pacote de conteúdo (ex. `lessons/a-biblia.md`, `quizzes/a-biblia.yaml`, `catalog.yaml`). Vai em query porque contém barras.
+      schema:
+        type: string
   securitySchemes:
     cookieAuth:
       type: apiKey
@@ -1217,6 +2131,101 @@ components:
         url:
           type: string
           description: URL absoluta http(s), ausente quando não informada
+    AuditEntry:
+      type: object
+      required:
+        - id
+        - accountId
+        - channel
+        - action
+        - targetType
+        - targetId
+        - summary
+        - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+        accountId:
+          type: string
+          description: Conta que fez a ação
+        channel:
+          type: string
+          enum:
+            - session
+        action:
+          type: string
+          example: account.promote
+        targetType:
+          type: string
+          example: account
+        targetId:
+          type: string
+        summary:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    AuditPage:
+      type: object
+      required:
+        - items
+        - page
+        - pageSize
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditEntry"
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+          format: int64
+    AdminAccount:
+      type: object
+      required:
+        - id
+        - email
+        - role
+        - createdAt
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          description: learner ou admin
+        createdAt:
+          type: string
+          format: date-time
+        lastSeenAt:
+          type: string
+          format: date-time
+          description: Último acesso (sessão mais recente); ausente se nunca entrou.
+    AdminAccountPage:
+      type: object
+      required:
+        - items
+        - page
+        - pageSize
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminAccount"
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+          format: int64
     Error:
       type: object
       required:
@@ -1225,3 +2234,264 @@ components:
         error:
           type: string
           example: lesson_not_found
+    ContentItemType:
+      type: string
+      description: Tipo do documento, deduzido do caminho.
+      enum: [catalog, lesson, quiz, glossary, timeline, library, library_categories]
+    ContentState:
+      type: string
+      description: Estado editorial do item. `draft` e `in_review` são da versão em andamento; `published` e `unpublished` valem para o item sem versão em andamento.
+      enum: [draft, in_review, published, unpublished]
+    ContentVersionState:
+      type: string
+      description: Estado de uma versão. `superseded` é uma versão antiga, só no histórico.
+      enum: [draft, in_review, published, superseded]
+    ContentIssue:
+      type: object
+      description: Um problema de conteúdo, estruturado para quem escreve corrigir sozinho.
+      required: [code, message]
+      properties:
+        path:
+          type: string
+          description: Documento do pacote a que o problema se refere; ausente se for do pacote todo.
+          example: lessons/a-biblia.md
+        field:
+          type: string
+          description: Campo do arquivo (ex. `referencias`, `natureza`, `quiz`, `questions[0]`, `id`); ausente se não houver um só.
+          example: referencias
+        code:
+          type: string
+          description: >-
+            Código estável. Valores: required, duplicate_id, broken_reference, quiz_without_lesson, quiz_shared,
+            id_mismatch, invalid_frontmatter, invalid_yaml, invalid_editorial, invalid_content, reference_required,
+            theme_required, date_required.
+          example: reference_required
+        message:
+          type: string
+          description: Explicação em português do que está errado e como corrigir.
+    ContentWarning:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: "`reload_failed`: a mudança está salva, mas o servidor não conseguiu recarregar o conteúdo agora."
+        message:
+          type: string
+    ContentVersion:
+      type: object
+      required: [id, path, state, origin, createdAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+        path:
+          type: string
+        state:
+          $ref: "#/components/schemas/ContentVersionState"
+        origin:
+          type: string
+          description: "`seed` e `replace` (importação do pacote) ou `api` (autoria)."
+        authorId:
+          type: string
+          description: Conta autora; ausente em versões importadas.
+        channel:
+          type: string
+          description: Canal da escrita (hoje só `session`); ausente em versões importadas.
+        baseVersionId:
+          type: integer
+          format: int64
+          description: Versão em que a edição se baseou.
+        note:
+          type: string
+          description: Nota de devolução ou de restauração; vazia se não houver.
+        createdAt:
+          type: string
+          format: date-time
+        body:
+          type: string
+          description: Texto exato do arquivo. Ausente nas listas de histórico.
+    ContentVersionList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentVersion"
+    ContentItemSummary:
+      type: object
+      required: [path, type, state, updatedAt]
+      properties:
+        path:
+          type: string
+        type:
+          $ref: "#/components/schemas/ContentItemType"
+        state:
+          $ref: "#/components/schemas/ContentState"
+        publishedVersionId:
+          type: integer
+          format: int64
+        openVersionId:
+          type: integer
+          format: int64
+          description: Versão em andamento (rascunho ou em revisão), se houver.
+        authorId:
+          type: string
+          description: Autor da versão em andamento.
+        channel:
+          type: string
+          description: Canal da versão em andamento.
+        updatedAt:
+          type: string
+          format: date-time
+          description: Data da versão em andamento ou, sem ela, da criação do item.
+    ContentItemList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentItemSummary"
+    ContentItem:
+      type: object
+      required: [path, type, state, issues]
+      properties:
+        path:
+          type: string
+        type:
+          $ref: "#/components/schemas/ContentItemType"
+        state:
+          $ref: "#/components/schemas/ContentState"
+        latestVersionId:
+          type: integer
+          format: int64
+          description: Versão mais recente do item; envie como `baseVersionId` ao editar. Ausente em item sem versões.
+        published:
+          $ref: "#/components/schemas/ContentVersion"
+        open:
+          $ref: "#/components/schemas/ContentVersion"
+        issues:
+          type: array
+          description: Problemas de formato e pendências editoriais de publicação da versão em andamento (ou da publicada).
+          items:
+            $ref: "#/components/schemas/ContentIssue"
+    SaveContentRequest:
+      type: object
+      required: [body]
+      properties:
+        body:
+          type: string
+          description: Texto exato do arquivo do pacote.
+        baseVersionId:
+          type: integer
+          format: int64
+          description: Versão mais recente que o cliente viu (`latestVersionId`); omita para criar item novo.
+    SaveContentResult:
+      type: object
+      required: [version, issues]
+      properties:
+        version:
+          $ref: "#/components/schemas/ContentVersion"
+        issues:
+          type: array
+          description: Avisos de formato e pendências de publicação; não impedem salvar rascunho.
+          items:
+            $ref: "#/components/schemas/ContentIssue"
+    ReturnContentRequest:
+      type: object
+      required: [note]
+      properties:
+        note:
+          type: string
+          description: Motivo da devolução; obrigatório e visível no histórico.
+    RestoreContentRequest:
+      type: object
+      required: [versionId, baseVersionId]
+      properties:
+        versionId:
+          type: integer
+          format: int64
+          description: Versão antiga cujo texto vira o novo rascunho.
+        baseVersionId:
+          type: integer
+          format: int64
+          description: Versão mais recente que o cliente viu.
+    PublishResult:
+      type: object
+      required: [version, warnings]
+      properties:
+        version:
+          $ref: "#/components/schemas/ContentVersion"
+        warnings:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentWarning"
+    UnpublishResult:
+      type: object
+      required: [path, state, warnings]
+      properties:
+        path:
+          type: string
+        state:
+          $ref: "#/components/schemas/ContentState"
+        warnings:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentWarning"
+    ContentDiffLine:
+      type: object
+      required: [op, text]
+      properties:
+        op:
+          type: string
+          enum: [same, added, removed]
+        text:
+          type: string
+    ContentComparison:
+      type: object
+      required: [from, to, changed, lines]
+      properties:
+        from:
+          $ref: "#/components/schemas/ContentVersion"
+        to:
+          $ref: "#/components/schemas/ContentVersion"
+        changed:
+          type: boolean
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContentDiffLine"
+    ContentError:
+      type: object
+      description: Erro da API de conteúdo. `error` é um código estável; os demais campos dependem dele.
+      required: [error]
+      properties:
+        error:
+          type: string
+          description: >-
+            invalid_path, invalid_body, invalid_query, note_required, content_not_found, conflict,
+            invalid_transition, validation_failed, forbidden, auth_required, internal_error.
+        message:
+          type: string
+          description: Explicação em português.
+        issues:
+          type: array
+          description: Presente em `validation_failed`.
+          items:
+            $ref: "#/components/schemas/ContentIssue"
+        baseVersionId:
+          type: integer
+          format: int64
+          description: Em `conflict`, a base que o cliente enviou (0 = item novo).
+        currentVersionId:
+          type: integer
+          format: int64
+          description: Em `conflict`, a versão mais recente do item (0 = item sem versões).
+        state:
+          type: string
+          description: Em `invalid_transition`, o estado de onde a ação foi tentada.
+        action:
+          type: string
+          description: Em `invalid_transition`, a ação recusada (edit, submit, return, publish, unpublish).

@@ -126,7 +126,13 @@ func (s *DBSessions) Revoke(ctx context.Context, token string) error {
 }
 
 func (s *DBSessions) RevokeAll(ctx context.Context, learner uuid.UUID) error {
-	if err := s.q.DeleteLearnerSessions(ctx, learner); err != nil {
+	return RevokeAllTx(ctx, s.q, learner)
+}
+
+// RevokeAllTx é RevokeAll sobre as queries dadas (db.New(tx)), para a API admin
+// revogar e auditar na mesma transação.
+func RevokeAllTx(ctx context.Context, q *db.Queries, learner uuid.UUID) error {
+	if err := q.DeleteLearnerSessions(ctx, learner); err != nil {
 		return fmt.Errorf("revogar sessões: %w", err)
 	}
 	return nil

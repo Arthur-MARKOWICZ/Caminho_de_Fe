@@ -11,6 +11,17 @@ import (
 	"github.com/google/uuid"
 )
 
+type AdminAudit struct {
+	ID         int64
+	ActorID    uuid.UUID
+	Channel    string
+	Action     string
+	TargetType string
+	TargetID   string
+	Summary    string
+	CreatedAt  time.Time
+}
+
 type ContentItem struct {
 	Path               string
 	PublishedVersionID sql.NullInt64
@@ -18,11 +29,16 @@ type ContentItem struct {
 }
 
 type ContentVersion struct {
-	ID        int64
-	Path      string
-	Body      string
-	Origin    string
-	CreatedAt time.Time
+	ID            int64
+	Path          string
+	Body          string
+	Origin        string
+	CreatedAt     time.Time
+	State         string
+	AuthorID      uuid.NullUUID
+	Channel       sql.NullString
+	BaseVersionID sql.NullInt64
+	Note          string
 }
 
 type Favorite struct {

@@ -105,6 +105,8 @@ export function renderApp(
     // session: the signed-in account; null (anonymous) answers 401 auth_required
     // on every learner route. Defaults to a signed-in learner.
     session?: Account | null
+    // handle: answers requests first (e.g. admin routes); undefined falls through.
+    handle?: (url: string, init?: RequestInit) => Response | undefined
   } = {},
 ) {
   // Favorites behave like the API: PUT adds an available item, DELETE removes it.
@@ -134,6 +136,10 @@ export function renderApp(
     if (url === '/api/v1/auth/logout') {
       session = null
       return new Response(null, { status: 204 })
+    }
+    const handled = content.handle?.(url, init)
+    if (handled) {
+      return handled
     }
     const learnerRoute =
       /^\/api\/v1\/(progress|activity|favorites)/.test(url) ||

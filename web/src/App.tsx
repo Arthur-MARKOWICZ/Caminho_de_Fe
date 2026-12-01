@@ -1,9 +1,10 @@
-import type { MouseEvent } from 'react'
+import { lazy, Suspense, type MouseEvent } from 'react'
 import { Route, Routes } from 'react-router'
 
 import { NotFound } from '@/components/NotFound'
 import { RouteFocus } from '@/components/RouteFocus'
 import { SiteHeader } from '@/components/SiteHeader'
+import { Skeleton } from '@/components/Skeleton'
 import { SessionSync } from '@/lib/session'
 
 import { AuthPage } from '@/pages/AuthPage'
@@ -20,6 +21,9 @@ import { ReviewPage } from '@/pages/ReviewPage'
 import { TimelineEventPage } from '@/pages/TimelineEventPage'
 import { TimelinePage } from '@/pages/TimelinePage'
 import { TrailPage } from '@/pages/TrailPage'
+
+// A área administrativa fica fora do pacote inicial: só carrega em /admin/*.
+const AdminArea = lazy(() => import('@/admin/AdminArea'))
 
 function focusMain(event: MouseEvent<HTMLAnchorElement>) {
   event.preventDefault()
@@ -70,6 +74,14 @@ function App() {
                 </Route>
               </Route>
             </Route>
+            <Route
+              path="admin/*"
+              element={
+                <Suspense fallback={<Skeleton />}>
+                  <AdminArea />
+                </Suspense>
+              }
+            />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </div>

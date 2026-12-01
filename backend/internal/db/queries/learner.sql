@@ -38,3 +38,27 @@ WHERE learner_id = $1;
 -- name: DeleteExpiredSessions :execrows
 DELETE FROM session
 WHERE expires_at <= $1;
+
+-- name: ListAccounts :many
+-- Listagem administrativa: só identidade, papel e datas; nada de progresso.
+SELECT l.id, l.email, l.role, l.created_at,
+       CASE WHEN s.last_seen_at IS NULL THEN NULL ELSE s.last_seen_at END AS last_seen_at
+FROM learner l
+LEFT JOIN LATERAL (
+    SELECT last_seen_at FROM session
+    WHERE learner_id = l.id
+    ORDER BY last_seen_at DESC
+    LIMIT 1
+) s ON true
+WHERE (sqlc.narg('q')::text IS NULL OR position(lower(sqlc.narg('q')::text) in l.email) > 0)
+ORDER BY l.created_at DESC, l.id
+LIMIT $1 OFFSET $2;
+
+-- name: CountAccounts :one
+SELECT count(*)::bigint AS total
+FROM learner l
+WHERE (sqlc.narg('q')::text IS NULL OR position(lower(sqlc.narg('q')::text) in l.email) > 0);
+
+-- name: DeleteLearner :execrows
+DELETE FROM learner
+WHERE id = $1;

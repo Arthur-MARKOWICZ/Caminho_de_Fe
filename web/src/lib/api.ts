@@ -33,6 +33,10 @@ export type FavoriteKind = components['schemas']['FavoriteKind']
 export type FavoriteList = components['schemas']['FavoriteList']
 export type Account = components['schemas']['Account']
 export type Credentials = components['schemas']['Credentials']
+export type AdminAccount = components['schemas']['AdminAccount']
+export type AdminAccountPage = components['schemas']['AdminAccountPage']
+export type AuditEntry = components['schemas']['AuditEntry']
+export type AuditPage = components['schemas']['AuditPage']
 export type XPProgress = components['schemas']['XPProgress']
 
 export class HttpError extends Error {
@@ -60,7 +64,7 @@ export function onAuthRequired(listener: AuthRequiredListener): () => void {
 
 // apiFetch is the one door to the API. It sends the session cookie and, on
 // 401 `auth_required`, tells the listeners once, whatever the endpoint.
-async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
+export async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
   const response = await fetch(input, { credentials: 'same-origin', ...init })
   if (response.status === 401 && (await isAuthRequired(response))) {
     for (const listener of [...authRequiredListeners]) {
@@ -84,7 +88,7 @@ export function isAuthRequiredError(error: unknown): boolean {
 }
 
 // errorCode reads the snake_case code of an error response, or ''.
-async function errorCode(response: Response): Promise<string> {
+export async function errorCode(response: Response): Promise<string> {
   try {
     const body = (await response.json()) as { error?: unknown }
     return typeof body.error === 'string' ? body.error : ''

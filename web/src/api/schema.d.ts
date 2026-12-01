@@ -315,6 +315,320 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/ping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Verifica o acesso administrativo (rota de teste do grupo admin) */
+        get: operations["adminPing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista a auditoria administrativa, mais recentes primeiro (somente leitura) */
+        get: operations["listAdminAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista e busca contas (só identidade, papel e datas; sem progresso, favoritos nem XP) */
+        get: operations["listAdminAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounts/{id}/promote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Promove a conta a admin (uma entrada de auditoria account.promote) */
+        post: operations["promoteAdminAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounts/{id}/demote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rebaixa o admin a aprendiz (uma entrada de auditoria account.demote) */
+        post: operations["demoteAdminAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounts/{id}/revoke-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoga todas as sessões da conta (uma entrada de auditoria account.revoke_sessions) */
+        post: operations["revokeAdminAccountSessions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Exclui a conta e todos os seus dados (uma entrada de auditoria account.delete) */
+        delete: operations["deleteAdminAccount"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lista os itens de conteúdo com estado, autor e canal (inclui a fila "em revisão")
+         * @description Um item é um documento do pacote de conteúdo (lição, quiz, verbete, evento, entrada da biblioteca, catálogo), identificado pelo caminho (ex.: `lessons/a-biblia.md`). O estado do item é o da versão em andamento (`draft` ou `in_review`); sem ela, `published` ou `unpublished`. Com `state=in_review` o resultado vem do mais antigo para o mais novo (a fila de revisão); nos demais casos, por caminho.
+         */
+        get: operations["listAdminContentItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/item": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Detalhe de um item - versão publicada, versão em andamento e pendências
+         * @description Devolve a versão publicada e a versão em andamento (com o texto exato do arquivo, `body`), o id da versão mais recente (`latestVersionId`, o valor a enviar como `baseVersionId` ao editar) e `issues`: os problemas de formato e as pendências editoriais de publicação da versão que seria revisada (a em andamento ou, sem ela, a publicada).
+         */
+        get: operations["getAdminContentItem"];
+        /**
+         * Cria o item ou salva um rascunho (nunca altera o que o público vê)
+         * @description `body` é o texto exato do arquivo do pacote (Markdown com frontmatter YAML, ou YAML). Para item novo omita `baseVersionId`; para editar envie o `latestVersionId` que o cliente viu. Editar um item publicado abre um rascunho novo e o público continua vendo a versão publicada. O rascunho é salvo mesmo incompleto; os problemas encontrados voltam em `issues` (avisos, não bloqueiam). Item em revisão não aceita edição (devolva-o antes).
+         */
+        put: operations["saveAdminContentDraft"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/item/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Envia o rascunho para revisão (draft para in_review)
+         * @description Valida o documento sozinho (formato e campos obrigatórios). Se houver problema, responde 422 com `issues` por campo e o rascunho continua rascunho.
+         */
+        post: operations["submitAdminContent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/item/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Devolve o item em revisão ao rascunho, com uma nota (in_review para draft) */
+        post: operations["returnAdminContent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/item/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publica o item em revisão (exige sessão humana)
+         * @description Valida o pacote inteiro com esta versão no lugar da publicada (regras do boot: ids únicos, referências cruzadas, quiz ligado à lição) e os critérios editoriais do item (classificação temática, datas, ao menos uma referência). Se algo falhar, responde 422 com `issues` por campo e o público continua vendo a versão anterior. Se passar, publica, grava a auditoria (`content.publish`) e depois recarrega o conteúdo servido, sem reiniciar. Se só a recarga falhar, a publicação vale (será servida no próximo SIGHUP ou boot) e `warnings` diz isso. Só sessão de admin: outro canal recebe 403 `forbidden`.
+         */
+        post: operations["publishAdminContent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/item/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Despublica o item (exige sessão humana)
+         * @description Tira o item do público (published para unpublished); as versões ficam no histórico. Valida o pacote sem o item (ex.: não se despublica uma lição que o catálogo ainda lista) e responde 422 com `issues` se ficar inválido. Recarrega o conteúdo servido depois do commit, como na publicação. Só sessão de admin.
+         */
+        post: operations["unpublishAdminContent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/item/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Histórico de versões do item, da mais nova para a mais antiga (sem o texto) */
+        get: operations["listAdminContentHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/item/version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Uma versão do item, com o texto */
+        get: operations["getAdminContentVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/item/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compara duas versões do item, linha a linha
+         * @description O diff vai da versão `from` para a `to`; cada linha é `same`, `added` (só em `to`) ou `removed` (só em `from`).
+         */
+        get: operations["compareAdminContentVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/item/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restaura uma versão antiga como novo rascunho (nunca publica)
+         * @description Cria um rascunho com o texto da versão `versionId`; o que o público vê não muda. `baseVersionId` segue a regra do salvamento (a versão mais recente que o cliente viu; 409 `conflict` se divergir).
+         */
+        post: operations["restoreAdminContentVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -593,9 +907,229 @@ export interface components {
             /** @description URL absoluta http(s), ausente quando não informada */
             url?: string;
         };
+        AuditEntry: {
+            /** Format: int64 */
+            id: number;
+            /** @description Conta que fez a ação */
+            accountId: string;
+            /** @enum {string} */
+            channel: "session";
+            /** @example account.promote */
+            action: string;
+            /** @example account */
+            targetType: string;
+            targetId: string;
+            summary: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AuditPage: {
+            items: components["schemas"]["AuditEntry"][];
+            page: number;
+            pageSize: number;
+            /** Format: int64 */
+            total: number;
+        };
+        AdminAccount: {
+            id: string;
+            email: string;
+            /** @description learner ou admin */
+            role: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description Último acesso (sessão mais recente); ausente se nunca entrou.
+             */
+            lastSeenAt?: string;
+        };
+        AdminAccountPage: {
+            items: components["schemas"]["AdminAccount"][];
+            page: number;
+            pageSize: number;
+            /** Format: int64 */
+            total: number;
+        };
         Error: {
             /** @example lesson_not_found */
             error: string;
+        };
+        /**
+         * @description Tipo do documento, deduzido do caminho.
+         * @enum {string}
+         */
+        ContentItemType: "catalog" | "lesson" | "quiz" | "glossary" | "timeline" | "library" | "library_categories";
+        /**
+         * @description Estado editorial do item. `draft` e `in_review` são da versão em andamento; `published` e `unpublished` valem para o item sem versão em andamento.
+         * @enum {string}
+         */
+        ContentState: "draft" | "in_review" | "published" | "unpublished";
+        /**
+         * @description Estado de uma versão. `superseded` é uma versão antiga, só no histórico.
+         * @enum {string}
+         */
+        ContentVersionState: "draft" | "in_review" | "published" | "superseded";
+        /** @description Um problema de conteúdo, estruturado para quem escreve corrigir sozinho. */
+        ContentIssue: {
+            /**
+             * @description Documento do pacote a que o problema se refere; ausente se for do pacote todo.
+             * @example lessons/a-biblia.md
+             */
+            path?: string;
+            /**
+             * @description Campo do arquivo (ex. `referencias`, `natureza`, `quiz`, `questions[0]`, `id`); ausente se não houver um só.
+             * @example referencias
+             */
+            field?: string;
+            /**
+             * @description Código estável. Valores: required, duplicate_id, broken_reference, quiz_without_lesson, quiz_shared, id_mismatch, invalid_frontmatter, invalid_yaml, invalid_editorial, invalid_content, reference_required, theme_required, date_required.
+             * @example reference_required
+             */
+            code: string;
+            /** @description Explicação em português do que está errado e como corrigir. */
+            message: string;
+        };
+        ContentWarning: {
+            /** @description `reload_failed`: a mudança está salva, mas o servidor não conseguiu recarregar o conteúdo agora. */
+            code: string;
+            message: string;
+        };
+        ContentVersion: {
+            /** Format: int64 */
+            id: number;
+            path: string;
+            state: components["schemas"]["ContentVersionState"];
+            /** @description `seed` e `replace` (importação do pacote) ou `api` (autoria). */
+            origin: string;
+            /** @description Conta autora; ausente em versões importadas. */
+            authorId?: string;
+            /** @description Canal da escrita (hoje só `session`); ausente em versões importadas. */
+            channel?: string;
+            /**
+             * Format: int64
+             * @description Versão em que a edição se baseou.
+             */
+            baseVersionId?: number;
+            /** @description Nota de devolução ou de restauração; vazia se não houver. */
+            note?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Texto exato do arquivo. Ausente nas listas de histórico. */
+            body?: string;
+        };
+        ContentVersionList: {
+            items: components["schemas"]["ContentVersion"][];
+        };
+        ContentItemSummary: {
+            path: string;
+            type: components["schemas"]["ContentItemType"];
+            state: components["schemas"]["ContentState"];
+            /** Format: int64 */
+            publishedVersionId?: number;
+            /**
+             * Format: int64
+             * @description Versão em andamento (rascunho ou em revisão), se houver.
+             */
+            openVersionId?: number;
+            /** @description Autor da versão em andamento. */
+            authorId?: string;
+            /** @description Canal da versão em andamento. */
+            channel?: string;
+            /**
+             * Format: date-time
+             * @description Data da versão em andamento ou, sem ela, da criação do item.
+             */
+            updatedAt: string;
+        };
+        ContentItemList: {
+            items: components["schemas"]["ContentItemSummary"][];
+        };
+        ContentItem: {
+            path: string;
+            type: components["schemas"]["ContentItemType"];
+            state: components["schemas"]["ContentState"];
+            /**
+             * Format: int64
+             * @description Versão mais recente do item; envie como `baseVersionId` ao editar. Ausente em item sem versões.
+             */
+            latestVersionId?: number;
+            published?: components["schemas"]["ContentVersion"];
+            open?: components["schemas"]["ContentVersion"];
+            /** @description Problemas de formato e pendências editoriais de publicação da versão em andamento (ou da publicada). */
+            issues: components["schemas"]["ContentIssue"][];
+        };
+        SaveContentRequest: {
+            /** @description Texto exato do arquivo do pacote. */
+            body: string;
+            /**
+             * Format: int64
+             * @description Versão mais recente que o cliente viu (`latestVersionId`); omita para criar item novo.
+             */
+            baseVersionId?: number;
+        };
+        SaveContentResult: {
+            version: components["schemas"]["ContentVersion"];
+            /** @description Avisos de formato e pendências de publicação; não impedem salvar rascunho. */
+            issues: components["schemas"]["ContentIssue"][];
+        };
+        ReturnContentRequest: {
+            /** @description Motivo da devolução; obrigatório e visível no histórico. */
+            note: string;
+        };
+        RestoreContentRequest: {
+            /**
+             * Format: int64
+             * @description Versão antiga cujo texto vira o novo rascunho.
+             */
+            versionId: number;
+            /**
+             * Format: int64
+             * @description Versão mais recente que o cliente viu.
+             */
+            baseVersionId: number;
+        };
+        PublishResult: {
+            version: components["schemas"]["ContentVersion"];
+            warnings: components["schemas"]["ContentWarning"][];
+        };
+        UnpublishResult: {
+            path: string;
+            state: components["schemas"]["ContentState"];
+            warnings: components["schemas"]["ContentWarning"][];
+        };
+        ContentDiffLine: {
+            /** @enum {string} */
+            op: "same" | "added" | "removed";
+            text: string;
+        };
+        ContentComparison: {
+            from: components["schemas"]["ContentVersion"];
+            to: components["schemas"]["ContentVersion"];
+            changed: boolean;
+            lines: components["schemas"]["ContentDiffLine"][];
+        };
+        /** @description Erro da API de conteúdo. `error` é um código estável; os demais campos dependem dele. */
+        ContentError: {
+            /** @description invalid_path, invalid_body, invalid_query, note_required, content_not_found, conflict, invalid_transition, validation_failed, forbidden, auth_required, internal_error. */
+            error: string;
+            /** @description Explicação em português. */
+            message?: string;
+            /** @description Presente em `validation_failed`. */
+            issues?: components["schemas"]["ContentIssue"][];
+            /**
+             * Format: int64
+             * @description Em `conflict`, a base que o cliente enviou (0 = item novo).
+             */
+            baseVersionId?: number;
+            /**
+             * Format: int64
+             * @description Em `conflict`, a versão mais recente do item (0 = item sem versões).
+             */
+            currentVersionId?: number;
+            /** @description Em `invalid_transition`, o estado de onde a ação foi tentada. */
+            state?: string;
+            /** @description Em `invalid_transition`, a ação recusada (edit, submit, return, publish, unpublish). */
+            action?: string;
         };
     };
     responses: {
@@ -642,7 +1176,10 @@ export interface components {
             };
         };
     };
-    parameters: never;
+    parameters: {
+        /** @description Caminho do documento no pacote de conteúdo (ex. `lessons/a-biblia.md`, `quizzes/a-biblia.yaml`, `catalog.yaml`). Vai em query porque contém barras. */
+        ContentPath: string;
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -1323,6 +1860,1022 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthRequired"];
+        };
+    };
+    adminPing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sessão de admin válida */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        ok: boolean;
+                    };
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listAdminAudit: {
+        parameters: {
+            query?: {
+                /** @description Só registros dessa ação (ex. account.promote) */
+                action?: string;
+                /** @description Só registros feitos por essa conta (UUID) */
+                accountId?: string;
+                /** @description Página, a partir de 1 */
+                page?: number;
+                /** @description Registros por página (máximo 100) */
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de registros */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+            /** @description Filtro ou paginação inválidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_query"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listAdminAccounts: {
+        parameters: {
+            query?: {
+                /** @description Parte do e-mail (sem diferenciar maiúsculas) */
+                q?: string;
+                /** @description Página, a partir de 1 */
+                page?: number;
+                /** @description Contas por página (máximo 100) */
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de contas, mais recentes primeiro */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAccountPage"];
+                };
+            };
+            /** @description Paginação inválida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_query"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    promoteAdminAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id da conta (UUID) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Conta depois da mudança */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAccount"];
+                };
+            };
+            /** @description Id inválido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_account_id"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+            /** @description Conta não existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "account_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    demoteAdminAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id da conta (UUID) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Conta depois da mudança */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAccount"];
+                };
+            };
+            /** @description Id inválido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_account_id"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+            /** @description Conta não existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "account_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description last_admin (último admin), self_action (a própria conta) ou not_admin (a conta não é admin) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "last_admin"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    revokeAdminAccountSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id da conta (UUID) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sessões revogadas; a conta precisa entrar de novo */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Id inválido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_account_id"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+            /** @description Conta não existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "account_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteAdminAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id da conta (UUID) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Conta excluída */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Id inválido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_account_id"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+            /** @description Conta não existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "account_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description last_admin (último admin) ou self_action (a própria conta) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "self_action"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listAdminContentItems: {
+        parameters: {
+            query?: {
+                /** @description Só itens neste estado */
+                state?: components["schemas"]["ContentState"];
+                /** @description Só itens deste tipo de documento */
+                type?: components["schemas"]["ContentItemType"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Itens */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentItemList"];
+                };
+            };
+            /** @description `invalid_query`: state ou type desconhecido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_query"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getAdminContentItem: {
+        parameters: {
+            query: {
+                /** @description Caminho do documento no pacote de conteúdo (ex. `lessons/a-biblia.md`, `quizzes/a-biblia.yaml`, `catalog.yaml`). Vai em query porque contém barras. */
+                path: components["parameters"]["ContentPath"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Item */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentItem"];
+                };
+            };
+            /** @description `invalid_path` (o caminho não é um documento do pacote de conteúdo) ou `invalid_body` (JSON inválido, campo faltando ou corpo maior que 1 MiB) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_path"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+            /** @description `content_not_found`: o item ou a versão não existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "content_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+        };
+    };
+    saveAdminContentDraft: {
+        parameters: {
+            query: {
+                /** @description Caminho do documento no pacote de conteúdo (ex. `lessons/a-biblia.md`, `quizzes/a-biblia.yaml`, `catalog.yaml`). Vai em query porque contém barras. */
+                path: components["parameters"]["ContentPath"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveContentRequest"];
+            };
+        };
+        responses: {
+            /** @description Rascunho salvo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveContentResult"];
+                };
+            };
+            /** @description `invalid_path` (o caminho não é um documento do pacote de conteúdo) ou `invalid_body` (JSON inválido, campo faltando ou corpo maior que 1 MiB) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_path"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+            /** @description Dois casos, distintos por `error`. `conflict`: `baseVersionId` não é a versão mais recente do item (outra pessoa salvou antes); nada foi gravado; leia `currentVersionId`, recarregue o item e refaça a edição. `invalid_transition`: a ação não é permitida no estado atual (`state` e `action` dizem qual); o estado não mudou. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+        };
+    };
+    submitAdminContent: {
+        parameters: {
+            query: {
+                /** @description Caminho do documento no pacote de conteúdo (ex. `lessons/a-biblia.md`, `quizzes/a-biblia.yaml`, `catalog.yaml`). Vai em query porque contém barras. */
+                path: components["parameters"]["ContentPath"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Versão em revisão */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentVersion"];
+                };
+            };
+            /** @description `invalid_path` (o caminho não é um documento do pacote de conteúdo) ou `invalid_body` (JSON inválido, campo faltando ou corpo maior que 1 MiB) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_path"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+            /** @description `content_not_found`: o item ou a versão não existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "content_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+            /** @description Dois casos, distintos por `error`. `conflict`: `baseVersionId` não é a versão mais recente do item (outra pessoa salvou antes); nada foi gravado; leia `currentVersionId`, recarregue o item e refaça a edição. `invalid_transition`: a ação não é permitida no estado atual (`state` e `action` dizem qual); o estado não mudou. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+            /** @description `validation_failed`: o conteúdo não passou na validação. `issues` lista cada problema (documento, campo, código, mensagem); corrija e tente de novo. Nada foi gravado. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "validation_failed"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+        };
+    };
+    returnAdminContent: {
+        parameters: {
+            query: {
+                /** @description Caminho do documento no pacote de conteúdo (ex. `lessons/a-biblia.md`, `quizzes/a-biblia.yaml`, `catalog.yaml`). Vai em query porque contém barras. */
+                path: components["parameters"]["ContentPath"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnContentRequest"];
+            };
+        };
+        responses: {
+            /** @description Rascunho com a nota */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentVersion"];
+                };
+            };
+            /** @description `invalid_path`, `invalid_body` ou `note_required` (nota vazia) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "note_required"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+            /** @description `content_not_found`: o item ou a versão não existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "content_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+            /** @description Dois casos, distintos por `error`. `conflict`: `baseVersionId` não é a versão mais recente do item (outra pessoa salvou antes); nada foi gravado; leia `currentVersionId`, recarregue o item e refaça a edição. `invalid_transition`: a ação não é permitida no estado atual (`state` e `action` dizem qual); o estado não mudou. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+        };
+    };
+    publishAdminContent: {
+        parameters: {
+            query: {
+                /** @description Caminho do documento no pacote de conteúdo (ex. `lessons/a-biblia.md`, `quizzes/a-biblia.yaml`, `catalog.yaml`). Vai em query porque contém barras. */
+                path: components["parameters"]["ContentPath"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Publicado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishResult"];
+                };
+            };
+            /** @description `invalid_path` (o caminho não é um documento do pacote de conteúdo) ou `invalid_body` (JSON inválido, campo faltando ou corpo maior que 1 MiB) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_path"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+            /** @description `content_not_found`: o item ou a versão não existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "content_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+            /** @description Dois casos, distintos por `error`. `conflict`: `baseVersionId` não é a versão mais recente do item (outra pessoa salvou antes); nada foi gravado; leia `currentVersionId`, recarregue o item e refaça a edição. `invalid_transition`: a ação não é permitida no estado atual (`state` e `action` dizem qual); o estado não mudou. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+            /** @description `validation_failed`: o conteúdo não passou na validação. `issues` lista cada problema (documento, campo, código, mensagem); corrija e tente de novo. Nada foi gravado. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "validation_failed"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+        };
+    };
+    unpublishAdminContent: {
+        parameters: {
+            query: {
+                /** @description Caminho do documento no pacote de conteúdo (ex. `lessons/a-biblia.md`, `quizzes/a-biblia.yaml`, `catalog.yaml`). Vai em query porque contém barras. */
+                path: components["parameters"]["ContentPath"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Despublicado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnpublishResult"];
+                };
+            };
+            /** @description `invalid_path` (o caminho não é um documento do pacote de conteúdo) ou `invalid_body` (JSON inválido, campo faltando ou corpo maior que 1 MiB) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_path"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+            /** @description `content_not_found`: o item ou a versão não existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "content_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+            /** @description Dois casos, distintos por `error`. `conflict`: `baseVersionId` não é a versão mais recente do item (outra pessoa salvou antes); nada foi gravado; leia `currentVersionId`, recarregue o item e refaça a edição. `invalid_transition`: a ação não é permitida no estado atual (`state` e `action` dizem qual); o estado não mudou. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+            /** @description `validation_failed`: o conteúdo não passou na validação. `issues` lista cada problema (documento, campo, código, mensagem); corrija e tente de novo. Nada foi gravado. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "validation_failed"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+        };
+    };
+    listAdminContentHistory: {
+        parameters: {
+            query: {
+                /** @description Caminho do documento no pacote de conteúdo (ex. `lessons/a-biblia.md`, `quizzes/a-biblia.yaml`, `catalog.yaml`). Vai em query porque contém barras. */
+                path: components["parameters"]["ContentPath"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Versões */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentVersionList"];
+                };
+            };
+            /** @description `invalid_path` (o caminho não é um documento do pacote de conteúdo) ou `invalid_body` (JSON inválido, campo faltando ou corpo maior que 1 MiB) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_path"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+            /** @description `content_not_found`: o item ou a versão não existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "content_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+        };
+    };
+    getAdminContentVersion: {
+        parameters: {
+            query: {
+                /** @description Caminho do documento no pacote de conteúdo (ex. `lessons/a-biblia.md`, `quizzes/a-biblia.yaml`, `catalog.yaml`). Vai em query porque contém barras. */
+                path: components["parameters"]["ContentPath"];
+                versionId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Versão */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentVersion"];
+                };
+            };
+            /** @description `invalid_path` ou `invalid_query` (versionId ausente ou inválido) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_query"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+            /** @description `content_not_found`: o item ou a versão não existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "content_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+        };
+    };
+    compareAdminContentVersions: {
+        parameters: {
+            query: {
+                /** @description Caminho do documento no pacote de conteúdo (ex. `lessons/a-biblia.md`, `quizzes/a-biblia.yaml`, `catalog.yaml`). Vai em query porque contém barras. */
+                path: components["parameters"]["ContentPath"];
+                from: number;
+                to: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Comparação */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentComparison"];
+                };
+            };
+            /** @description `invalid_path` ou `invalid_query` (from/to ausente ou inválido) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_query"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+            /** @description `content_not_found`: o item ou a versão não existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "content_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+        };
+    };
+    restoreAdminContentVersion: {
+        parameters: {
+            query: {
+                /** @description Caminho do documento no pacote de conteúdo (ex. `lessons/a-biblia.md`, `quizzes/a-biblia.yaml`, `catalog.yaml`). Vai em query porque contém barras. */
+                path: components["parameters"]["ContentPath"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreContentRequest"];
+            };
+        };
+        responses: {
+            /** @description Rascunho criado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaveContentResult"];
+                };
+            };
+            /** @description `invalid_path` (o caminho não é um documento do pacote de conteúdo) ou `invalid_body` (JSON inválido, campo faltando ou corpo maior que 1 MiB) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_path"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+            /** @description `content_not_found`: o item ou a versão não existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "content_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
+            /** @description Dois casos, distintos por `error`. `conflict`: `baseVersionId` não é a versão mais recente do item (outra pessoa salvou antes); nada foi gravado; leia `currentVersionId`, recarregue o item e refaça a edição. `invalid_transition`: a ação não é permitida no estado atual (`state` e `action` dizem qual); o estado não mudou. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContentError"];
+                };
+            };
         };
     };
 }

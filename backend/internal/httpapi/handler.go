@@ -40,6 +40,8 @@ func NewRouter(rt *contentruntime.Runtime, a *auth.Auth, webDir string) http.Han
 		r.Get("/timeline", getTimeline(rt))
 		r.Get("/timeline/{id}", getTimelineEvent(rt))
 
+		mountAdmin(r, a, adminRoutes(rt))
+
 		r.Group(func(r chi.Router) {
 			r.Use(a.Require)
 			r.Get("/progress", getProgress(rt))

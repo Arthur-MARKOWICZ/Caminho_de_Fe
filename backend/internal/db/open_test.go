@@ -270,3 +270,132 @@ func TestAccountsShareKeysAndDeletionCascades(t *testing.T) {
 		t.Errorf("quiz_attempt_answer = %d, %v; want 1", answers, err)
 	}
 }
+
+func TestAdminAuditMigrationDownAndUp(t *testing.T) {
+	ctx := context.Background()
+	sqlDB := openDB(t, dbtest.Config(t))
+	exists := func() bool {
+		var ok bool
+		if err := sqlDB.QueryRowContext(ctx, `SELECT to_regclass('admin_audit') IS NOT NULL`).Scan(&ok); err != nil {
+			t.Fatal(err)
+		}
+		return ok
+	}
+	if !exists() {
+		t.Fatal("admin_audit missing after Up")
+	}
+	p, err := db.NewMigrationProvider(sqlDB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.DownTo(ctx, 3); err != nil {
+		t.Fatalf("down 00004: %v", err)
+	}
+	if exists() {
+		t.Fatal("admin_audit still exists after Down")
+	}
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatalf("up again: %v", err)
+	}
+	if !exists() {
+		t.Fatal("admin_audit missing after Up again")
+	}
+}
+
+// Banco semeado na versão 00004 (sem estado nas versões): o Up converte a
+// versão apontada em published e as demais em superseded; o Down devolve o
+// schema anterior sem perder o texto publicado.
+func TestContentAuthoringMigrationOnSeededDatabase(t *testing.T) {
+	ctx := context.Background()
+	sqlDB := openDB(t, dbtest.Config(t))
+	p, err := db.NewMigrationProvider(sqlDB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.DownTo(ctx, 4); err != nil {
+		t.Fatalf("down to 00004: %v", err)
+	}
+	exec := func(q string, args ...any) {
+		t.Helper()
+		if _, err := sqlDB.ExecContext(ctx, q, args...); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+	}
+	exec(`INSERT INTO content_item (path, created_at) VALUES ('lessons/a.md', now()), ('lessons/b.md', now())`)
+	exec(`INSERT INTO content_version (path, body, origin, created_at) VALUES
+		('lessons/a.md', 'a1', 'seed', now()), ('lessons/a.md', 'a2', 'replace', now()), ('lessons/b.md', 'b1', 'seed', now())`)
+	exec(`UPDATE content_item i SET published_version_id = (SELECT id FROM content_version WHERE path = i.path AND body = 'a2') WHERE path = 'lessons/a.md'`)
+	// b está despublicado: published_version_id nulo.
+
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatalf("up: %v", err)
+	}
+	states := func() map[string]string {
+		t.Helper()
+		rows, err := sqlDB.QueryContext(ctx, `SELECT body, state FROM content_version`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		out := map[string]string{}
+		for rows.Next() {
+			var b, s string
+			if err := rows.Scan(&b, &s); err != nil {
+				t.Fatal(err)
+			}
+			out[b] = s
+		}
+		return out
+	}
+	got := states()
+	want := map[string]string{"a1": "superseded", "a2": "published", "b1": "superseded"}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("state of %s = %q; want %q (all: %v)", k, got[k], v, got)
+		}
+	}
+	q := db.New(sqlDB)
+	published, err := q.ListPublishedContent(ctx)
+	if err != nil || len(published) != 1 || published[0].Body != "a2" {
+		t.Fatalf("published after up = %v, %v", published, err)
+	}
+
+	// Novas regras: um rascunho por item, origin 'api' aceita, estado checado.
+	exec(`INSERT INTO content_version (path, body, origin, state, created_at) VALUES ('lessons/a.md', 'd1', 'api', 'draft', now())`)
+	if _, err := sqlDB.ExecContext(ctx, `INSERT INTO content_version (path, body, origin, state, created_at) VALUES ('lessons/a.md', 'd2', 'api', 'in_review', now())`); err == nil {
+		t.Error("second open version accepted, want unique violation")
+	}
+	if _, err := sqlDB.ExecContext(ctx, `INSERT INTO content_version (path, body, origin, state, created_at) VALUES ('lessons/b.md', 'x', 'seed', 'published', now()), ('lessons/b.md', 'y', 'seed', 'published', now())`); err == nil {
+		t.Error("two published versions accepted, want unique violation")
+	}
+	if _, err := sqlDB.ExecContext(ctx, `INSERT INTO content_version (path, body, origin, state, created_at) VALUES ('lessons/b.md', 'x', 'seed', 'magic', now())`); err == nil {
+		t.Error("state magic accepted, want CHECK violation")
+	}
+	// Um item só com rascunho: o Down o remove junto com o rascunho.
+	exec(`INSERT INTO content_item (path, created_at) VALUES ('lessons/c.md', now())`)
+	exec(`INSERT INTO content_version (path, body, origin, state, created_at) VALUES ('lessons/c.md', 'c', 'api', 'draft', now())`)
+
+	if _, err := p.DownTo(ctx, 4); err != nil {
+		t.Fatalf("down: %v", err)
+	}
+	var columns int
+	if err := sqlDB.QueryRowContext(ctx, `SELECT count(*) FROM information_schema.columns
+		WHERE table_schema = current_schema() AND table_name = 'content_version' AND column_name IN ('state','author_id','channel','base_version_id','note')`).Scan(&columns); err != nil || columns != 0 {
+		t.Errorf("columns left after down = %d, %v", columns, err)
+	}
+	var bodies int
+	if err := sqlDB.QueryRowContext(ctx, `SELECT count(*) FROM content_version WHERE body IN ('d1', 'c')`).Scan(&bodies); err != nil || bodies != 0 {
+		t.Errorf("drafts left after down = %d, %v", bodies, err)
+	}
+	var items int
+	if err := sqlDB.QueryRowContext(ctx, `SELECT count(*) FROM content_item WHERE path = 'lessons/c.md'`).Scan(&items); err != nil || items != 0 {
+		t.Errorf("draft-only item left after down = %d, %v", items, err)
+	}
+	published, err = db.New(sqlDB).ListPublishedContent(ctx)
+	if err != nil || len(published) != 1 || published[0].Body != "a2" {
+		t.Errorf("published after down = %v, %v", published, err)
+	}
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatalf("up again: %v", err)
+	}
+}
