@@ -3,7 +3,7 @@
 # `go run ./backend/cmd/server`. Esta imagem reproduz esse mesmo processo.
 
 # 1. SPA (React + Vite)
-FROM node:24-alpine AS web
+FROM node:25-alpine AS web
 RUN corepack enable && corepack prepare pnpm@11.24.0 --activate
 WORKDIR /src/web
 COPY web/package.json web/pnpm-lock.yaml ./
