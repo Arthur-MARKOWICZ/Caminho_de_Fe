@@ -28,6 +28,17 @@ type ContentItem struct {
 	CreatedAt          time.Time
 }
 
+type ContentReport struct {
+	ID           int64
+	Kind         string
+	ItemID       string
+	Problem      string
+	Body         string
+	ContactEmail sql.NullString
+	LearnerID    uuid.NullUUID
+	CreatedAt    time.Time
+}
+
 type ContentVersion struct {
 	ID            int64
 	Path          string

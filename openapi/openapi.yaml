@@ -283,6 +283,45 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: quiz_not_found
+  /api/v1/reports:
+    post:
+      operationId: submitReport
+      summary: Reporta um possível erro num conteúdo publicado (aceita visitantes; guarda a conta quando há sessão)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportSubmission"
+      responses:
+        "201":
+          description: Reporte gravado (sem corpo)
+        "400":
+          description: Tipo do problema, texto ou e-mail inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_report
+        "404":
+          description: O conteúdo reportado não existe no pacote para esse tipo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: report_target_not_found
+        "413":
+          description: Corpo da requisição grande demais (limite de 8 KiB)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: body_too_large
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
   /api/v1/library:
     get:
       operationId: getLibrary
@@ -1791,6 +1830,41 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/QuizAnswer"
+    ReportKind:
+      type: string
+      enum:
+        - lesson
+        - library
+        - glossary
+        - timeline
+        - quiz
+    ReportProblem:
+      type: string
+      enum:
+        - doctrinal
+        - historical
+        - typo
+        - other
+    ReportSubmission:
+      type: object
+      required:
+        - kind
+        - id
+        - problem
+        - body
+      properties:
+        kind:
+          $ref: "#/components/schemas/ReportKind"
+        id:
+          type: string
+        problem:
+          $ref: "#/components/schemas/ReportProblem"
+        body:
+          type: string
+          description: Texto livre, não vazio, até 2000 caracteres.
+        email:
+          type: string
+          description: E-mail opcional de retorno, até 254 caracteres; só o autor o lê.
     QuizQuestionResult:
       type: object
       required:

@@ -6,6 +6,7 @@ import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { CatalogQuery } from '@/components/CatalogQuery'
 import { ErrorState } from '@/components/ErrorState'
 import { FavoriteToggle } from '@/components/FavoriteToggle'
+import { ReportProblem } from '@/components/ReportProblem'
 import { LessonArticle } from '@/components/LessonArticle'
 import { LessonToc } from '@/components/LessonToc'
 import { SignInInvite } from '@/components/SignInInvite'
@@ -218,7 +219,10 @@ function LessonFromCatalog({
     <div className="space-y-6 lg:space-y-10">
       <div className="flex flex-wrap items-start justify-between gap-x-6">
         <Breadcrumbs items={breadcrumbsFor(catalog, { trailId, courseId, moduleId, lessonId })} />
-        <FavoriteToggle kind="lesson" id={lessonId} />
+        <div className="flex flex-wrap items-start gap-x-6">
+          <ReportProblem kind="lesson" id={lessonId} />
+          <FavoriteToggle kind="lesson" id={lessonId} />
+        </div>
       </div>
       <div className="grid-12 gap-y-8">
         <LessonToc

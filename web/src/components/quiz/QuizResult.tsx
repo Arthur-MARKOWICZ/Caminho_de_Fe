@@ -19,6 +19,7 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 
+import { ReportProblem } from '@/components/ReportProblem'
 import { SignInInvite } from '@/components/SignInInvite'
 import type { Quiz, QuizAttemptResult } from '@/lib/api'
 import { cn } from '@/lib/utils'
@@ -228,6 +229,8 @@ export function QuizResult({
           })}
         </ol>
       </section>
+
+      <ReportProblem kind="quiz" id={quiz.id} label="este quiz" />
 
       {result.saved ? (
         <details className="border-t-2 border-rule pt-4">

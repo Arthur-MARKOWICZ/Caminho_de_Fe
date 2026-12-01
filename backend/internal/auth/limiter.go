@@ -81,6 +81,7 @@ type Limits struct {
 	LoginIP, LoginEmail       Limiter
 	RegisterIP, RegisterEmail Limiter
 	QuizIP                    Limiter
+	ReportIP                  Limiter
 	// MutateIP limita POST/PUT/DELETE sob /api/v1 (inclui admin), por IP.
 	MutateIP Limiter
 }
@@ -93,6 +94,7 @@ func DefaultLimits() Limits {
 		RegisterIP:    NewMemoryLimiter(10, time.Hour),
 		RegisterEmail: NewMemoryLimiter(5, time.Hour),
 		QuizIP:        NewMemoryLimiter(60, time.Minute),
+		ReportIP:      NewMemoryLimiter(5, time.Hour),
 		MutateIP:      NewMemoryLimiter(120, time.Minute),
 	}
 }

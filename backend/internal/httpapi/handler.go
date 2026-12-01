@@ -71,6 +71,7 @@ func NewRouterWith(rt *contentruntime.Runtime, a *auth.Auth, webDir string, opts
 		r.Get("/lessons/{id}", getLesson(rt))
 		r.Get("/quizzes/{id}", getQuiz(rt))
 		r.With(limitByIP(a, func() auth.Limiter { return a.Limits.QuizIP })).Post("/quizzes/{id}/attempts", submitQuizAttempt(rt))
+		r.With(limitByIP(a, func() auth.Limiter { return a.Limits.ReportIP })).Post("/reports", submitReport(rt))
 		r.Get("/library", getLibrary(rt))
 		r.Get("/library/{id}", getLibraryEntry(rt))
 		r.Get("/glossary", getGlossary(rt))
