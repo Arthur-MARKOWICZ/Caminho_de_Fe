@@ -6,7 +6,7 @@ Garantir que toda ação administrativa deixe um registro verificável de quem f
 ## Requirements
 
 ### Requirement: Every admin action is audited
-Toda ação administrativa que altera estado SHALL gravar exatamente um registro com a conta autora, o canal (hoje `session`; outros canais, como tokens de agente, poderão ser acrescentados), a ação, o tipo e o id do alvo, um resumo e a data. O registro SHALL ser gravado na mesma transação da ação.
+Toda ação administrativa que altera estado SHALL gravar exatamente um registro com a conta autora, o canal (`session` para a sessão humana ou `token <id>` para um token de agente), a ação, o tipo e o id do alvo, um resumo e a data. O registro SHALL ser gravado na mesma transação da ação.
 
 #### Scenario: One record per action
 - **WHEN** um admin promove uma conta
@@ -16,6 +16,10 @@ Toda ação administrativa que altera estado SHALL gravar exatamente um registro
 - **GIVEN** uma ação administrativa cuja gravação falha no meio
 - **WHEN** a transação é desfeita
 - **THEN** nem a ação nem o registro persistem
+
+#### Scenario: Token write names the token
+- **WHEN** um token de agente cria um rascunho
+- **THEN** o registro de auditoria tem a conta dona do token como autora e o canal `token <id>`
 
 ### Requirement: Admin reads the audit log
 `GET /api/v1/admin/audit` SHALL listar os registros, mais recentes primeiro, paginados, com filtro por ação e por conta. Somente admins SHALL acessar a rota, e os registros MUST NOT poder ser editados nem apagados pela API.

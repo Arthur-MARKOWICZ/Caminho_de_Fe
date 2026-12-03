@@ -13,6 +13,25 @@ import (
 	"github.com/google/uuid"
 )
 
+const countContentReports = `-- name: CountContentReports :one
+SELECT count(*)::bigint AS total
+FROM content_report
+WHERE ($1::text IS NULL OR state = $1)
+  AND ($2::text IS NULL OR kind = $2)
+`
+
+type CountContentReportsParams struct {
+	State sql.NullString
+	Kind  sql.NullString
+}
+
+func (q *Queries) CountContentReports(ctx context.Context, arg CountContentReportsParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countContentReports, arg.State, arg.Kind)
+	var total int64
+	err := row.Scan(&total)
+	return total, err
+}
+
 const insertContentReport = `-- name: InsertContentReport :exec
 INSERT INTO content_report (kind, item_id, problem, body, contact_email, learner_id, created_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -42,20 +61,48 @@ func (q *Queries) InsertContentReport(ctx context.Context, arg InsertContentRepo
 }
 
 const listContentReports = `-- name: ListContentReports :many
-SELECT id, kind, item_id, problem, body, contact_email, learner_id, created_at
+SELECT id, kind, item_id, problem, body, contact_email, learner_id, created_at, state, note
 FROM content_report
+WHERE ($3::text IS NULL OR state = $3)
+  AND ($4::text IS NULL OR kind = $4)
 ORDER BY id DESC
+LIMIT $1 OFFSET $2
 `
 
-func (q *Queries) ListContentReports(ctx context.Context) ([]ContentReport, error) {
-	rows, err := q.db.QueryContext(ctx, listContentReports)
+type ListContentReportsParams struct {
+	Limit  int32
+	Offset int32
+	State  sql.NullString
+	Kind   sql.NullString
+}
+
+type ListContentReportsRow struct {
+	ID           int64
+	Kind         string
+	ItemID       string
+	Problem      string
+	Body         string
+	ContactEmail sql.NullString
+	LearnerID    uuid.NullUUID
+	CreatedAt    time.Time
+	State        string
+	Note         string
+}
+
+func (q *Queries) ListContentReports(ctx context.Context, arg ListContentReportsParams) ([]ListContentReportsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listContentReports,
+		arg.Limit,
+		arg.Offset,
+		arg.State,
+		arg.Kind,
+	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []ContentReport
+	var items []ListContentReportsRow
 	for rows.Next() {
-		var i ContentReport
+		var i ListContentReportsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Kind,
@@ -65,6 +112,8 @@ func (q *Queries) ListContentReports(ctx context.Context) ([]ContentReport, erro
 			&i.ContactEmail,
 			&i.LearnerID,
 			&i.CreatedAt,
+			&i.State,
+			&i.Note,
 		); err != nil {
 			return nil, err
 		}
@@ -77,4 +126,54 @@ func (q *Queries) ListContentReports(ctx context.Context) ([]ContentReport, erro
 		return nil, err
 	}
 	return items, nil
+}
+
+const setContentReportState = `-- name: SetContentReportState :one
+UPDATE content_report
+SET state = $2, note = $3, state_changed_at = now(), state_changed_by = $4
+WHERE id = $1
+RETURNING id, kind, item_id, problem, body, contact_email, learner_id, created_at, state, note
+`
+
+type SetContentReportStateParams struct {
+	ID             int64
+	State          string
+	Note           string
+	StateChangedBy uuid.NullUUID
+}
+
+type SetContentReportStateRow struct {
+	ID           int64
+	Kind         string
+	ItemID       string
+	Problem      string
+	Body         string
+	ContactEmail sql.NullString
+	LearnerID    uuid.NullUUID
+	CreatedAt    time.Time
+	State        string
+	Note         string
+}
+
+func (q *Queries) SetContentReportState(ctx context.Context, arg SetContentReportStateParams) (SetContentReportStateRow, error) {
+	row := q.db.QueryRowContext(ctx, setContentReportState,
+		arg.ID,
+		arg.State,
+		arg.Note,
+		arg.StateChangedBy,
+	)
+	var i SetContentReportStateRow
+	err := row.Scan(
+		&i.ID,
+		&i.Kind,
+		&i.ItemID,
+		&i.Problem,
+		&i.Body,
+		&i.ContactEmail,
+		&i.LearnerID,
+		&i.CreatedAt,
+		&i.State,
+		&i.Note,
+	)
+	return i, err
 }

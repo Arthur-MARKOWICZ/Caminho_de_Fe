@@ -468,6 +468,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista os reportes de erro de conteúdo, mais recentes primeiro (só admin com sessão; token recebe 403) */
+        get: operations["listAdminReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/{id}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Muda o estado de um reporte, com nota opcional (uma entrada de auditoria report.state) */
+        post: operations["setAdminReportState"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/metrics/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Aprendizes ativos por dia (mesmo agregado de `server metrics active`; contagens abaixo de 5 vêm como "<5") */
+        get: operations["getAdminMetricsActive"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/metrics/completion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Conclusão por trilha e por lição (mesmo agregado de `server metrics completion`) */
+        get: operations["getAdminMetricsCompletion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/metrics/quiz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Erro por questão de quiz, da mais errada para a menos errada (mesmo agregado de `server metrics quiz`) */
+        get: operations["getAdminMetricsQuiz"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista os tokens de agente do próprio admin (só sessão; token recebe 403) */
+        get: operations["listAdminTokens"];
+        put?: never;
+        /** Cria um token de agente (uma entrada de auditoria token.create); o texto puro só vem nesta resposta */
+        post: operations["createAdminToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/tokens/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoga um token do próprio admin; vale na requisição seguinte (uma entrada de auditoria token.revoke) */
+        delete: operations["revokeAdminToken"];
+        options?: never;
+        head?: never;
+        /** Renomeia um token do próprio admin (uma entrada de auditoria token.rename) */
+        patch: operations["renameAdminToken"];
+        trace?: never;
+    };
     "/api/v1/admin/content/items": {
         parameters: {
             query?: never;
@@ -962,8 +1083,11 @@ export interface components {
             id: number;
             /** @description Conta que fez a ação */
             accountId: string;
-            /** @enum {string} */
-            channel: "session";
+            /**
+             * @description `session` ou `token <id>` (token de agente).
+             * @example session
+             */
+            channel: string;
             /** @example account.promote */
             action: string;
             /** @example account */
@@ -999,6 +1123,105 @@ export interface components {
             pageSize: number;
             /** Format: int64 */
             total: number;
+        };
+        /** @enum {string} */
+        ReportState: "open" | "resolved" | "dismissed";
+        ReportStateChange: {
+            state: components["schemas"]["ReportState"];
+            /** @description Nota opcional de até 1000 caracteres; substitui a anterior. */
+            note?: string;
+        };
+        AdminReport: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            createdAt: string;
+            kind: components["schemas"]["ReportKind"];
+            itemId: string;
+            problem: components["schemas"]["ReportProblem"];
+            body: string;
+            state: components["schemas"]["ReportState"];
+            note: string;
+            /** @description E-mail de retorno, quando o leitor informou. */
+            email?: string;
+            /** @description Conta do leitor, quando havia sessão. */
+            accountId?: string;
+        };
+        AdminReportPage: {
+            items: components["schemas"]["AdminReport"][];
+            page: number;
+            pageSize: number;
+            /** Format: int64 */
+            total: number;
+        };
+        /** @description Contagem; abaixo de 5 vem como a string "<5". */
+        MaskedCount: number | "<5";
+        MetricsActiveDay: {
+            /** @description Dia UTC (AAAA-MM-DD) */
+            day: string;
+            active: components["schemas"]["MaskedCount"];
+        };
+        MetricsLesson: {
+            lesson: string;
+            completed: components["schemas"]["MaskedCount"];
+        };
+        MetricsTrail: {
+            trail: string;
+            started: components["schemas"]["MaskedCount"];
+            completed: components["schemas"]["MaskedCount"];
+            /** @description Concluíram / iniciaram; ausente quando algum dos dois é menor que 5. */
+            rate?: number;
+            lessons: components["schemas"]["MetricsLesson"][];
+        };
+        MetricsQuestion: {
+            quiz: string;
+            question: string;
+            answers: components["schemas"]["MaskedCount"];
+            /** @description Fração de erros; ausente com menos de 5 respostas. */
+            wrongRate?: number;
+        };
+        /**
+         * @description Único escopo hoje. Lê todo o conteúdo admin e escreve só rascunho (criar, editar, enviar para revisão).
+         * @enum {string}
+         */
+        AgentTokenScope: "content_draft";
+        /** @enum {string} */
+        AgentTokenStatus: "active" | "expired" | "revoked";
+        AgentToken: {
+            id: string;
+            name: string;
+            /** @description Início do token (`cdf_` e mais quatro caracteres), só para reconhecê-lo na lista. */
+            prefix: string;
+            scope: components["schemas"]["AgentTokenScope"];
+            status: components["schemas"]["AgentTokenStatus"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /**
+             * Format: date-time
+             * @description Aproximado (atualizado no máximo uma vez por minuto); ausente se nunca usado.
+             */
+            lastUsedAt?: string;
+            /** Format: date-time */
+            revokedAt?: string;
+        };
+        AgentTokenList: {
+            items: components["schemas"]["AgentToken"][];
+        };
+        AgentTokenCreate: {
+            /** @description De 1 a 80 caracteres. */
+            name: string;
+            /** @default 90 */
+            expiresInDays: number;
+        };
+        AgentTokenCreated: {
+            /** @description Texto puro (`cdf_...`), mostrado só nesta resposta. */
+            token: string;
+            item: components["schemas"]["AgentToken"];
+        };
+        AgentTokenRename: {
+            name: string;
         };
         /** @enum {string} */
         SearchResultKind: "lesson" | "library" | "glossary" | "timeline";
@@ -1080,7 +1303,7 @@ export interface components {
             origin: string;
             /** @description Conta autora; ausente em versões importadas. */
             authorId?: string;
-            /** @description Canal da escrita (hoje só `session`); ausente em versões importadas. */
+            /** @description Canal da escrita (`session` ou `token <id>`); ausente em versões importadas. */
             channel?: string;
             /**
              * Format: int64
@@ -2382,6 +2605,378 @@ export interface operations {
                     /**
                      * @example {
                      *       "error": "self_action"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listAdminReports: {
+        parameters: {
+            query?: {
+                /** @description Só reportes nesse estado */
+                state?: components["schemas"]["ReportState"];
+                /** @description Só reportes desse tipo de conteúdo */
+                kind?: components["schemas"]["ReportKind"];
+                /** @description Página, a partir de 1 */
+                page?: number;
+                /** @description Reportes por página (máximo 100) */
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de reportes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReportPage"];
+                };
+            };
+            /** @description Estado, tipo ou paginação inválidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_query"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    setAdminReportState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id do reporte */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportStateChange"];
+            };
+        };
+        responses: {
+            /** @description Reporte atualizado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReport"];
+                };
+            };
+            /** @description Id, estado ou nota (até 1000 caracteres) inválidos; nada muda */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_report_state"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+            /** @description Reporte não existe */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "report_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getAdminMetricsActive: {
+        parameters: {
+            query?: {
+                /** @description Janela em dias, contando hoje (máximo 36500) */
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Um item por dia com atividade, do mais recente ao mais antigo; lista vazia sem dados */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricsActiveDay"][];
+                };
+            };
+            /** @description `days` não é um inteiro positivo */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_query"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getAdminMetricsCompletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Uma entrada por trilha; lista vazia sem dados */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricsTrail"][];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getAdminMetricsQuiz: {
+        parameters: {
+            query?: {
+                /** @description Máximo de questões */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Questões; lista vazia sem dados */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricsQuestion"][];
+                };
+            };
+            /** @description `limit` não é um inteiro positivo */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_query"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    listAdminTokens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tokens do admin, mais recentes primeiro; nunca traz o token em texto puro */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTokenList"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createAdminToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentTokenCreate"];
+            };
+        };
+        responses: {
+            /** @description Token criado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTokenCreated"];
+                };
+            };
+            /** @description Nome vazio ou com mais de 80 caracteres, ou validade fora de 1 a 365 dias */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_token"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    revokeAdminToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id do token (UUID) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Token revogado (revogar de novo também responde 204) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Id inválido */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_token"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+            /** @description Token não existe ou é de outro admin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "token_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    renameAdminToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id do token (UUID) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentTokenRename"];
+            };
+        };
+        responses: {
+            /** @description Token renomeado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentToken"];
+                };
+            };
+            /** @description Id ou nome inválidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_token"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            401: components["responses"]["AuthRequired"];
+            403: components["responses"]["Forbidden"];
+            /** @description Token não existe ou é de outro admin */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "token_not_found"
                      *     }
                      */
                     "application/json": components["schemas"]["Error"];

@@ -43,27 +43,34 @@ type Config struct {
 type Auth struct {
 	Service  *Service
 	Sessions SessionManager
+	Tokens   TokenAuthenticator
 	Limits   Limits
 	Config   Config
 }
 
 // New monta um Auth com limites padrão e loopback como proxy confiável.
 func New(service *Service, sessions SessionManager, cfg Config) *Auth {
-	return &Auth{Service: service, Sessions: sessions, Limits: DefaultLimits(), Config: cfg}
+	return &Auth{Service: service, Sessions: sessions, Tokens: NewDBTokens(service.q), Limits: DefaultLimits(), Config: cfg}
 }
 
 // Token lê o token do cabeçalho Authorization: Bearer ou do cookie.
 func Token(r *http.Request) string {
+	tok, _ := tokenSource(r)
+	return tok
+}
+
+// tokenSource é Token mais a origem: fromHeader é verdadeiro para o Bearer.
+func tokenSource(r *http.Request) (tok string, fromHeader bool) {
 	if h := r.Header.Get("Authorization"); h != "" {
 		if scheme, tok, ok := strings.Cut(h, " "); ok && strings.EqualFold(scheme, "Bearer") {
-			return strings.TrimSpace(tok)
+			return strings.TrimSpace(tok), true
 		}
-		return ""
+		return "", true
 	}
 	if c, err := r.Cookie(CookieName); err == nil {
-		return c.Value
+		return c.Value, false
 	}
-	return ""
+	return "", false
 }
 
 // SetSessionCookie grava o cookie HttpOnly, Secure e SameSite=Lax.
@@ -86,10 +93,28 @@ func (a *Auth) ClearSessionCookie(w http.ResponseWriter) {
 func (a *Auth) ClientIP(r *http.Request) string { return ClientIP(r, a.Config.TrustedProxies) }
 
 // Identify autentica o token, se houver, e põe a conta no context. Não recusa
-// ninguém: rotas públicas continuam públicas. Falha de banco vira 500.
+// ninguém: rotas públicas continuam públicas. Falha de banco vira 500. Um
+// Bearer com o prefixo cdf_ é um token de agente (a conta é a do dono e o
+// Credential vai no context); token de agente nunca vale em cookie.
 func (a *Auth) Identify(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if tok := Token(r); tok != "" {
+		tok, fromHeader := tokenSource(r)
+		switch {
+		case tok == "":
+		case strings.HasPrefix(tok, TokenPrefix):
+			if !fromHeader || a.Tokens == nil {
+				break
+			}
+			id, cred, err := a.Tokens.AuthenticateToken(r.Context(), tok)
+			switch err {
+			case nil:
+				r = r.WithContext(WithCredential(WithLearner(r.Context(), id), cred))
+			case ErrNoToken:
+			default:
+				WriteError(w, http.StatusInternalServerError, "internal_error")
+				return
+			}
+		default:
 			id, err := a.Sessions.Authenticate(r.Context(), tok)
 			switch err {
 			case nil:

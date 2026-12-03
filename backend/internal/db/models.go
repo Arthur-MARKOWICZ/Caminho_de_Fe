@@ -22,6 +22,19 @@ type AdminAudit struct {
 	CreatedAt  time.Time
 }
 
+type AgentToken struct {
+	ID          uuid.UUID
+	OwnerID     uuid.UUID
+	Name        string
+	TokenHash   []byte
+	TokenPrefix string
+	Scope       string
+	CreatedAt   time.Time
+	ExpiresAt   time.Time
+	LastUsedAt  sql.NullTime
+	RevokedAt   sql.NullTime
+}
+
 type ContentItem struct {
 	Path               string
 	PublishedVersionID sql.NullInt64
@@ -29,14 +42,18 @@ type ContentItem struct {
 }
 
 type ContentReport struct {
-	ID           int64
-	Kind         string
-	ItemID       string
-	Problem      string
-	Body         string
-	ContactEmail sql.NullString
-	LearnerID    uuid.NullUUID
-	CreatedAt    time.Time
+	ID             int64
+	Kind           string
+	ItemID         string
+	Problem        string
+	Body           string
+	ContactEmail   sql.NullString
+	LearnerID      uuid.NullUUID
+	CreatedAt      time.Time
+	State          string
+	Note           string
+	StateChangedAt sql.NullTime
+	StateChangedBy uuid.NullUUID
 }
 
 type ContentVersion struct {

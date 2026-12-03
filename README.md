@@ -91,12 +91,7 @@ DELETE FROM content_report WHERE created_at < now() - interval '12 months';
 
 O prazo consta da política pública em `/privacidade`; se mudar aqui, mude lá. **Pendente:** a rotina automática ainda não existe, então a limpeza manual acima precisa ser rodada periodicamente para cumprir a política.
 
-**Ler os reportes** (direto do banco, com `-database-url`/`DATABASE_URL`, do mais novo para o mais antigo):
-
-```bash
-go run ./backend/cmd/server reports list                       # texto legível; "nenhum reporte" se vazio
-go run ./backend/cmd/server reports export > reportes.jsonl    # JSON Lines
-```
+**Ler e triar os reportes.** O admin lê e muda o estado (`open`, `resolved`, `dismissed`, com nota opcional) em `/admin/reportes` ou por `GET /api/v1/admin/reports` e `POST /api/v1/admin/reports/{id}/state`; cada mudança grava `report.state` na auditoria. O antigo comando `server reports` foi removido.
 
 ## Métricas de uso
 
@@ -118,9 +113,11 @@ O admin cria, edita e publica conteúdo pela tela `/admin/conteudo` ou pela API 
 
 **Publicação.** Publicar valida o pacote inteiro com a versão candidata no lugar da publicada (ids duplicados, referências quebradas, critérios editoriais), com erros por campo. Se falhar, nada muda. Se passar, a publicação e a auditoria gravam na mesma transação e o runtime recarrega depois do commit, então as rotas públicas refletem a mudança sem reiniciar. Rascunhos, itens em revisão e despublicados nunca aparecem na API pública. Publicar e despublicar só valem com sessão humana.
 
-**Auditoria.** Salvar rascunho, enviar, devolver, publicar, despublicar e restaurar gravam `content.*` em `admin_audit` (conta, canal `session`), visível em `/admin/auditoria`. Cada versão guarda autor e canal.
+**Auditoria.** Salvar rascunho, enviar, devolver, publicar, despublicar e restaurar gravam `content.*` em `admin_audit` (conta, canal `session` ou `token <id>`), visível em `/admin/auditoria`. Cada versão guarda autor e canal.
 
-**Fora desta entrega.** Tokens de agente de IA (issue 02g, em aberto por decisão do projeto; por isso a API de conteúdo só aceita sessão humana), mídia/upload de imagens, reportes de erro (02c) e indicadores (02d).
+**Tokens de agente.** Em `/admin/tokens` o admin cria tokens (`cdf_...`, mostrados uma vez) que deixam um agente de IA ler o conteúdo e escrever rascunhos (criar, editar, enviar para revisão); publicar e o resto do `/admin` ficam só para a sessão humana. Veja [docs/agentes.md](docs/agentes.md). Indicadores de uso também saem em `/admin/indicadores` (`GET /api/v1/admin/metrics/*`), com a mesma máscara `<5` da CLI.
+
+**Fora desta entrega.** Mídia/upload de imagens.
 
 ## Quizzes
 

@@ -18,9 +18,16 @@ const (
 	Learner AccountRole = "learner"
 )
 
-// Defines values for AuditEntryChannel.
+// Defines values for AgentTokenScope.
 const (
-	Session AuditEntryChannel = "session"
+	ContentDraft AgentTokenScope = "content_draft"
+)
+
+// Defines values for AgentTokenStatus.
+const (
+	Active  AgentTokenStatus = "active"
+	Expired AgentTokenStatus = "expired"
+	Revoked AgentTokenStatus = "revoked"
 )
 
 // Defines values for ContentDiffLineOp.
@@ -124,6 +131,13 @@ const (
 	Typo       ReportProblem = "typo"
 )
 
+// Defines values for ReportState.
+const (
+	Dismissed ReportState = "dismissed"
+	Open      ReportState = "open"
+	Resolved  ReportState = "resolved"
+)
+
 // Defines values for SearchResultKind.
 const (
 	SearchResultKindGlossary SearchResultKind = "glossary"
@@ -171,21 +185,96 @@ type AdminAccountPage struct {
 	Total    int64          `json:"total"`
 }
 
+// AdminReport defines model for AdminReport.
+type AdminReport struct {
+	// AccountId Conta do leitor, quando havia sessão.
+	AccountId *string   `json:"accountId,omitempty"`
+	Body      string    `json:"body"`
+	CreatedAt time.Time `json:"createdAt"`
+
+	// Email E-mail de retorno, quando o leitor informou.
+	Email   *string       `json:"email,omitempty"`
+	Id      int64         `json:"id"`
+	ItemId  string        `json:"itemId"`
+	Kind    ReportKind    `json:"kind"`
+	Note    string        `json:"note"`
+	Problem ReportProblem `json:"problem"`
+	State   ReportState   `json:"state"`
+}
+
+// AdminReportPage defines model for AdminReportPage.
+type AdminReportPage struct {
+	Items    []AdminReport `json:"items"`
+	Page     int           `json:"page"`
+	PageSize int           `json:"pageSize"`
+	Total    int64         `json:"total"`
+}
+
+// AgentToken defines model for AgentToken.
+type AgentToken struct {
+	CreatedAt time.Time `json:"createdAt"`
+	ExpiresAt time.Time `json:"expiresAt"`
+	Id        string    `json:"id"`
+
+	// LastUsedAt Aproximado (atualizado no máximo uma vez por minuto); ausente se nunca usado.
+	LastUsedAt *time.Time `json:"lastUsedAt,omitempty"`
+	Name       string     `json:"name"`
+
+	// Prefix Início do token (`cdf_` e mais quatro caracteres), só para reconhecê-lo na lista.
+	Prefix    string     `json:"prefix"`
+	RevokedAt *time.Time `json:"revokedAt,omitempty"`
+
+	// Scope Único escopo hoje. Lê todo o conteúdo admin e escreve só rascunho (criar, editar, enviar para revisão).
+	Scope  AgentTokenScope  `json:"scope"`
+	Status AgentTokenStatus `json:"status"`
+}
+
+// AgentTokenCreate defines model for AgentTokenCreate.
+type AgentTokenCreate struct {
+	ExpiresInDays *int `json:"expiresInDays,omitempty"`
+
+	// Name De 1 a 80 caracteres.
+	Name string `json:"name"`
+}
+
+// AgentTokenCreated defines model for AgentTokenCreated.
+type AgentTokenCreated struct {
+	Item AgentToken `json:"item"`
+
+	// Token Texto puro (`cdf_...`), mostrado só nesta resposta.
+	Token string `json:"token"`
+}
+
+// AgentTokenList defines model for AgentTokenList.
+type AgentTokenList struct {
+	Items []AgentToken `json:"items"`
+}
+
+// AgentTokenRename defines model for AgentTokenRename.
+type AgentTokenRename struct {
+	Name string `json:"name"`
+}
+
+// AgentTokenScope Único escopo hoje. Lê todo o conteúdo admin e escreve só rascunho (criar, editar, enviar para revisão).
+type AgentTokenScope string
+
+// AgentTokenStatus defines model for AgentTokenStatus.
+type AgentTokenStatus string
+
 // AuditEntry defines model for AuditEntry.
 type AuditEntry struct {
 	// AccountId Conta que fez a ação
-	AccountId  string            `json:"accountId"`
-	Action     string            `json:"action"`
-	Channel    AuditEntryChannel `json:"channel"`
-	CreatedAt  time.Time         `json:"createdAt"`
-	Id         int64             `json:"id"`
-	Summary    string            `json:"summary"`
-	TargetId   string            `json:"targetId"`
-	TargetType string            `json:"targetType"`
-}
+	AccountId string `json:"accountId"`
+	Action    string `json:"action"`
 
-// AuditEntryChannel defines model for AuditEntry.Channel.
-type AuditEntryChannel string
+	// Channel `session` ou `token <id>` (token de agente).
+	Channel    string    `json:"channel"`
+	CreatedAt  time.Time `json:"createdAt"`
+	Id         int64     `json:"id"`
+	Summary    string    `json:"summary"`
+	TargetId   string    `json:"targetId"`
+	TargetType string    `json:"targetType"`
+}
 
 // AuditPage defines model for AuditPage.
 type AuditPage struct {
@@ -351,7 +440,7 @@ type ContentVersion struct {
 	// Body Texto exato do arquivo. Ausente nas listas de histórico.
 	Body *string `json:"body,omitempty"`
 
-	// Channel Canal da escrita (hoje só `session`); ausente em versões importadas.
+	// Channel Canal da escrita (`session` ou `token <id>`); ausente em versões importadas.
 	Channel   *string   `json:"channel,omitempty"`
 	CreatedAt time.Time `json:"createdAt"`
 	Id        int64     `json:"id"`
@@ -519,6 +608,50 @@ type LibraryEntrySummary struct {
 	Nature  EditorialNature `json:"nature"`
 	Summary string          `json:"summary"`
 	Title   string          `json:"title"`
+}
+
+// MaskedCount Contagem; abaixo de 5 vem como a string "<5".
+type MaskedCount = any
+
+// MetricsActiveDay defines model for MetricsActiveDay.
+type MetricsActiveDay struct {
+	// Active Contagem; abaixo de 5 vem como a string "<5".
+	Active MaskedCount `json:"active"`
+
+	// Day Dia UTC (AAAA-MM-DD)
+	Day string `json:"day"`
+}
+
+// MetricsLesson defines model for MetricsLesson.
+type MetricsLesson struct {
+	// Completed Contagem; abaixo de 5 vem como a string "<5".
+	Completed MaskedCount `json:"completed"`
+	Lesson    string      `json:"lesson"`
+}
+
+// MetricsQuestion defines model for MetricsQuestion.
+type MetricsQuestion struct {
+	// Answers Contagem; abaixo de 5 vem como a string "<5".
+	Answers  MaskedCount `json:"answers"`
+	Question string      `json:"question"`
+	Quiz     string      `json:"quiz"`
+
+	// WrongRate Fração de erros; ausente com menos de 5 respostas.
+	WrongRate *float32 `json:"wrongRate,omitempty"`
+}
+
+// MetricsTrail defines model for MetricsTrail.
+type MetricsTrail struct {
+	// Completed Contagem; abaixo de 5 vem como a string "<5".
+	Completed MaskedCount     `json:"completed"`
+	Lessons   []MetricsLesson `json:"lessons"`
+
+	// Rate Concluíram / iniciaram; ausente quando algum dos dois é menor que 5.
+	Rate *float32 `json:"rate,omitempty"`
+
+	// Started Contagem; abaixo de 5 vem como a string "<5".
+	Started MaskedCount `json:"started"`
+	Trail   string      `json:"trail"`
 }
 
 // Progress defines model for Progress.
@@ -697,6 +830,16 @@ type ReportKind string
 
 // ReportProblem defines model for ReportProblem.
 type ReportProblem string
+
+// ReportState defines model for ReportState.
+type ReportState string
+
+// ReportStateChange defines model for ReportStateChange.
+type ReportStateChange struct {
+	// Note Nota opcional de até 1000 caracteres; substitui a anterior.
+	Note  *string     `json:"note,omitempty"`
+	State ReportState `json:"state"`
+}
 
 // ReportSubmission defines model for ReportSubmission.
 type ReportSubmission struct {
@@ -944,6 +1087,33 @@ type ListAdminContentItemsParams struct {
 	Type *ContentItemType `form:"type,omitempty" json:"type,omitempty"`
 }
 
+// GetAdminMetricsActiveParams defines parameters for GetAdminMetricsActive.
+type GetAdminMetricsActiveParams struct {
+	// Days Janela em dias, contando hoje (máximo 36500)
+	Days *int `form:"days,omitempty" json:"days,omitempty"`
+}
+
+// GetAdminMetricsQuizParams defines parameters for GetAdminMetricsQuiz.
+type GetAdminMetricsQuizParams struct {
+	// Limit Máximo de questões
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListAdminReportsParams defines parameters for ListAdminReports.
+type ListAdminReportsParams struct {
+	// State Só reportes nesse estado
+	State *ReportState `form:"state,omitempty" json:"state,omitempty"`
+
+	// Kind Só reportes desse tipo de conteúdo
+	Kind *ReportKind `form:"kind,omitempty" json:"kind,omitempty"`
+
+	// Page Página, a partir de 1
+	Page *int `form:"page,omitempty" json:"page,omitempty"`
+
+	// PageSize Reportes por página (máximo 100)
+	PageSize *int `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+}
+
 // SearchContentParams defines parameters for SearchContent.
 type SearchContentParams struct {
 	// Q Termo de busca; aparado e dobrado, precisa ter ao menos 2 caracteres.
@@ -961,6 +1131,15 @@ type RestoreAdminContentVersionJSONRequestBody = RestoreContentRequest
 
 // ReturnAdminContentJSONRequestBody defines body for ReturnAdminContent for application/json ContentType.
 type ReturnAdminContentJSONRequestBody = ReturnContentRequest
+
+// SetAdminReportStateJSONRequestBody defines body for SetAdminReportState for application/json ContentType.
+type SetAdminReportStateJSONRequestBody = ReportStateChange
+
+// CreateAdminTokenJSONRequestBody defines body for CreateAdminToken for application/json ContentType.
+type CreateAdminTokenJSONRequestBody = AgentTokenCreate
+
+// RenameAdminTokenJSONRequestBody defines body for RenameAdminToken for application/json ContentType.
+type RenameAdminTokenJSONRequestBody = AgentTokenRename
 
 // LoginLearnerJSONRequestBody defines body for LoginLearner for application/json ContentType.
 type LoginLearnerJSONRequestBody = Credentials

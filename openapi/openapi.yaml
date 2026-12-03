@@ -825,6 +825,331 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: self_action
+  /api/v1/admin/reports:
+    get:
+      operationId: listAdminReports
+      summary: Lista os reportes de erro de conteúdo, mais recentes primeiro (só admin com sessão; token recebe 403)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: state
+          in: query
+          description: Só reportes nesse estado
+          schema:
+            $ref: "#/components/schemas/ReportState"
+        - name: kind
+          in: query
+          description: Só reportes desse tipo de conteúdo
+          schema:
+            $ref: "#/components/schemas/ReportKind"
+        - name: page
+          in: query
+          description: Página, a partir de 1
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          description: Reportes por página (máximo 100)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        "200":
+          description: Página de reportes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminReportPage"
+        "400":
+          description: Estado, tipo ou paginação inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_query
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/admin/reports/{id}/state:
+    post:
+      operationId: setAdminReportState
+      summary: Muda o estado de um reporte, com nota opcional (uma entrada de auditoria report.state)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Id do reporte
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportStateChange"
+      responses:
+        "200":
+          description: Reporte atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminReport"
+        "400":
+          description: Id, estado ou nota (até 1000 caracteres) inválidos; nada muda
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_report_state
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Reporte não existe
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: report_not_found
+  /api/v1/admin/metrics/active:
+    get:
+      operationId: getAdminMetricsActive
+      summary: Aprendizes ativos por dia (mesmo agregado de `server metrics active`; contagens abaixo de 5 vêm como "<5")
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: days
+          in: query
+          description: Janela em dias, contando hoje (máximo 36500)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 36500
+            default: 30
+      responses:
+        "200":
+          description: Um item por dia com atividade, do mais recente ao mais antigo; lista vazia sem dados
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MetricsActiveDay"
+        "400":
+          description: "`days` não é um inteiro positivo"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_query
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/admin/metrics/completion:
+    get:
+      operationId: getAdminMetricsCompletion
+      summary: Conclusão por trilha e por lição (mesmo agregado de `server metrics completion`)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Uma entrada por trilha; lista vazia sem dados
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MetricsTrail"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/admin/metrics/quiz:
+    get:
+      operationId: getAdminMetricsQuiz
+      summary: Erro por questão de quiz, da mais errada para a menos errada (mesmo agregado de `server metrics quiz`)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          description: Máximo de questões
+          schema:
+            type: integer
+            minimum: 1
+            default: 20
+      responses:
+        "200":
+          description: Questões; lista vazia sem dados
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MetricsQuestion"
+        "400":
+          description: "`limit` não é um inteiro positivo"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_query
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/admin/tokens:
+    get:
+      operationId: listAdminTokens
+      summary: Lista os tokens de agente do próprio admin (só sessão; token recebe 403)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Tokens do admin, mais recentes primeiro; nunca traz o token em texto puro
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentTokenList"
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createAdminToken
+      summary: Cria um token de agente (uma entrada de auditoria token.create); o texto puro só vem nesta resposta
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentTokenCreate"
+      responses:
+        "201":
+          description: Token criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentTokenCreated"
+        "400":
+          description: Nome vazio ou com mais de 80 caracteres, ou validade fora de 1 a 365 dias
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_token
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/v1/admin/tokens/{id}:
+    patch:
+      operationId: renameAdminToken
+      summary: Renomeia um token do próprio admin (uma entrada de auditoria token.rename)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Id do token (UUID)
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AgentTokenRename"
+      responses:
+        "200":
+          description: Token renomeado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentToken"
+        "400":
+          description: Id ou nome inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_token
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Token não existe ou é de outro admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: token_not_found
+    delete:
+      operationId: revokeAdminToken
+      summary: Revoga um token do próprio admin; vale na requisição seguinte (uma entrada de auditoria token.revoke)
+      security:
+        - cookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Id do token (UUID)
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Token revogado (revogar de novo também responde 204)
+        "400":
+          description: Id inválido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_token
+        "401":
+          $ref: "#/components/responses/AuthRequired"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Token não existe ou é de outro admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: token_not_found
   /api/v1/admin/content/items:
     get:
       operationId: listAdminContentItems
@@ -1455,7 +1780,10 @@ components:
     bearerAuth:
       type: http
       scheme: bearer
-      description: A mesma sessão enviada em Authorization Bearer.
+      description: >-
+        A mesma sessão enviada em Authorization Bearer, ou um token de agente (`cdf_...`, criado em /admin/tokens).
+        Token de agente só vale em /api/v1/admin/content/*: lê tudo e escreve só rascunho (PUT item, item/submit);
+        o resto de /admin responde 403.
   responses:
     AuthRequired:
       description: Sem sessão válida (ausente, expirada ou revogada)
@@ -2260,8 +2588,8 @@ components:
           description: Conta que fez a ação
         channel:
           type: string
-          enum:
-            - session
+          description: "`session` ou `token <id>` (token de agente)."
+          example: session
         action:
           type: string
           example: account.promote
@@ -2335,6 +2663,186 @@ components:
         total:
           type: integer
           format: int64
+    ReportState:
+      type: string
+      enum: [open, resolved, dismissed]
+    ReportStateChange:
+      type: object
+      required: [state]
+      properties:
+        state:
+          $ref: "#/components/schemas/ReportState"
+        note:
+          type: string
+          description: Nota opcional de até 1000 caracteres; substitui a anterior.
+    AdminReport:
+      type: object
+      required: [id, createdAt, kind, itemId, problem, body, state, note]
+      properties:
+        id:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+        kind:
+          $ref: "#/components/schemas/ReportKind"
+        itemId:
+          type: string
+        problem:
+          $ref: "#/components/schemas/ReportProblem"
+        body:
+          type: string
+        state:
+          $ref: "#/components/schemas/ReportState"
+        note:
+          type: string
+        email:
+          type: string
+          description: E-mail de retorno, quando o leitor informou.
+        accountId:
+          type: string
+          description: Conta do leitor, quando havia sessão.
+    AdminReportPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminReport"
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+          format: int64
+    MaskedCount:
+      description: Contagem; abaixo de 5 vem como a string "<5".
+      x-go-type: any
+      oneOf:
+        - type: integer
+          minimum: 5
+        - type: string
+          enum: ["<5"]
+    MetricsActiveDay:
+      type: object
+      required: [day, active]
+      properties:
+        day:
+          type: string
+          description: Dia UTC (AAAA-MM-DD)
+        active:
+          $ref: "#/components/schemas/MaskedCount"
+    MetricsLesson:
+      type: object
+      required: [lesson, completed]
+      properties:
+        lesson:
+          type: string
+        completed:
+          $ref: "#/components/schemas/MaskedCount"
+    MetricsTrail:
+      type: object
+      required: [trail, started, completed, lessons]
+      properties:
+        trail:
+          type: string
+        started:
+          $ref: "#/components/schemas/MaskedCount"
+        completed:
+          $ref: "#/components/schemas/MaskedCount"
+        rate:
+          type: number
+          description: Concluíram / iniciaram; ausente quando algum dos dois é menor que 5.
+        lessons:
+          type: array
+          items:
+            $ref: "#/components/schemas/MetricsLesson"
+    MetricsQuestion:
+      type: object
+      required: [quiz, question, answers]
+      properties:
+        quiz:
+          type: string
+        question:
+          type: string
+        answers:
+          $ref: "#/components/schemas/MaskedCount"
+        wrongRate:
+          type: number
+          description: Fração de erros; ausente com menos de 5 respostas.
+    AgentTokenScope:
+      type: string
+      enum: [content_draft]
+      description: Único escopo hoje. Lê todo o conteúdo admin e escreve só rascunho (criar, editar, enviar para revisão).
+    AgentTokenStatus:
+      type: string
+      enum: [active, expired, revoked]
+    AgentToken:
+      type: object
+      required: [id, name, prefix, scope, status, createdAt, expiresAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        prefix:
+          type: string
+          description: Início do token (`cdf_` e mais quatro caracteres), só para reconhecê-lo na lista.
+        scope:
+          $ref: "#/components/schemas/AgentTokenScope"
+        status:
+          $ref: "#/components/schemas/AgentTokenStatus"
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+          description: Aproximado (atualizado no máximo uma vez por minuto); ausente se nunca usado.
+        revokedAt:
+          type: string
+          format: date-time
+    AgentTokenList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AgentToken"
+    AgentTokenCreate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          description: De 1 a 80 caracteres.
+        expiresInDays:
+          type: integer
+          minimum: 1
+          maximum: 365
+          default: 90
+    AgentTokenCreated:
+      type: object
+      required: [token, item]
+      properties:
+        token:
+          type: string
+          description: Texto puro (`cdf_...`), mostrado só nesta resposta.
+        item:
+          $ref: "#/components/schemas/AgentToken"
+    AgentTokenRename:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
     SearchResultKind:
       type: string
       enum: [lesson, library, glossary, timeline]
@@ -2457,7 +2965,7 @@ components:
           description: Conta autora; ausente em versões importadas.
         channel:
           type: string
-          description: Canal da escrita (hoje só `session`); ausente em versões importadas.
+          description: Canal da escrita (`session` ou `token <id>`); ausente em versões importadas.
         baseVersionId:
           type: integer
           format: int64

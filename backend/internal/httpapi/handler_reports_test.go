@@ -69,7 +69,7 @@ func TestSubmitReportStatusesAndStorage(t *testing.T) {
 		})
 	}
 
-	rows, err := db.New(rt.DB()).ListContentReports(bg)
+	rows, err := db.New(rt.DB()).ListContentReports(bg, db.ListContentReportsParams{Limit: 100})
 	if err != nil || len(rows) != 3 {
 		t.Fatalf("stored = %d, %v; want 3", len(rows), err)
 	}
@@ -95,7 +95,7 @@ func TestSubmitReportRateLimitedPerIP(t *testing.T) {
 	if rec.Code != http.StatusTooManyRequests || decode[Error](t, rec).Error != rateLimited {
 		t.Fatalf("second = %d %s; want 429 rate_limited", rec.Code, rec.Body.String())
 	}
-	if rows, err := db.New(rt.DB()).ListContentReports(bg); err != nil || len(rows) != 1 {
+	if rows, err := db.New(rt.DB()).ListContentReports(bg, db.ListContentReportsParams{Limit: 100}); err != nil || len(rows) != 1 {
 		t.Fatalf("stored = %d, %v; want 1", len(rows), err)
 	}
 }
