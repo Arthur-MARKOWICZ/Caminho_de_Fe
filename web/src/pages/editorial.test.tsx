@@ -66,6 +66,7 @@ describe('editorial block on detail screens', () => {
       summary: 'Sinal.',
       bodyMarkdown: 'Texto da cruz.',
       editorial: draftEditorial('doutrinaria'),
+      related: [],
     }
     renderApp('/biblioteca/cruz', empty, [], { libraryEntries: [entry] })
     await screen.findByText('Texto da cruz.')
@@ -82,6 +83,7 @@ describe('editorial block on detail screens', () => {
       dateLabel: '325',
       bodyMarkdown: 'Explicação.',
       editorial: draftEditorial('historica'),
+      related: [],
     }
     renderApp('/linha-do-tempo/niceia', empty, [], { timelineEvents: [event] })
     await screen.findByText('Explicação.')

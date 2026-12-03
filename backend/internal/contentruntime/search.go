@@ -135,13 +135,13 @@ func buildIndex(p *Package) []searchDoc {
 		}
 	}
 	for _, e := range p.library.entries {
-		add(KindLibrary, e.ID, e.Title, e.Summary, e.BodyMarkdown, "/biblioteca/"+e.ID)
+		add(KindLibrary, e.ID, e.Title, e.Summary, e.BodyMarkdown, pagePath(KindLibrary, e.ID))
 	}
 	for _, t := range p.glossary {
-		add(KindGlossary, t.ID, t.Term, "", t.DefinitionMarkdown, "/glossario/"+t.ID)
+		add(KindGlossary, t.ID, t.Term, "", t.DefinitionMarkdown, pagePath(KindGlossary, t.ID))
 	}
 	for _, e := range p.timeline.events {
-		add(KindTimeline, e.ID, e.Title, e.Summary, e.BodyMarkdown, "/linha-do-tempo/"+e.ID)
+		add(KindTimeline, e.ID, e.Title, e.Summary, e.BodyMarkdown, pagePath(KindTimeline, e.ID))
 	}
 	return docs
 }

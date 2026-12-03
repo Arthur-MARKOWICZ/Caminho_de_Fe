@@ -16,6 +16,7 @@ const article: Lesson = {
   title: 'Lição perfeita',
   readingMinutes: 9,
   quizId: null,
+  related: [],
   editorial: {
     ...draftEditorial('historica'),
     references: [{ kind: 'biblia', citation: 'Mt 28,19' }],

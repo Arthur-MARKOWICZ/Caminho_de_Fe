@@ -1,6 +1,9 @@
 ---
 id: eucaristia
 title: Eucaristia
+relacionados:
+  - glossary:eucaristia
+  - timeline:concilio-de-trento
 natureza: doutrinaria
 classificacaoTematica: sacramentos
 quiz: eucaristia

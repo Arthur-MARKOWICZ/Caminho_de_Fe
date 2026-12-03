@@ -1,6 +1,8 @@
 ---
 id: cruz
 title: Cruz
+relacionados:
+  - library:crucifixo
 categoria: simbolos
 resumo: A cruz lembra o sacrifício de Cristo e marca a vida cristã, do Batismo à oração de cada dia.
 natureza: doutrinaria

@@ -1,6 +1,9 @@
 ---
 id: concilio-de-trento
 title: Concílio de Trento
+relacionados:
+  - glossary:sacramento
+  - glossary:concilio-ecumenico
 ano: 1545
 anoFim: 1563
 resumo: Em três períodos ao longo de 18 anos, o concílio promove a reforma interna da Igreja, cria os seminários e reafirma a doutrina dos sacramentos.

@@ -6,6 +6,7 @@ import { ErrorState } from '@/components/ErrorState'
 import { FavoriteToggle } from '@/components/FavoriteToggle'
 import { ReportProblem } from '@/components/ReportProblem'
 import { LessonArticle } from '@/components/LessonArticle'
+import { RelatedBlock } from '@/components/RelatedBlock'
 import { Skeleton } from '@/components/Skeleton'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { fetchTimelineEvent, isNotFoundError } from '@/lib/api'
@@ -91,6 +92,7 @@ export function TimelineEventPage() {
             bodyMarkdown={event.bodyMarkdown}
             editorial={event.editorial}
           />
+          <RelatedBlock items={event.related} />
         </div>
       </div>
       <nav aria-label="Voltar" className="border-t-2 border-rule pt-4">

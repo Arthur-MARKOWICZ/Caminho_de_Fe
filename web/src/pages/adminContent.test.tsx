@@ -182,6 +182,7 @@ describe('lesson editor and preview (6.2)', () => {
       bodyMarkdown: lessonBody,
       quizId: null,
       readingMinutes: 1,
+      related: [],
       editorial: {
         nature: 'doutrinaria',
         references: [{ kind: 'catecismo', citation: 'CIC §1213' }],

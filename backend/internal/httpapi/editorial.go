@@ -21,3 +21,12 @@ func toAPIEditorial(ed contentruntime.Editorial) Editorial {
 		Status:         EditorialStatus(ed.Status),
 	}
 }
+
+// toAPIRelated never returns nil: the contract says an empty list, not null.
+func toAPIRelated(in []contentruntime.Related) RelatedItems {
+	out := make(RelatedItems, 0, len(in))
+	for _, r := range in {
+		out = append(out, RelatedItem{Kind: RelatedKind(r.Kind), Id: r.ID, Title: r.Title, Path: r.Path})
+	}
+	return out
+}

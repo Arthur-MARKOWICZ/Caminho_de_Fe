@@ -1652,7 +1652,10 @@ components:
         - readingMinutes
         - quizId
         - editorial
+        - related
       properties:
+        related:
+          $ref: "#/components/schemas/RelatedItems"
         id:
           type: string
         title:
@@ -2071,7 +2074,10 @@ components:
         - summary
         - bodyMarkdown
         - editorial
+        - related
       properties:
+        related:
+          $ref: "#/components/schemas/RelatedItems"
         id:
           type: string
         title:
@@ -2148,7 +2154,10 @@ components:
         - dateLabel
         - bodyMarkdown
         - editorial
+        - related
       properties:
+        related:
+          $ref: "#/components/schemas/RelatedItems"
         id:
           type: string
         title:
@@ -2345,6 +2354,27 @@ components:
         path:
           type: string
           description: Caminho da página do conteúdo na SPA.
+    RelatedKind:
+      type: string
+      enum: [glossary, library, timeline]
+    RelatedItem:
+      type: object
+      required: [kind, id, title, path]
+      properties:
+        kind:
+          $ref: "#/components/schemas/RelatedKind"
+        id:
+          type: string
+        title:
+          type: string
+        path:
+          type: string
+          description: Caminho da página do item na SPA.
+    RelatedItems:
+      type: array
+      description: Conteúdos relacionados, na ordem do frontmatter; vazia quando não há.
+      items:
+        $ref: "#/components/schemas/RelatedItem"
     SearchResults:
       type: object
       required: [results, total]

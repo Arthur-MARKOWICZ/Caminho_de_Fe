@@ -30,6 +30,8 @@ type LibraryEntry struct {
 	Summary      string
 	BodyMarkdown string
 	Editorial    Editorial
+	Related      []Related
+	file         string
 }
 
 // LibraryEntrySummary is a library entry without its body.
@@ -57,10 +59,11 @@ type library struct {
 
 type libraryFrontmatter struct {
 	editorialFrontmatter `yaml:",inline"`
-	ID                   string `yaml:"id"`
-	Title                string `yaml:"title"`
-	Categoria            string `yaml:"categoria"`
-	Resumo               string `yaml:"resumo"`
+	ID                   string   `yaml:"id"`
+	Title                string   `yaml:"title"`
+	Categoria            string   `yaml:"categoria"`
+	Resumo               string   `yaml:"resumo"`
+	Relacionados         []string `yaml:"relacionados"`
 }
 
 // loadLibrary reads content/library/**/*.md and content/library/categorias.yaml.
@@ -207,7 +210,14 @@ func parseLibraryFile(fsys fs.FS, file string) (LibraryEntry, error) {
 		return LibraryEntry{}, err
 	}
 
+	related, err := parseRelated(meta.Relacionados)
+	if err != nil {
+		return LibraryEntry{}, err
+	}
+
 	return LibraryEntry{
+		file:         file,
+		Related:      related,
 		ID:           meta.ID,
 		Title:        meta.Title,
 		CategoryID:   meta.Categoria,

@@ -106,3 +106,28 @@ func TestGetTimelineEmptyPackageReturnsEmptyList(t *testing.T) {
 		t.Fatalf("timeline = %d %s", rec.Code, rec.Body.String())
 	}
 }
+
+func TestRelatedIsResolvedInOrderAndEmptyIsNotNull(t *testing.T) {
+	handler := timelineTestHandler(t, map[string]string{
+		"a": strings.Replace(timelineEvent("a", "ano: 100"), "---\n", "---\nrelacionados:\n  - timeline:c\n  - timeline:b\n", 1),
+		"b": timelineEvent("b", "ano: 200"),
+		"c": timelineEvent("c", "ano: 300"),
+	})
+	body := serve(t, handler, http.MethodGet, "/api/v1/timeline/a", "").Body.String()
+	want := `"related":[{"id":"c","kind":"timeline","path":"/linha-do-tempo/c","title":"Evento c"},{"id":"b","kind":"timeline","path":"/linha-do-tempo/b","title":"Evento b"}]`
+	if !strings.Contains(body, want) {
+		t.Fatalf("body = %s, want %s", body, want)
+	}
+	if body := serve(t, handler, http.MethodGet, "/api/v1/timeline/b", "").Body.String(); !strings.Contains(body, `"related":[]`) {
+		t.Fatalf("body = %s, want empty related list", body)
+	}
+}
+
+func TestLessonAndLibraryEntryWithoutRelatedReturnEmptyList(t *testing.T) {
+	handler := newTestHandler(t)
+	for _, p := range []string{"/api/v1/lessons/primeira-licao", "/api/v1/library/como-usar-a-biblioteca"} {
+		if body := serve(t, handler, http.MethodGet, p, "").Body.String(); !strings.Contains(body, `"related":[]`) {
+			t.Errorf("%s = %s, want empty related list", p, body)
+		}
+	}
+}

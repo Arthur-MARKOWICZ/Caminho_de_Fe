@@ -23,6 +23,7 @@ const events: TimelineEvent[] = [
     ...timeline.events[1],
     bodyMarkdown: '## Contexto\n\nTexto do **evento**.',
     editorial: draftEditorial('historica'),
+    related: [],
   },
 ]
 

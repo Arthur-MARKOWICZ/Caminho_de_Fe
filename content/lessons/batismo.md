@@ -1,6 +1,8 @@
 ---
 id: batismo
 title: Batismo
+relacionados:
+  - glossary:sacramento
 natureza: doutrinaria
 classificacaoTematica: sacramentos
 quiz: batismo

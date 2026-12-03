@@ -36,6 +36,7 @@ const (
 	CodeReferenceRequired  = "reference_required"
 	CodeThemeRequired      = "theme_required"
 	CodeDateRequired       = "date_required"
+	CodeInvalidRelated     = "invalid_related"
 )
 
 // ValidatePackage valida o pacote inteiro em fsys com as mesmas regras do
@@ -156,6 +157,9 @@ func issueFromError(docPath string, err error) Issue {
 }
 
 func fieldOf(msg string) string {
+	if strings.Contains(msg, "relacionados") {
+		return "relacionados"
+	}
 	if m := refFieldRe.FindStringSubmatch(msg); m != nil {
 		if m[2] != "" {
 			return fmt.Sprintf("referencias[%s].%s", m[1], m[2])
@@ -196,6 +200,10 @@ func fieldOf(msg string) string {
 
 func codeOf(err error, msg string) string {
 	switch {
+	case strings.Contains(msg, "relacionados") && strings.Contains(msg, "not in package"):
+		return CodeBrokenReference
+	case strings.Contains(msg, "relacionados"):
+		return CodeInvalidRelated
 	case strings.Contains(msg, "repeated"):
 		return CodeDuplicateID
 	case strings.Contains(msg, "references missing quiz"), strings.Contains(msg, "not in package"), strings.Contains(msg, "unknown category"):
@@ -236,6 +244,8 @@ func explain(code string) string {
 		return "O documento precisa começar com um bloco YAML entre linhas '---'."
 	case CodeInvalidYAML:
 		return "O YAML do documento não pôde ser lido."
+	case CodeInvalidRelated:
+		return "Cada item de relacionados deve ser tipo:id, com tipo glossary, library ou timeline, sem repetição."
 	case CodeInvalidEditorial:
 		return "Os metadados editoriais estão fora das regras (natureza, referências ou datas)."
 	}
