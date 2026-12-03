@@ -117,6 +117,14 @@ const (
 	Typo       ReportProblem = "typo"
 )
 
+// Defines values for SearchResultKind.
+const (
+	SearchResultKindGlossary SearchResultKind = "glossary"
+	SearchResultKindLesson   SearchResultKind = "lesson"
+	SearchResultKindLibrary  SearchResultKind = "library"
+	SearchResultKindTimeline SearchResultKind = "timeline"
+)
+
 // Account defines model for Account.
 type Account struct {
 	Email string      `json:"email"`
@@ -704,6 +712,30 @@ type SaveContentResult struct {
 	Version ContentVersion `json:"version"`
 }
 
+// SearchResult defines model for SearchResult.
+type SearchResult struct {
+	Id   string           `json:"id"`
+	Kind SearchResultKind `json:"kind"`
+
+	// Path Caminho da página do conteúdo na SPA.
+	Path string `json:"path"`
+
+	// Snippet Trecho em texto simples do primeiro campo que casou, com a grafia original.
+	Snippet string `json:"snippet"`
+	Title   string `json:"title"`
+}
+
+// SearchResultKind defines model for SearchResultKind.
+type SearchResultKind string
+
+// SearchResults defines model for SearchResults.
+type SearchResults struct {
+	Results []SearchResult `json:"results"`
+
+	// Total Quantos itens casaram, mesmo os que passam do limite de 50.
+	Total int `json:"total"`
+}
+
 // Timeline defines model for Timeline.
 type Timeline struct {
 	// Events Acontecimentos em ordem cronológica
@@ -878,6 +910,12 @@ type ListAdminContentItemsParams struct {
 
 	// Type Só itens deste tipo de documento
 	Type *ContentItemType `form:"type,omitempty" json:"type,omitempty"`
+}
+
+// SearchContentParams defines parameters for SearchContent.
+type SearchContentParams struct {
+	// Q Termo de busca; aparado e dobrado, precisa ter ao menos 2 caracteres.
+	Q string `form:"q" json:"q"`
 }
 
 // PutActivityJSONRequestBody defines body for PutActivity for application/json ContentType.

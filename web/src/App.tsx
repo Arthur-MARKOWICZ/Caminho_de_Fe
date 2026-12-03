@@ -18,6 +18,7 @@ import { LibraryEntryPage } from '@/pages/LibraryEntryPage'
 import { LibraryPage } from '@/pages/LibraryPage'
 import { ModulePage } from '@/pages/ModulePage'
 import { QuizPage } from '@/pages/QuizPage'
+import { SearchPage } from '@/pages/SearchPage'
 import { ReviewPage } from '@/pages/ReviewPage'
 import { TimelineEventPage } from '@/pages/TimelineEventPage'
 import { TimelinePage } from '@/pages/TimelinePage'
@@ -58,6 +59,7 @@ function App() {
               <Route path="criar-conta" element={<AuthPage mode="register" />} />
               <Route path="revisar" element={<ReviewPage />} />
               <Route path="favoritos" element={<FavoritesPage />} />
+              <Route path="busca" element={<SearchPage />} />
               <Route path="biblioteca" element={<LibraryPage />} />
               <Route path="biblioteca/:entryId" element={<LibraryEntryPage />} />
               <Route path="glossario/:termId?" element={<GlossaryPage />} />

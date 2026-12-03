@@ -39,6 +39,8 @@ export type AuditEntry = components['schemas']['AuditEntry']
 export type AuditPage = components['schemas']['AuditPage']
 export type ReportSubmission = components['schemas']['ReportSubmission']
 export type ReportKind = ReportSubmission['kind']
+export type SearchResults = components['schemas']['SearchResults']
+export type SearchResultKind = components['schemas']['SearchResultKind']
 export type XPProgress = components['schemas']['XPProgress']
 
 export class HttpError extends Error {
@@ -309,4 +311,12 @@ export async function submitReport(report: ReportSubmission): Promise<void> {
   if (!response.ok) {
     throw new HttpError(response.status, `failed to submit report: ${response.status}`)
   }
+}
+
+export async function fetchSearch(q: string): Promise<SearchResults> {
+  const response = await apiFetch(`/api/v1/search?${new URLSearchParams({ q })}`)
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to search: ${response.status}`)
+  }
+  return (await response.json()) as SearchResults
 }

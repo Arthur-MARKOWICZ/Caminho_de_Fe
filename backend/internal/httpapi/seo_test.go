@@ -148,7 +148,7 @@ func TestRobotsAndSitemap(t *testing.T) {
 	if ct := robots.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/plain") {
 		t.Errorf("robots Content-Type = %q", ct)
 	}
-	for _, w := range []string{"Disallow: /admin", "Disallow: /api/", "Sitemap: https://exemplo.test/sitemap.xml"} {
+	for _, w := range []string{"Disallow: /admin", "Disallow: /api/", "Disallow: /busca", "Sitemap: https://exemplo.test/sitemap.xml"} {
 		if !strings.Contains(robots.Body.String(), w) {
 			t.Errorf("robots sem %q:\n%s", w, robots.Body.String())
 		}
@@ -176,7 +176,7 @@ func TestRobotsAndSitemap(t *testing.T) {
 	if n := strings.Count(body, "licoes/explorar-o-catalogo<"); n != 1 {
 		t.Errorf("lição repetida aparece %d vezes no sitemap", n)
 	}
-	for _, bad := range []string{"/entrar", "/favoritos", "/revisar", "/admin", "/quiz"} {
+	for _, bad := range []string{"/entrar", "/favoritos", "/revisar", "/admin", "/quiz", "/busca"} {
 		if strings.Contains(body, bad) {
 			t.Errorf("sitemap contém %q", bad)
 		}

@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"os"
 	"path"
-	"regexp"
 	"strings"
 	"sync"
 	"time"
@@ -24,36 +23,7 @@ const (
 	seoClose       = "<!--/seo-head-->"
 )
 
-var (
-	mdImage  = regexp.MustCompile(`!\[([^\]]*)\]\([^)]*\)`)
-	mdLink   = regexp.MustCompile(`\[([^\]]*)\]\([^)]*\)`)
-	mdTag    = regexp.MustCompile(`<[^>]+>`)
-	mdMarks  = regexp.MustCompile("[*_`#>~]")
-	mdList   = regexp.MustCompile(`(?m)^\s*(?:[-+]|\d+\.)\s+`)
-	mdSpaces = regexp.MustCompile(`\s+`)
-)
-
-// plainText tira a sintaxe Markdown, junta os espaços e trunca em max runas
-// (em limite de palavra, com reticências).
-func plainText(markdown string, max int) string {
-	s := mdImage.ReplaceAllString(markdown, "$1")
-	s = mdLink.ReplaceAllString(s, "$1")
-	s = mdTag.ReplaceAllString(s, " ")
-	s = mdList.ReplaceAllString(s, "")
-	s = mdMarks.ReplaceAllString(s, "")
-	s = strings.TrimSpace(mdSpaces.ReplaceAllString(s, " "))
-	runes := []rune(s)
-	if len(runes) <= max {
-		return s
-	}
-	cut := string(runes[:max-1])
-	if runes[max-1] != ' ' {
-		if i := strings.LastIndex(cut, " "); i > 0 {
-			cut = cut[:i]
-		}
-	}
-	return strings.TrimRight(cut, " ,;:.-") + "…"
-}
+func plainText(markdown string, max int) string { return contentruntime.PlainText(markdown, max) }
 
 // seoMeta são os metadados de uma rota. Path vazio: sem canonical/og:url.
 type seoMeta struct {
@@ -115,31 +85,13 @@ func resolveSEO(rt *contentruntime.Runtime, urlPath string) seoMeta {
 		if err != nil {
 			return notFoundMeta()
 		}
-		p := lessonPaths(rt)[l.ID]
+		p := rt.LessonPaths()[l.ID]
 		if p == "" {
 			p = clean
 		}
 		return seoMeta{pageTitle(l.Title), plainText(l.BodyMarkdown, descriptionMax), p, "article", http.StatusOK}
 	}
 	return defaultMeta()
-}
-
-// lessonPaths dá o caminho completo da primeira posição de cada lição no catálogo.
-func lessonPaths(rt *contentruntime.Runtime) map[string]string {
-	out := map[string]string{}
-	catalog, _ := rt.GetCatalog()
-	for _, t := range catalog.Trails {
-		for _, c := range t.Courses {
-			for _, m := range c.Modules {
-				for _, l := range m.Lessons {
-					if _, ok := out[l.ID]; !ok {
-						out[l.ID] = "/trilhas/" + t.ID + "/cursos/" + c.ID + "/modulos/" + m.ID + "/licoes/" + l.ID
-					}
-				}
-			}
-		}
-	}
-	return out
 }
 
 // head monta o bloco de tags; sem origem, omite canonical, og:url e og:image.
@@ -230,7 +182,7 @@ func serveIndex(w http.ResponseWriter, tpl *indexTemplate, rt *contentruntime.Ru
 func robotsTxt(baseURL string) http.HandlerFunc {
 	return func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		out := "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n"
+		out := "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /busca\n"
 		if baseURL != "" {
 			out += "\nSitemap: " + baseURL + "/sitemap.xml\n"
 		}
@@ -255,7 +207,7 @@ func sitemapXML(rt *contentruntime.Runtime, baseURL string) http.HandlerFunc {
 		}
 		paths := []string{"/", "/biblioteca", "/glossario", "/linha-do-tempo"}
 		catalog, _ := rt.GetCatalog()
-		lessons := lessonPaths(rt)
+		lessons := rt.LessonPaths()
 		for _, t := range catalog.Trails {
 			for _, c := range t.Courses {
 				for _, m := range c.Modules {

@@ -103,6 +103,9 @@ type Package struct {
 	library  library
 	glossary []GlossaryTerm
 	timeline timeline
+
+	lessonPaths map[string]string
+	index       []searchDoc
 }
 
 type Runtime struct {
@@ -189,6 +192,8 @@ func Build(fsys fs.FS) (*Package, error) {
 	if p.timeline, err = loadTimeline(fsys); err != nil {
 		return nil, err
 	}
+	p.lessonPaths = lessonPaths(p.catalog)
+	p.index = buildIndex(p)
 	return p, nil
 }
 

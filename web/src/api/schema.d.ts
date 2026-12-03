@@ -192,6 +192,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Busca por palavra-chave em lições, biblioteca, glossário e linha do tempo (sem acento e sem caixa) */
+        get: operations["searchContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library": {
         parameters: {
             query?: never;
@@ -980,6 +997,22 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        /** @enum {string} */
+        SearchResultKind: "lesson" | "library" | "glossary" | "timeline";
+        SearchResult: {
+            kind: components["schemas"]["SearchResultKind"];
+            id: string;
+            title: string;
+            /** @description Trecho em texto simples do primeiro campo que casou, com a grafia original. */
+            snippet: string;
+            /** @description Caminho da página do conteúdo na SPA. */
+            path: string;
+        };
+        SearchResults: {
+            results: components["schemas"]["SearchResult"][];
+            /** @description Quantos itens casaram, mesmo os que passam do limite de 50. */
+            total: number;
+        };
         Error: {
             /** @example lesson_not_found */
             error: string;
@@ -1679,6 +1712,43 @@ export interface operations {
                 };
             };
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    searchContent: {
+        parameters: {
+            query: {
+                /** @description Termo de busca; aparado e dobrado, precisa ter ao menos 2 caracteres. */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Até 50 resultados ordenados pelo campo que casou, e o total de itens que casaram */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResults"];
+                };
+            };
+            /** @description Termo ausente ou com menos de 2 caracteres úteis */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "invalid_query"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     getLibrary: {
