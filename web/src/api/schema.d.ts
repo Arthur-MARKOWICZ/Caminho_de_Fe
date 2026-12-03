@@ -728,6 +728,7 @@ export interface components {
             hasQuiz: boolean;
         };
         Lesson: {
+            related: components["schemas"]["RelatedItems"];
             id: string;
             title: string;
             bodyMarkdown: string;
@@ -876,6 +877,7 @@ export interface components {
             entries: components["schemas"]["LibraryEntrySummary"][];
         };
         LibraryEntry: {
+            related: components["schemas"]["RelatedItems"];
             id: string;
             title: string;
             categoryId: string;
@@ -906,6 +908,7 @@ export interface components {
             dateLabel: string;
         };
         TimelineEvent: {
+            related: components["schemas"]["RelatedItems"];
             id: string;
             title: string;
             summary: string;
@@ -1008,6 +1011,17 @@ export interface components {
             /** @description Caminho da página do conteúdo na SPA. */
             path: string;
         };
+        /** @enum {string} */
+        RelatedKind: "glossary" | "library" | "timeline";
+        RelatedItem: {
+            kind: components["schemas"]["RelatedKind"];
+            id: string;
+            title: string;
+            /** @description Caminho da página do item na SPA. */
+            path: string;
+        };
+        /** @description Conteúdos relacionados, na ordem do frontmatter; vazia quando não há. */
+        RelatedItems: components["schemas"]["RelatedItem"][];
         SearchResults: {
             results: components["schemas"]["SearchResult"][];
             /** @description Quantos itens casaram, mesmo os que passam do limite de 50. */

@@ -1,6 +1,9 @@
 ---
 id: concilio-de-trento
 title: O Concílio de Trento
+relacionados:
+  - timeline:concilio-de-trento
+  - glossary:concilio-ecumenico
 natureza: historica
 classificacaoTematica: historia
 quiz: concilio-de-trento

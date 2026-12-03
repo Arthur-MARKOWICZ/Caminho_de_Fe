@@ -57,6 +57,14 @@ Before content is treated as publishable, ensure:
 
 Missing fields → content stays **draft**, not published.
 
+Optional `relacionados` (lessons, library entries, timeline events): a YAML list of `tipo:id` shown as "Para aprofundar". Allowed kinds: `glossary`, `library`, `timeline` (a lesson is never a target). One-way, no repeats, target must exist or the package fails to load:
+
+```yaml
+relacionados:
+  - glossary:eucaristia
+  - timeline:concilio-de-trento
+```
+
 ## Language and audience
 
 - First learning levels: accessible Portuguese; avoid unexplained jargon.

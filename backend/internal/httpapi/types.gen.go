@@ -100,6 +100,13 @@ const (
 	Outra      ReferenceKind = "outra"
 )
 
+// Defines values for RelatedKind.
+const (
+	RelatedKindGlossary RelatedKind = "glossary"
+	RelatedKindLibrary  RelatedKind = "library"
+	RelatedKindTimeline RelatedKind = "timeline"
+)
+
 // Defines values for ReportKind.
 const (
 	ReportKindGlossary ReportKind = "glossary"
@@ -466,8 +473,11 @@ type Lesson struct {
 	QuizId    *string   `json:"quizId"`
 
 	// ReadingMinutes Tempo estimado de leitura do corpo da lição em minutos (palavras ÷ 200, arredondado para cima, mínimo 1).
-	ReadingMinutes int    `json:"readingMinutes"`
-	Title          string `json:"title"`
+	ReadingMinutes int `json:"readingMinutes"`
+
+	// Related Conteúdos relacionados, na ordem do frontmatter; vazia quando não há.
+	Related RelatedItems `json:"related"`
+	Title   string       `json:"title"`
 }
 
 // Library defines model for Library.
@@ -493,8 +503,11 @@ type LibraryEntry struct {
 	// Editorial Metadados editoriais de um conteúdo do pacote
 	Editorial Editorial `json:"editorial"`
 	Id        string    `json:"id"`
-	Summary   string    `json:"summary"`
-	Title     string    `json:"title"`
+
+	// Related Conteúdos relacionados, na ordem do frontmatter; vazia quando não há.
+	Related RelatedItems `json:"related"`
+	Summary string       `json:"summary"`
+	Title   string       `json:"title"`
 }
 
 // LibraryEntrySummary defines model for LibraryEntrySummary.
@@ -663,6 +676,22 @@ type Reference struct {
 // ReferenceKind defines model for Reference.Kind.
 type ReferenceKind string
 
+// RelatedItem defines model for RelatedItem.
+type RelatedItem struct {
+	Id   string      `json:"id"`
+	Kind RelatedKind `json:"kind"`
+
+	// Path Caminho da página do item na SPA.
+	Path  string `json:"path"`
+	Title string `json:"title"`
+}
+
+// RelatedItems Conteúdos relacionados, na ordem do frontmatter; vazia quando não há.
+type RelatedItems = []RelatedItem
+
+// RelatedKind defines model for RelatedKind.
+type RelatedKind string
+
 // ReportKind defines model for ReportKind.
 type ReportKind string
 
@@ -756,8 +785,11 @@ type TimelineEvent struct {
 	// EndYear Ano de fim, presente só em intervalos
 	EndYear *int   `json:"endYear,omitempty"`
 	Id      string `json:"id"`
-	Summary string `json:"summary"`
-	Title   string `json:"title"`
+
+	// Related Conteúdos relacionados, na ordem do frontmatter; vazia quando não há.
+	Related RelatedItems `json:"related"`
+	Summary string       `json:"summary"`
+	Title   string       `json:"title"`
 
 	// Year Ano de início; negativo significa antes de Cristo, e não existe ano 0
 	Year int `json:"year"`

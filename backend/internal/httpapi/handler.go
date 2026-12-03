@@ -324,6 +324,7 @@ func getLesson(rt *contentruntime.Runtime) http.HandlerFunc {
 			ReadingMinutes: lesson.ReadingMinutes,
 			QuizId:         optionalString(lesson.QuizID),
 			Editorial:      toAPIEditorial(lesson.Editorial),
+			Related:        toAPIRelated(lesson.Related),
 		})
 	}
 }

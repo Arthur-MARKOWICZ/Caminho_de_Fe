@@ -86,6 +86,7 @@ describe('favorite toggle on other detail screens', () => {
     summary: 'Sinal central.',
     bodyMarkdown: 'Texto da cruz.',
     editorial: draftEditorial(),
+    related: [],
   }
   const event: TimelineEvent = {
     id: 'niceia',
@@ -96,6 +97,7 @@ describe('favorite toggle on other detail screens', () => {
     dateLabel: '325',
     bodyMarkdown: 'Explicação.',
     editorial: draftEditorial('historica'),
+    related: [],
   }
 
   it.each([

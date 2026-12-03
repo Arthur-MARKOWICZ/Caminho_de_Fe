@@ -35,6 +35,7 @@ func getLibraryEntry(rt *contentruntime.Runtime) http.HandlerFunc {
 			Summary:      entry.Summary,
 			BodyMarkdown: entry.BodyMarkdown,
 			Editorial:    toAPIEditorial(entry.Editorial),
+			Related:      toAPIRelated(entry.Related),
 		})
 	}
 }

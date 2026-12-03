@@ -8,6 +8,7 @@ import { ErrorState } from '@/components/ErrorState'
 import { FavoriteToggle } from '@/components/FavoriteToggle'
 import { ReportProblem } from '@/components/ReportProblem'
 import { LessonArticle } from '@/components/LessonArticle'
+import { RelatedBlock } from '@/components/RelatedBlock'
 import { LessonToc } from '@/components/LessonToc'
 import { SignInInvite } from '@/components/SignInInvite'
 import { Skeleton } from '@/components/Skeleton'
@@ -166,6 +167,7 @@ function LessonFromCatalog({
     const quiz = quizProgressFor(progress, lessonId)
     const questionCount = quizQuery.data?.questions.length ?? quiz?.bestTotal
     reading = (
+      <>
       <LessonArticle
         title={lesson.title}
         bodyMarkdown={lesson.bodyMarkdown}
@@ -212,6 +214,8 @@ function LessonFromCatalog({
           </div>
         )}
       </LessonArticle>
+      <RelatedBlock items={lesson.related} />
+      </>
     )
   }
 

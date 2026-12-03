@@ -20,6 +20,7 @@ const content = {
       summary: 'Sinal.',
       bodyMarkdown: 'Texto.',
       editorial: draftEditorial('doutrinaria'),
+      related: [],
     },
   ],
   glossary: {
@@ -37,6 +38,7 @@ const content = {
       dateLabel: '325',
       bodyMarkdown: 'Texto.',
       editorial: draftEditorial('historica'),
+      related: [],
     },
   ],
 }

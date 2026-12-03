@@ -44,6 +44,7 @@ func getTimelineEvent(rt *contentruntime.Runtime) http.HandlerFunc {
 			DateLabel:    s.DateLabel,
 			BodyMarkdown: event.BodyMarkdown,
 			Editorial:    toAPIEditorial(event.Editorial),
+			Related:      toAPIRelated(event.Related),
 		})
 	}
 }

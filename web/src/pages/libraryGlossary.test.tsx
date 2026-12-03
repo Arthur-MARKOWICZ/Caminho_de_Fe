@@ -41,6 +41,7 @@ const entries: LibraryEntry[] = [
     summary: 'Sinal central.',
     bodyMarkdown: '## Significado\n\nTexto da **cruz**.',
     editorial: draftEditorial('doutrinaria'),
+    related: [],
   },
 ]
 

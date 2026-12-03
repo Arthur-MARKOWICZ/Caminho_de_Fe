@@ -26,6 +26,7 @@ type Lesson struct {
 	BodyMarkdown string
 	QuizID       string
 	Editorial    Editorial
+	Related      []Related
 	// ReadingMinutes is computed once from BodyMarkdown when the package loads.
 	ReadingMinutes int
 }
@@ -118,9 +119,10 @@ type Runtime struct {
 
 type frontmatter struct {
 	editorialFrontmatter `yaml:",inline"`
-	ID                   string `yaml:"id"`
-	Title                string `yaml:"title"`
-	Quiz                 string `yaml:"quiz"`
+	ID                   string   `yaml:"id"`
+	Title                string   `yaml:"title"`
+	Quiz                 string   `yaml:"quiz"`
+	Relacionados         []string `yaml:"relacionados"`
 }
 
 type catalogFile struct {
@@ -190,6 +192,9 @@ func Build(fsys fs.FS) (*Package, error) {
 		return nil, err
 	}
 	if p.timeline, err = loadTimeline(fsys); err != nil {
+		return nil, err
+	}
+	if err := resolveRelated(p); err != nil {
 		return nil, err
 	}
 	p.lessonPaths = lessonPaths(p.catalog)
@@ -560,6 +565,10 @@ func parseLessonFile(fsys fs.FS, file string) (Lesson, error) {
 	if err != nil {
 		return Lesson{}, err
 	}
+	related, err := parseRelated(meta.Relacionados)
+	if err != nil {
+		return Lesson{}, err
+	}
 
 	return Lesson{
 		ID:             meta.ID,
@@ -567,6 +576,7 @@ func parseLessonFile(fsys fs.FS, file string) (Lesson, error) {
 		BodyMarkdown:   body,
 		QuizID:         meta.Quiz,
 		Editorial:      editorial,
+		Related:        related,
 		ReadingMinutes: readingMinutes(body),
 	}, nil
 }

@@ -32,6 +32,7 @@ type TimelineEvent struct {
 	TimelineEventSummary
 	BodyMarkdown string
 	Editorial    Editorial
+	Related      []Related
 }
 
 type timeline struct {
@@ -41,12 +42,13 @@ type timeline struct {
 
 type timelineFrontmatter struct {
 	editorialFrontmatter `yaml:",inline"`
-	ID                   string `yaml:"id"`
-	Title                string `yaml:"title"`
-	Resumo               string `yaml:"resumo"`
-	Ano                  *int   `yaml:"ano"`
-	AnoFim               *int   `yaml:"anoFim"`
-	Aproximado           bool   `yaml:"aproximado"`
+	ID                   string   `yaml:"id"`
+	Title                string   `yaml:"title"`
+	Resumo               string   `yaml:"resumo"`
+	Ano                  *int     `yaml:"ano"`
+	AnoFim               *int     `yaml:"anoFim"`
+	Aproximado           bool     `yaml:"aproximado"`
+	Relacionados         []string `yaml:"relacionados"`
 }
 
 // loadTimeline reads content/timeline/*.md (optional directory) and returns
@@ -141,7 +143,13 @@ func parseTimelineFile(fsys fs.FS, file string) (TimelineEvent, error) {
 		return TimelineEvent{}, err
 	}
 
+	related, err := parseRelated(meta.Relacionados)
+	if err != nil {
+		return TimelineEvent{}, err
+	}
+
 	return TimelineEvent{
+		Related: related,
 		TimelineEventSummary: TimelineEventSummary{
 			ID:          meta.ID,
 			Title:       strings.TrimSpace(meta.Title),

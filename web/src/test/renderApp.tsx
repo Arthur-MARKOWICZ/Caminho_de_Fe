@@ -84,7 +84,7 @@ export function draftEditorial(nature: Editorial['nature'] = 'interpretativa'): 
 }
 
 export function lesson(id: string, quizId: string | null): Lesson {
-  return { id, title: id, bodyMarkdown: 'Corpo.', quizId, readingMinutes: 1, editorial: draftEditorial() }
+  return { id, title: id, bodyMarkdown: 'Corpo.', quizId, readingMinutes: 1, editorial: draftEditorial(), related: [] }
 }
 
 // renderApp renders the real routes at `path` with fetch answering the
