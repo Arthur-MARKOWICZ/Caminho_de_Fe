@@ -17,11 +17,17 @@ import AuditPage from './AuditPage'
 import ContentEditPage from './content/ContentEditPage'
 import ContentListPage from './content/ContentListPage'
 import NewContentPage from './content/NewContentPage'
+import IndicatorsPage from './IndicatorsPage'
+import ReportsPage from './ReportsPage'
+import TokensPage from './TokensPage'
 
 const adminNav = [
   { to: '/admin', label: 'Início', end: true },
   { to: '/admin/conteudo', label: 'Conteúdo', end: false },
+  { to: '/admin/reportes', label: 'Reportes', end: false },
+  { to: '/admin/indicadores', label: 'Indicadores', end: false },
   { to: '/admin/contas', label: 'Contas', end: false },
+  { to: '/admin/tokens', label: 'Tokens', end: false },
   { to: '/admin/auditoria', label: 'Auditoria', end: false },
 ]
 
@@ -31,7 +37,7 @@ function AdminHome() {
     <section className="space-y-4">
       <h1 className="type-title text-foreground">Administração</h1>
       <p className="type-lead text-muted-foreground">
-        Gerencie contas, auditoria e conteúdo do Caminhos da Fé.
+        Gerencie conteúdo, reportes, indicadores, contas, tokens e auditoria do Caminhos da Fé.
       </p>
       <p>
         <Link
@@ -87,7 +93,10 @@ function AdminLayout() {
           <Route path="conteudo" element={<ContentListPage />} />
           <Route path="conteudo/novo" element={<NewContentPage />} />
           <Route path="conteudo/editar" element={<ContentEditPage />} />
+          <Route path="reportes" element={<ReportsPage />} />
+          <Route path="indicadores" element={<IndicatorsPage />} />
           <Route path="contas" element={<AccountsPage />} />
+          <Route path="tokens" element={<TokensPage />} />
           <Route path="auditoria" element={<AuditPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

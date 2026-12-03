@@ -20,6 +20,15 @@ export type ContentComparison = components['schemas']['ContentComparison']
 export type ContentWarning = components['schemas']['ContentWarning']
 export type PublishResult = components['schemas']['PublishResult']
 export type SaveContentResult = components['schemas']['SaveContentResult']
+export type AdminReport = components['schemas']['AdminReport']
+export type AdminReportPage = components['schemas']['AdminReportPage']
+export type ReportState = components['schemas']['ReportState']
+export type MetricsActiveDay = components['schemas']['MetricsActiveDay']
+export type MetricsTrail = components['schemas']['MetricsTrail']
+export type MetricsQuestion = components['schemas']['MetricsQuestion']
+export type MaskedCount = components['schemas']['MaskedCount']
+export type AgentToken = components['schemas']['AgentToken']
+export type AgentTokenCreated = components['schemas']['AgentTokenCreated']
 
 // AdminError carrega o código estável da API (`last_admin`, `self_action`, …)
 // e, nas rotas de conteúdo, o corpo do erro (`details`: issues, versões do 409).
@@ -144,4 +153,47 @@ export function compareContent(path: string, from: number, to: number): Promise<
 
 export function restoreContent(path: string, versionId: number, baseVersionId: number): Promise<SaveContentResult> {
   return adminJson(`/content/item/restore${itemQuery(path)}`, jsonInit('POST', { versionId, baseVersionId }))
+}
+
+// --- Reportes, indicadores e tokens ----------------------------------------
+
+export function fetchAdminReports(params: {
+  state?: ReportState
+  kind?: AdminReport['kind']
+  page?: number
+  pageSize?: number
+}): Promise<AdminReportPage> {
+  return adminJson(`/reports${query(params)}`)
+}
+
+export function setReportState(id: number, state: ReportState, note: string): Promise<AdminReport> {
+  return adminJson(`/reports/${id}/state`, jsonInit('POST', { state, note }))
+}
+
+export function fetchActiveMetrics(days: number): Promise<MetricsActiveDay[]> {
+  return adminJson(`/metrics/active${query({ days })}`)
+}
+
+export function fetchCompletionMetrics(): Promise<MetricsTrail[]> {
+  return adminJson('/metrics/completion')
+}
+
+export function fetchQuizMetrics(limit: number): Promise<MetricsQuestion[]> {
+  return adminJson(`/metrics/quiz${query({ limit })}`)
+}
+
+export async function fetchAgentTokens(): Promise<AgentToken[]> {
+  return (await adminJson<{ items: AgentToken[] }>('/tokens')).items
+}
+
+export function createAgentToken(name: string, expiresInDays: number): Promise<AgentTokenCreated> {
+  return adminJson('/tokens', jsonInit('POST', { name, expiresInDays }))
+}
+
+export function renameAgentToken(id: string, name: string): Promise<AgentToken> {
+  return adminJson(`/tokens/${encodeURIComponent(id)}`, jsonInit('PATCH', { name }))
+}
+
+export async function revokeAgentToken(id: string): Promise<void> {
+  await adminRequest(`/tokens/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }

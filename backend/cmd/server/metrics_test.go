@@ -9,46 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"caminho-de-fe/backend/internal/db"
 	"caminho-de-fe/backend/internal/db/dbtest"
+	"caminho-de-fe/backend/internal/metrics"
 )
-
-func TestCountMasksSmallValues(t *testing.T) {
-	for n, want := range map[count]string{0: "<5", 4: "<5", 5: "5", 120: "120"} {
-		raw, _ := json.Marshal(n)
-		var back any
-		_ = json.Unmarshal(raw, &back)
-		if want == "<5" && back != "<5" || want != "<5" && back != float64(n) || n.String() != want {
-			t.Errorf("count(%d) = %q / %s; want %q", n, n.String(), raw, want)
-		}
-	}
-}
-
-func TestTrailStatsAndLessonTrails(t *testing.T) {
-	trailByLesson, totals := lessonTrails(map[string]string{
-		"a": "/trilhas/t1/cursos/c/modulos/m/licoes/a",
-		"b": "/trilhas/t1/cursos/c/modulos/m/licoes/b",
-		"x": "/outra/rota",
-	})
-	if len(trailByLesson) != 2 || totals["t1"] != 2 {
-		t.Fatalf("lessonTrails = %v, %v", trailByLesson, totals)
-	}
-	// 3 aprendizes com 1 lição e 1 com as 2: 4 iniciaram, 1 concluiu.
-	stats := trailStats([]db.TrailCompletionHistogramRow{{TrailID: "t1", Done: 1, Learners: 3}, {TrailID: "t1", Done: 2, Learners: 1}}, totals)
-	if len(stats) != 1 || stats[0].Started != 4 || stats[0].Completed != 1 {
-		t.Fatalf("trailStats = %+v", stats)
-	}
-	if r, _ := stats[0].rate(); r != 0.25 {
-		t.Errorf("rate = %v, want 0.25", r)
-	}
-	// Com menos de 5 iniciantes a taxa não é exibida.
-	out := buildTrails([]db.TrailCompletionHistogramRow{{TrailID: "t1", Done: 2, Learners: 4}},
-		[]db.LessonCompletionCountsRow{{LessonID: "a", Learners: 4}, {LessonID: "fantasma", Learners: 9}},
-		map[string]string{"a": "/trilhas/t1/x", "b": "/trilhas/t1/y"})
-	if len(out) != 1 || out[0].Rate != nil || len(out[0].Lessons) != 1 {
-		t.Errorf("buildTrails = %+v", out)
-	}
-}
 
 func TestMetricsUsageAndEmptyDatabase(t *testing.T) {
 	if code, _, stderr := runArgs(t, "metrics"); code != 2 || !strings.Contains(stderr, "uso:") {
@@ -67,6 +30,9 @@ func TestMetricsUsageAndEmptyDatabase(t *testing.T) {
 	if code, _, _ := runArgs(t, "metrics", "active", "--days", "0", "-database-url", url); code != 2 {
 		t.Errorf("--days 0 = %d; want 2", code)
 	}
+	if code, _, _ := runArgs(t, "metrics", "active", "--days", "36501", "-database-url", url); code != 2 {
+		t.Errorf("--days 36501 = %d; want 2", code)
+	}
 }
 
 func TestMetricsAggregates(t *testing.T) {
@@ -82,7 +48,7 @@ func TestMetricsAggregates(t *testing.T) {
 	defer rt.Close()
 	sqlDB := rt.DB()
 	paths := rt.LessonPaths()
-	trailByLesson, totals := lessonTrails(paths)
+	trailByLesson, totals := metrics.LessonTrails(paths)
 	var trail string
 	for _, tr := range trailByLesson {
 		if trail == "" || tr < trail {
@@ -206,30 +172,14 @@ func TestMetricsAggregates(t *testing.T) {
 	}
 }
 
-// Trilha pequena (4 iniciaram, 1 concluiu): o que é impresso mascara tudo e não traz taxa.
+// Trilha pequena (4 iniciaram, 1 concluiu): o texto impresso mascara tudo e não traz taxa.
 func TestPrintedSmallTrailIsMasked(t *testing.T) {
-	trails := buildTrails(
-		[]db.TrailCompletionHistogramRow{{TrailID: "t1", Done: 1, Learners: 3}, {TrailID: "t1", Done: 2, Learners: 1}},
-		[]db.LessonCompletionCountsRow{{LessonID: "a", Learners: 4}},
-		map[string]string{"a": "/trilhas/t1/x", "b": "/trilhas/t1/y"})
-
+	trails := []metrics.Trail{{Trail: "t1", Started: 4, Completed: 1, Lessons: []metrics.Lesson{{Lesson: "a", Completed: 4}}}}
 	var text strings.Builder
 	if err := writeMetricsText(&text, trails); err != nil {
 		t.Fatal(err)
 	}
 	if want := "t1  iniciaram <5  concluíram <5  taxa -\n    a  <5 conclusões\n"; text.String() != want {
 		t.Errorf("texto = %q; want %q", text.String(), want)
-	}
-
-	raw, err := json.Marshal(trails)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var back []map[string]any
-	if err := json.Unmarshal(raw, &back); err != nil {
-		t.Fatal(err)
-	}
-	if _, hasRate := back[0]["rate"]; hasRate || back[0]["started"] != "<5" || back[0]["completed"] != "<5" {
-		t.Errorf("json = %s", raw)
 	}
 }

@@ -1,7 +1,7 @@
 # content-reports Specification
 
 ## Purpose
-Permite que qualquer leitor aponte um possível erro doutrinário, histórico ou de digitação num conteúdo publicado, e que o autor receba esses reportes para revisão sem precisar de uma área administrativa online.
+Permite que qualquer leitor aponte um possível erro doutrinário, histórico ou de digitação num conteúdo publicado, e que os admins os recebam e triem pela área administrativa.
 
 ## Requirements
 
@@ -57,18 +57,6 @@ O reporte MAY incluir um e-mail de retorno, que SHALL ser validado, normalizado 
 - **WHEN** o e-mail informado não tem formato válido
 - **THEN** o sistema recusa o reporte como inválido
 
-### Requirement: Author reads reports through the command line
-O sistema SHALL oferecer um comando do servidor que lista os reportes, do mais recente para o mais antigo, e um que os exporta em formato estruturado, ambos lendo direto do banco sem passar pela API HTTP.
-
-#### Scenario: List reports
-- **GIVEN** reportes gravados
-- **WHEN** o autor executa o comando de listagem
-- **THEN** cada reporte aparece com data, alvo, tipo do problema, texto, e-mail (se houver) e conta (se houver)
-
-#### Scenario: No reports
-- **WHEN** o autor executa a listagem sem reportes gravados
-- **THEN** o comando informa que não há reportes e termina com sucesso
-
 ### Requirement: Report entry points in the web app
 O app web SHALL oferecer a ação "Reportar um problema" nas páginas de lição, verbete, glossário, evento e no resultado do quiz, abrindo um formulário com tipo do problema, texto, e-mail opcional e aviso de privacidade. O formulário SHALL ser acessível por teclado e informar sucesso ou falha ao enviar.
 
@@ -79,3 +67,10 @@ O app web SHALL oferecer a ação "Reportar um problema" nas páginas de lição
 #### Scenario: Submission fails
 - **WHEN** o envio falha por rede ou limite de taxa
 - **THEN** o app mostra uma mensagem de erro e mantém o texto digitado
+
+### Requirement: Reports have a triage state
+Todo reporte SHALL ter um estado (`open`, `resolved` ou `dismissed`) e uma nota opcional. Um reporte novo SHALL nascer `open`, e os reportes já gravados SHALL ser migrados para `open`.
+
+#### Scenario: New report is open
+- **WHEN** um leitor envia um reporte válido
+- **THEN** o reporte é gravado com estado `open` e sem nota

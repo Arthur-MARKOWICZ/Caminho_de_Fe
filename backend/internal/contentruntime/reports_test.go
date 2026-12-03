@@ -4,6 +4,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"caminho-de-fe/backend/internal/db"
 )
 
 func TestCreateReportValidatesAndStores(t *testing.T) {
@@ -33,7 +35,7 @@ func TestCreateReportValidatesAndStores(t *testing.T) {
 			}
 		})
 	}
-	if rows, err := rt.queries.ListContentReports(ctx); err != nil || len(rows) != 0 {
+	if rows, err := rt.queries.ListContentReports(ctx, db.ListContentReportsParams{Limit: 100}); err != nil || len(rows) != 0 {
 		t.Fatalf("rejected reports stored: %+v, %v", rows, err)
 	}
 
@@ -53,7 +55,7 @@ func TestCreateReportValidatesAndStores(t *testing.T) {
 			t.Fatalf("CreateReport(%+v): %v", in, err)
 		}
 	}
-	rows, err := rt.queries.ListContentReports(ctx)
+	rows, err := rt.queries.ListContentReports(ctx, db.ListContentReportsParams{Limit: 100})
 	if err != nil || len(rows) != len(okCases) {
 		t.Fatalf("rows = %d, %v; want %d", len(rows), err, len(okCases))
 	}

@@ -22,6 +22,10 @@ const actionLabels: Record<string, string> = {
   'account.demote': 'Rebaixar conta',
   'account.revoke_sessions': 'Revogar sessões',
   'account.delete': 'Excluir conta',
+  'report.state': 'Mudar estado de reporte',
+  'token.create': 'Criar token',
+  'token.rename': 'Renomear token',
+  'token.revoke': 'Revogar token',
 }
 
 const field =

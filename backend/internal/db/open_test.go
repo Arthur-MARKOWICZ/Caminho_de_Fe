@@ -425,14 +425,14 @@ func TestContentReportMigrationAndQueries(t *testing.T) {
 		t.Error("texto longo aceito")
 	}
 
-	rows, err := q.ListContentReports(ctx)
+	rows, err := q.ListContentReports(ctx, db.ListContentReportsParams{Limit: 100})
 	if err != nil || len(rows) != 2 || rows[0].Body != "segundo" || !rows[0].LearnerID.Valid {
 		t.Fatalf("ListContentReports = %+v, %v; want 2, newest first", rows, err)
 	}
 	if _, err := sqlDB.ExecContext(ctx, `DELETE FROM learner WHERE id = $1`, id); err != nil {
 		t.Fatal(err)
 	}
-	rows, _ = q.ListContentReports(ctx)
+	rows, _ = q.ListContentReports(ctx, db.ListContentReportsParams{Limit: 100})
 	if len(rows) != 2 || rows[0].LearnerID.Valid {
 		t.Fatalf("after learner delete = %+v; want reports kept with null learner", rows)
 	}
@@ -444,13 +444,70 @@ func TestContentReportMigrationAndQueries(t *testing.T) {
 	if _, err := p.DownTo(ctx, 5); err != nil {
 		t.Fatalf("down 00006: %v", err)
 	}
-	if _, err := q.ListContentReports(ctx); err == nil {
+	if _, err := q.ListContentReports(ctx, db.ListContentReportsParams{Limit: 100}); err == nil {
 		t.Fatal("content_report still exists after Down")
 	}
 	if _, err := p.Up(ctx); err != nil {
 		t.Fatalf("up again: %v", err)
 	}
-	if rows, err := q.ListContentReports(ctx); err != nil || len(rows) != 0 {
+	if rows, err := q.ListContentReports(ctx, db.ListContentReportsParams{Limit: 100}); err != nil || len(rows) != 0 {
 		t.Fatalf("after Up again = %+v, %v; want empty", rows, err)
+	}
+}
+
+// A 00007 é aditiva: reportes antigos viram `open`, o Down devolve o esquema
+// anterior (tokens somem, canais `token <id>` voltam a `session`) e o Up repete.
+func TestAdminReportsTokensMigrationDownAndUp(t *testing.T) {
+	ctx := context.Background()
+	sqlDB := openDB(t, dbtest.Config(t))
+	exec := func(q string, args ...any) {
+		t.Helper()
+		if _, err := sqlDB.ExecContext(ctx, q, args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p, err := db.NewMigrationProvider(sqlDB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.DownTo(ctx, 6); err != nil {
+		t.Fatalf("down 00007 (limpo): %v", err)
+	}
+	exec(`INSERT INTO content_report (kind, item_id, problem, body) VALUES ('lesson', 'a', 'typo', 'antigo')`)
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatalf("up 00007: %v", err)
+	}
+	var state, note string
+	if err := sqlDB.QueryRowContext(ctx, `SELECT state, note FROM content_report`).Scan(&state, &note); err != nil || state != "open" || note != "" {
+		t.Fatalf("reporte antigo = %q, %q, %v; want open", state, note, err)
+	}
+
+	id := newLearner(t, db.New(sqlDB), "a@example.com")
+	tokenChannel := "token 123e4567-e89b-12d3-a456-426614174000"
+	exec(`INSERT INTO admin_audit (actor_id, channel, action, target_type, target_id) VALUES ($1, $2, 'content.save', 'item', 'x')`, id, tokenChannel)
+	if _, err := sqlDB.ExecContext(ctx, `INSERT INTO admin_audit (actor_id, channel, action, target_type, target_id) VALUES ($1, 'token x', 'a', 't', 'x')`, id); err == nil {
+		t.Error("canal malformado aceito")
+	}
+	if _, err := sqlDB.ExecContext(ctx, `UPDATE content_report SET state = 'x'`); err == nil {
+		t.Error("estado inválido aceito")
+	}
+	exec(`INSERT INTO agent_token (owner_id, name, token_hash, token_prefix, scope, expires_at) VALUES ($1, 'n', '\x01', 'cdf_abcd', 'content_draft', now())`, id)
+	if _, err := sqlDB.ExecContext(ctx, `INSERT INTO agent_token (owner_id, name, token_hash, token_prefix, scope, expires_at) VALUES ($1, 'n', '\x02', 'cdf_abcd', 'outro', now())`, id); err == nil {
+		t.Error("escopo inválido aceito")
+	}
+
+	if _, err := p.DownTo(ctx, 6); err != nil {
+		t.Fatalf("down 00007: %v", err)
+	}
+	var ch string
+	if err := sqlDB.QueryRowContext(ctx, `SELECT channel FROM admin_audit`).Scan(&ch); err != nil || ch != "session" {
+		t.Errorf("canal depois do Down = %q, %v; want session", ch, err)
+	}
+	var ok bool
+	if err := sqlDB.QueryRowContext(ctx, `SELECT to_regclass('agent_token') IS NULL`).Scan(&ok); err != nil || !ok {
+		t.Error("agent_token ainda existe depois do Down")
+	}
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatalf("up again: %v", err)
 	}
 }

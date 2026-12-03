@@ -13,11 +13,14 @@ import (
 	"github.com/google/uuid"
 )
 
-// Channel é por onde a ação chegou. Hoje só existe a sessão humana; outros
-// canais (tokens de agente) entram aqui, e na CHECK de admin_audit, depois.
+// Channel é por onde a ação chegou: a sessão humana ("session") ou um token de
+// agente ("token <id>"). Os dois formatos valem na CHECK de admin_audit.
 type Channel string
 
 const ChannelSession Channel = "session"
+
+// ChannelToken é o canal de uma escrita feita pelo token de agente id.
+func ChannelToken(id uuid.UUID) Channel { return Channel("token " + id.String()) }
 
 // Actor é quem executa a ação: a conta e o canal. O handler do grupo admin o
 // põe no context com WithActor; Record o lê com ActorFrom.

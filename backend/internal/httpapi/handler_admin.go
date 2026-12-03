@@ -21,6 +21,7 @@ import (
 func mountAdmin(r chi.Router, a *auth.Auth, routes func(chi.Router)) {
 	r.Route("/admin", func(r chi.Router) {
 		r.Use(a.RequireAdmin)
+		r.Use(withScope)
 		r.Use(withActor)
 		routes(r)
 	})
@@ -33,16 +34,24 @@ func adminRoutes(rt *contentruntime.Runtime) func(chi.Router) {
 		adminContentRoutes(r, sqlDB, rt.Reload)
 		r.Get("/audit", listAdminAudit(db.New(sqlDB)))
 		adminAccountRoutes(r, sqlDB)
+		adminReportRoutes(r, sqlDB)
+		adminMetricsRoutes(r, rt)
+		adminTokenRoutes(r, sqlDB)
 		adminPing(r)
 	}
 }
 
 // withActor põe no context o autor (conta e canal) que audit.Record grava.
-// Roda depois de RequireAdmin, então a conta existe. Hoje o único canal é a sessão.
+// Roda depois de RequireAdmin, então a conta existe. O canal é `session` ou, para
+// token de agente, `token <id>`.
 func withActor(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if id, ok := auth.LearnerFrom(r.Context()); ok {
-			r = r.WithContext(audit.WithActor(r.Context(), audit.Actor{Account: id, Channel: audit.ChannelSession}))
+			channel := audit.ChannelSession
+			if cred := auth.CredentialFrom(r.Context()); cred.Kind == auth.CredentialToken {
+				channel = audit.ChannelToken(cred.TokenID)
+			}
+			r = r.WithContext(audit.WithActor(r.Context(), audit.Actor{Account: id, Channel: channel}))
 		}
 		next.ServeHTTP(w, r)
 	})
@@ -97,7 +106,7 @@ func listAdminAudit(q *db.Queries) http.HandlerFunc {
 		out := AuditPage{Items: make([]AuditEntry, 0, len(rows)), Page: page, PageSize: size, Total: total}
 		for _, row := range rows {
 			out.Items = append(out.Items, AuditEntry{
-				Id: row.ID, AccountId: row.ActorID.String(), Channel: AuditEntryChannel(row.Channel),
+				Id: row.ID, AccountId: row.ActorID.String(), Channel: row.Channel,
 				Action: row.Action, TargetType: row.TargetType, TargetId: row.TargetID,
 				Summary: row.Summary, CreatedAt: row.CreatedAt,
 			})

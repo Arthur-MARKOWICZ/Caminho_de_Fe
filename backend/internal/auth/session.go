@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"caminho-de-fe/backend/internal/db"
@@ -68,11 +69,15 @@ func hashToken(token string) []byte {
 }
 
 func (s *DBSessions) Issue(ctx context.Context, learner uuid.UUID, userAgent string) (string, time.Time, error) {
-	raw := make([]byte, tokenBytes)
-	if _, err := rand.Read(raw); err != nil {
-		return "", time.Time{}, fmt.Errorf("gerar token: %w", err)
+	var token string
+	// Sessão nunca começa com cdf_: esse prefixo é só dos tokens de agente.
+	for token == "" || strings.HasPrefix(token, TokenPrefix) {
+		raw := make([]byte, tokenBytes)
+		if _, err := rand.Read(raw); err != nil {
+			return "", time.Time{}, fmt.Errorf("gerar token: %w", err)
+		}
+		token = base64.RawURLEncoding.EncodeToString(raw)
 	}
-	token := base64.RawURLEncoding.EncodeToString(raw)
 	now := s.now().UTC().Truncate(time.Microsecond)
 	expires := now.Add(SessionLifetime)
 	if err := s.q.InsertSession(ctx, db.InsertSessionParams{
