@@ -115,6 +115,10 @@ docker compose -f compose.prod.yaml --env-file /etc/caminhos-da-fe/env logs -f p
 
 Logs de acesso HTTP na borda ficam no nginx do host (fora deste compose).
 
+**Condição da política de privacidade (`/privacidade`).** A página afirma que não gravamos IP em registro de acesso nem no banco, e que o registro de erros do servidor web pode conter o IP em caso de falha, só para diagnóstico. Isso só é verdade enquanto: o `accessLog` da aplicação registrar apenas método, rota, status e duração; os limitadores por IP continuarem em memória; e o nginx mantiver `access_log off` (`deploy/nginx/caminho-de-fe.conf`; o `error_log` continua ligado e pode registrar IPs de clientes em falhas; no Caddy de referência, não habilitar `log`). Se ligar qualquer log de acesso com IP, atualize a página antes.
+
+**Retenção de 12 meses (pendente).** A política promete remover reportes e registros de auditoria após 12 meses, mas ainda não existe rotina automática: o autor precisa rodar periodicamente a limpeza manual (`DELETE FROM content_report WHERE created_at < now() - interval '12 months'` e `DELETE FROM admin_audit WHERE created_at < now() - interval '12 months'`).
+
 ## Dados
 
 - Volume Docker `pgdata` (definido em `compose.prod.yaml`): conteúdo editorial publicado, contas, sessões e progresso.

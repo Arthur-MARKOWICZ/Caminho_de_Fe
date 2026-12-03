@@ -99,6 +99,7 @@ func TestSPAInjectsRouteMetadata(t *testing.T) {
 		{"/trilhas/navegacao/cursos/catalogo/modulos/exploracao/licoes/explorar-o-catalogo", 200, []string{`canonical" href="https://exemplo.test` + lessonPath + `explorar-o-catalogo"`}},
 		{"/biblioteca/nao-existe", 404, []string{`<title>Caminhos da Fé</title>`, `<div id="root">`}},
 		{"/glossario/nao-existe", 404, nil},
+		{"/privacidade", 200, []string{`<title>Privacidade · Caminhos da Fé</title>`, `rel="canonical" href="https://exemplo.test/privacidade"`}},
 		{"/linha-do-tempo/nao-existe", 404, nil},
 		{lessonPath + "nao-existe", 404, nil},
 		{"/entrar", 200, []string{`<title>Caminhos da Fé</title>`}},
@@ -164,6 +165,7 @@ func TestRobotsAndSitemap(t *testing.T) {
 	body := sm.Body.String()
 	for _, w := range []string{
 		"<loc>https://exemplo.test/</loc>",
+		"<loc>https://exemplo.test/privacidade</loc>",
 		"<loc>https://exemplo.test/biblioteca/como-usar-a-biblioteca</loc>",
 		"<loc>https://exemplo.test/glossario/modulo</loc>",
 		"<loc>https://exemplo.test/linha-do-tempo/ideia-do-caminhos-da-fe</loc>",
