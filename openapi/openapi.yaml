@@ -322,6 +322,32 @@ paths:
                 error: body_too_large
         "429":
           $ref: "#/components/responses/TooManyRequests"
+  /api/v1/search:
+    get:
+      operationId: searchContent
+      summary: Busca por palavra-chave em lições, biblioteca, glossário e linha do tempo (sem acento e sem caixa)
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Termo de busca; aparado e dobrado, precisa ter ao menos 2 caracteres.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Até 50 resultados ordenados pelo campo que casou, e o total de itens que casaram
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SearchResults"
+        "400":
+          description: Termo ausente ou com menos de 2 caracteres úteis
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: invalid_query
   /api/v1/library:
     get:
       operationId: getLibrary
@@ -2300,6 +2326,36 @@ components:
         total:
           type: integer
           format: int64
+    SearchResultKind:
+      type: string
+      enum: [lesson, library, glossary, timeline]
+    SearchResult:
+      type: object
+      required: [kind, id, title, snippet, path]
+      properties:
+        kind:
+          $ref: "#/components/schemas/SearchResultKind"
+        id:
+          type: string
+        title:
+          type: string
+        snippet:
+          type: string
+          description: Trecho em texto simples do primeiro campo que casou, com a grafia original.
+        path:
+          type: string
+          description: Caminho da página do conteúdo na SPA.
+    SearchResults:
+      type: object
+      required: [results, total]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/SearchResult"
+        total:
+          type: integer
+          description: Quantos itens casaram, mesmo os que passam do limite de 50.
     Error:
       type: object
       required:

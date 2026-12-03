@@ -18,6 +18,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 
+import { SearchForm } from '@/components/SearchForm'
 import { SessionControls } from '@/components/SessionControls'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { fetchProgress } from '@/lib/api'
@@ -177,6 +178,7 @@ export function MobileMenu() {
           </div>
 
           <div className="page-grid pt-6 pb-10">
+            <SearchForm className="col-span-12 mb-6" onSubmitted={() => close(false)} />
             <nav aria-label="Principal" className="col-span-12">
               <ol className="border-t-2 border-rule">
                 {mainNav.map((item, index) => {

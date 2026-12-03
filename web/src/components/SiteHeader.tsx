@@ -8,6 +8,7 @@
  */
 import { Link, NavLink } from 'react-router'
 
+import { SearchForm } from '@/components/SearchForm'
 import { SessionControls } from '@/components/SessionControls'
 import { MobileMenu } from '@/components/MobileMenu'
 import { ThemeToggle } from '@/components/ThemeToggle'
@@ -41,6 +42,9 @@ export function SiteHeader() {
                 </NavLink>
               </li>
             ))}
+            <li>
+              <SearchForm className="w-44" />
+            </li>
             <SessionControls layout="bar" />
             <li>
               <ThemeToggle className="pb-1" />

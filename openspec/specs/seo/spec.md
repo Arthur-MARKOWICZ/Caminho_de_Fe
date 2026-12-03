@@ -90,3 +90,10 @@ A imagem de compartilhamento padrão SHALL ser um PNG de 1200×630 servido pelo 
 #### Scenario: OG image is reachable
 - **WHEN** um cliente pede a URL de `og:image`
 - **THEN** a resposta é 200 com `Content-Type: image/png`
+
+### Requirement: Search results page is not crawled
+O `robots.txt` SHALL bloquear `/busca`, e o `sitemap.xml` SHALL omitir `/busca`.
+
+#### Scenario: Robots blocks search
+- **WHEN** um cliente pede `/robots.txt`
+- **THEN** a resposta inclui `Disallow: /busca`

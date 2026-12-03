@@ -1,0 +1,126 @@
+package contentruntime
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"strings"
+	"testing"
+	"testing/fstest"
+)
+
+func fixtureRuntime(t *testing.T) *Runtime {
+	t.Helper()
+	pkg, err := Build(os.DirFS(fixtureContentDir(t)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := &Runtime{}
+	r.pkg.Store(pkg)
+	return r
+}
+
+func TestBuildIndexesEveryKind(t *testing.T) {
+	pkg, err := Build(os.DirFS(fixtureContentDir(t)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := map[string]int{}
+	for _, d := range pkg.index {
+		count[d.kind]++
+	}
+	want := map[string]int{
+		KindLesson: len(pkg.lessons), KindLibrary: len(pkg.library.entries),
+		KindGlossary: len(pkg.glossary), KindTimeline: len(pkg.timeline.events),
+	}
+	for k, n := range want {
+		if n == 0 || count[k] != n {
+			t.Errorf("%s docs = %d, want %d", k, count[k], n)
+		}
+	}
+}
+
+func TestSearchFoldsAccentsAndMatchesPartial(t *testing.T) {
+	r := fixtureRuntime(t)
+	for _, q := range []string{"licao", "LIÇÃO", " lic "} {
+		got, err := r.Search(q)
+		if err != nil || got.Total == 0 {
+			t.Fatalf("Search(%q) = %+v, %v", q, got, err)
+		}
+	}
+}
+
+func TestSearchTooShort(t *testing.T) {
+	r := fixtureRuntime(t)
+	for _, q := range []string{"", "a", "  a  ", " "} {
+		if _, err := r.Search(q); err != ErrQueryTooShort {
+			t.Errorf("Search(%q) err = %v", q, err)
+		}
+	}
+}
+
+func searchSource() fstest.MapFS {
+	fs := reloadPackage("Espírito Santo", "")
+	fs["lessons/alpha.md"] = &fstest.MapFile{Data: []byte("---\nid: alpha\ntitle: Alfa\nnatureza: interpretativa\n---\n\nTexto sobre o **Espírito** Santo e a graça.\n")}
+	fs["library/b.md"] = &fstest.MapFile{Data: []byte("---\nid: b\ntitle: Espírito do Corpo\nresumo: resumo\ncategoria: c\nnatureza: interpretativa\n---\n\nCorpo.\n")}
+	fs["library/categorias.yaml"] = &fstest.MapFile{Data: []byte("- id: c\n  title: C\n")}
+	return fs
+}
+
+func TestSearchOrderSnippetAndLimit(t *testing.T) {
+	src := searchSource()
+	pkg, err := Build(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := &Runtime{}
+	r.pkg.Store(pkg)
+	got, err := r.Search("espirito")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Total != 2 || got.Results[0].ID != "b" || got.Results[1].ID != "alpha" {
+		t.Fatalf("results = %+v", got)
+	}
+	if s := got.Results[1].Snippet; !strings.Contains(s, "Espírito Santo") || strings.Contains(s, "*") {
+		t.Errorf("lesson snippet = %q", s)
+	}
+	if got.Results[1].Path != "/trilhas/t1/cursos/c1/modulos/m1/licoes/alpha" {
+		t.Errorf("path = %q", got.Results[1].Path)
+	}
+	if s := got.Results[0].Snippet; s != "resumo" {
+		t.Errorf("title-only snippet = %q, want summary", s)
+	}
+
+	many := fstest.MapFS{"library/categorias.yaml": src["library/categorias.yaml"], "catalog.yaml": src["catalog.yaml"], "lessons/alpha.md": src["lessons/alpha.md"]}
+	for i := range 60 {
+		many[fmt.Sprintf("library/e%02d.md", i)] = &fstest.MapFile{Data: []byte(fmt.Sprintf("---\nid: e%02d\ntitle: Item %02d\nresumo: s\ncategoria: c\nnatureza: interpretativa\n---\n\nTexto comum.\n", i, i))}
+	}
+	pkg, err = Build(many)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.pkg.Store(pkg)
+	got, _ = r.Search("item")
+	if got.Total != 60 || len(got.Results) != 50 {
+		t.Errorf("total = %d, len = %d", got.Total, len(got.Results))
+	}
+}
+
+func TestSearchFollowsReload(t *testing.T) {
+	src := &mapSource{fsys: reloadPackage("Velho", "")}
+	rt := openMap(t, src)
+	if got, _ := rt.Search("velho"); got.Total != 1 {
+		t.Fatalf("before reload total = %d", got.Total)
+	}
+	src.set(reloadPackage("Novo", ""))
+	if err := rt.Reload(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := rt.Search("novo"); got.Total != 1 {
+		t.Errorf("new title total = %d", got.Total)
+	}
+	if got, _ := rt.Search("velho"); got.Total != 0 {
+		t.Errorf("old title total = %d", got.Total)
+	}
+}

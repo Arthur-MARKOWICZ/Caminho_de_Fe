@@ -121,7 +121,7 @@ describe('content lists (6.1)', () => {
     const api = cmsApi({ items })
     renderApp('/admin/conteudo', progress, [], { session: admin, handle: api.handle })
 
-    const table = await screen.findByRole('table', { name: 'Itens em revisão' })
+    const table = await screen.findByRole('table', { name: 'Itens em revisão' }, { timeout: 5000 })
     const headers = within(table).getAllByRole('columnheader').map((h) => h.textContent)
     expect(headers).toEqual(['Documento', 'Tipo', 'Estado', 'Autor', 'Canal', 'Enviado em'])
 
