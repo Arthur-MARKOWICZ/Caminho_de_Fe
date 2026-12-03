@@ -53,6 +53,8 @@ func resolveSEO(rt *contentruntime.Runtime, urlPath string) seoMeta {
 		m := defaultMeta()
 		m.Path = clean
 		return m
+	case clean == "/privacidade":
+		return seoMeta{pageTitle("Privacidade"), "Que dados o Caminhos da Fé guarda, para quê, por quanto tempo e como medimos o uso sem rastrear pessoas.", clean, "website", http.StatusOK}
 	case len(seg) == 2 && seg[0] == "biblioteca":
 		e, err := rt.GetLibraryEntry(seg[1])
 		if err != nil {
@@ -205,7 +207,7 @@ func sitemapXML(rt *contentruntime.Runtime, baseURL string) http.HandlerFunc {
 			http.NotFound(w, r)
 			return
 		}
-		paths := []string{"/", "/biblioteca", "/glossario", "/linha-do-tempo"}
+		paths := []string{"/", "/biblioteca", "/glossario", "/linha-do-tempo", "/privacidade"}
 		catalog, _ := rt.GetCatalog()
 		lessons := rt.LessonPaths()
 		for _, t := range catalog.Trails {

@@ -77,7 +77,7 @@ Em `/admin/contas` (e `GET /api/v1/admin/accounts`) o admin busca contas por e-m
 
 Toda ação administrativa grava exatamente um registro em `admin_audit` (conta autora, canal, ação, tipo e id do alvo, resumo e data) na mesma transação da ação; `/admin/auditoria` (`GET /api/v1/admin/audit`) só lê, filtrando por ação e conta.
 
-**Retenção da auditoria.** O registro guarda o id da conta autora e o id do alvo, nunca e-mail, senha nem dado de aprendizado, e sobrevive à exclusão das contas. Prazo de retenção proposto: **12 meses** a partir da data do registro, depois removidos (a finalidade é segurança e prestação de contas da administração). Ainda não há rotina automática de remoção; até existir, a limpeza é manual (`DELETE FROM admin_audit WHERE created_at < now() - interval '12 months'`). Este texto é o gancho para a política de privacidade da issue 08, que deve repetir o prazo.
+**Retenção da auditoria.** O registro guarda o id da conta autora e o id do alvo, nunca e-mail, senha nem dado de aprendizado, e sobrevive à exclusão das contas. Prazo de retenção proposto: **12 meses** a partir da data do registro, depois removidos (a finalidade é segurança e prestação de contas da administração). Ainda não há rotina automática de remoção; até existir, a limpeza é manual (`DELETE FROM admin_audit WHERE created_at < now() - interval '12 months'`). O prazo consta da política pública em `/privacidade`; se mudar aqui, mude lá. **Pendente:** a rotina automática ainda não existe, então a limpeza manual acima precisa ser rodada periodicamente para cumprir a política.
 
 ## Reportes de erro no conteúdo
 
@@ -89,7 +89,7 @@ Cada lição, verbete, termo do glossário, evento da linha do tempo e resultado
 DELETE FROM content_report WHERE created_at < now() - interval '12 months';
 ```
 
-Este texto é o gancho para a política de privacidade pública, que deve repetir o prazo.
+O prazo consta da política pública em `/privacidade`; se mudar aqui, mude lá. **Pendente:** a rotina automática ainda não existe, então a limpeza manual acima precisa ser rodada periodicamente para cumprir a política.
 
 **Ler os reportes** (direto do banco, com `-database-url`/`DATABASE_URL`, do mais novo para o mais antigo):
 
@@ -97,6 +97,18 @@ Este texto é o gancho para a política de privacidade pública, que deve repeti
 go run ./backend/cmd/server reports list                       # texto legível; "nenhum reporte" se vazio
 go run ./backend/cmd/server reports export > reportes.jsonl    # JSON Lines
 ```
+
+## Métricas de uso
+
+Agregados anônimos lidos direto do banco (só leitura, sem tabela nem serviço novos; `-database-url`/`DATABASE_URL`):
+
+```bash
+go run ./backend/cmd/server metrics active [--days 30]      # aprendizes distintos por dia (UTC)
+go run ./backend/cmd/server metrics completion              # por trilha: iniciaram, concluíram, taxa; conclusões por lição
+go run ./backend/cmd/server metrics quiz [--limit 20]       # questões da mais errada para a menos errada
+```
+
+`--json` troca o texto por JSON. A saída nunca traz id nem e-mail de conta, e qualquer contagem abaixo de 5 sai como `<5` (frações derivadas dela são omitidas); o limiar é fixo no código. `active` conta só quem concluiu lição ou enviou quiz no dia: quem apenas lê, e visitantes sem conta, não aparecem. Lições que saíram do catálogo são ignoradas em `completion`. O que isso cobre está dito na política pública em `/privacidade`.
 
 ## Autoria de conteúdo (CMS)
 

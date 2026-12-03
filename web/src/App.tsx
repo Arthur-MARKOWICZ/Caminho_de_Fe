@@ -4,6 +4,7 @@ import { Route, Routes, useLocation } from 'react-router'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { NotFound } from '@/components/NotFound'
 import { RouteFocus } from '@/components/RouteFocus'
+import { SiteFooter } from '@/components/SiteFooter'
 import { SiteHeader } from '@/components/SiteHeader'
 import { Skeleton } from '@/components/Skeleton'
 import { SessionSync } from '@/lib/session'
@@ -17,6 +18,7 @@ import { LessonPage } from '@/pages/LessonPage'
 import { LibraryEntryPage } from '@/pages/LibraryEntryPage'
 import { LibraryPage } from '@/pages/LibraryPage'
 import { ModulePage } from '@/pages/ModulePage'
+import { PrivacyPage } from '@/pages/PrivacyPage'
 import { QuizPage } from '@/pages/QuizPage'
 import { SearchPage } from '@/pages/SearchPage'
 import { ReviewPage } from '@/pages/ReviewPage'
@@ -59,6 +61,7 @@ function App() {
               <Route path="criar-conta" element={<AuthPage mode="register" />} />
               <Route path="revisar" element={<ReviewPage />} />
               <Route path="favoritos" element={<FavoritesPage />} />
+              <Route path="privacidade" element={<PrivacyPage />} />
               <Route path="busca" element={<SearchPage />} />
               <Route path="biblioteca" element={<LibraryPage />} />
               <Route path="biblioteca/:entryId" element={<LibraryEntryPage />} />
@@ -92,6 +95,7 @@ function App() {
           </ErrorBoundary>
         </div>
       </main>
+      <SiteFooter />
     </div>
   )
 }
