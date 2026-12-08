@@ -6,6 +6,10 @@ O conteúdo editorial é escrito no formato de `content/` (`catalog.yaml`, `less
 
 > O progresso que estava no SQLite (`data/caminho-de-fe.sqlite` no modo `go run`, ou o volume Docker `caminho_de_fe_progresso` no modo compose) não é copiado automaticamente. O arquivo e o volume ficam intactos (o compose não usa nem apaga mais esse volume) e podem ser importados para uma conta com o comando `import-sqlite` (veja [Contas e administração](#contas-e-administração)).
 
+## Android
+
+O app Android (`android/`, Kotlin e Jetpack Compose) espelha a web para o aprendiz. A regra de paridade, as exceções e como verificar estão em [docs/paridade-web-android.md](docs/paridade-web-android.md). Testes: `cd android && ./gradlew test` (JVM, sem emulador; precisa de JDK 17+ e do Android SDK com `platforms;android-37.0`).
+
 ## Requisitos
 
 - Go 1.26+

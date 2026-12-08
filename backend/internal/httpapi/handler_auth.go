@@ -41,15 +41,20 @@ func toAPIAccount(acc auth.Account) Account {
 	return Account{Id: acc.ID.String(), Email: acc.Email, Role: AccountRole(acc.Role)}
 }
 
-// startSession emite a sessão da conta e a entrega no cookie.
-func startSession(a *auth.Auth, w http.ResponseWriter, r *http.Request, acc auth.Account) bool {
+// startSession emite a sessão da conta e a entrega no cookie. Sem cabeçalho Origin
+// (cliente nativo) devolve também o token, para o corpo da resposta; navegador nunca o vê.
+func startSession(a *auth.Auth, w http.ResponseWriter, r *http.Request, acc auth.Account) (Account, bool) {
 	token, expires, err := a.Sessions.Issue(r.Context(), acc.ID, r.UserAgent())
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, Error{Error: "internal_error"})
-		return false
+		return Account{}, false
 	}
 	a.SetSessionCookie(w, token, expires)
-	return true
+	out := toAPIAccount(acc)
+	if r.Header.Get("Origin") == "" {
+		out.Token = &token
+	}
+	return out, true
 }
 
 func registerLearner(a *auth.Auth) http.HandlerFunc {
@@ -79,10 +84,11 @@ func registerLearner(a *auth.Auth) http.HandlerFunc {
 			writeJSON(w, http.StatusInternalServerError, Error{Error: "internal_error"})
 			return
 		}
-		if !startSession(a, w, r, acc) {
+		out, ok := startSession(a, w, r, acc)
+		if !ok {
 			return
 		}
-		writeJSON(w, http.StatusCreated, toAPIAccount(acc))
+		writeJSON(w, http.StatusCreated, out)
 	}
 }
 
@@ -109,10 +115,11 @@ func loginLearner(a *auth.Auth) http.HandlerFunc {
 			writeJSON(w, http.StatusInternalServerError, Error{Error: "internal_error"})
 			return
 		}
-		if !startSession(a, w, r, acc) {
+		out, ok := startSession(a, w, r, acc)
+		if !ok {
 			return
 		}
-		writeJSON(w, http.StatusOK, toAPIAccount(acc))
+		writeJSON(w, http.StatusOK, out)
 	}
 }
 

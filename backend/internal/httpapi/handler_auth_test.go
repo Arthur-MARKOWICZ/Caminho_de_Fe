@@ -95,6 +95,7 @@ func TestRegisterCreatesAccountAndSession(t *testing.T) {
 		t.Errorf("cookie = %+v; want HttpOnly, Secure, SameSite=Lax", c)
 	}
 	me := rg.do("GET", "/api/v1/auth/me", "", map[string]string{"Cookie": c.String()})
+	acc.Token = nil // só o corpo de register carrega o token (sem Origin)
 	if me.Code != http.StatusOK || decode[Account](t, me.ResponseRecorder) != acc {
 		t.Errorf("me = %d %s", me.Code, me.Body)
 	}
@@ -343,4 +344,37 @@ func TestRateLimits(t *testing.T) {
 			t.Errorf("header forjado contornou o limite: %d", rec.Code)
 		}
 	})
+}
+
+func TestNativeClientGetsTokenInBodyOnlyWithoutOrigin(t *testing.T) {
+	rg := newAuthRig(t, auth.Config{InsecureCookie: true})
+	reg := rg.do("POST", "/api/v1/auth/register", creds, nil)
+	if reg.Code != http.StatusCreated {
+		t.Fatalf("register = %d %s", reg.Code, reg.Body)
+	}
+	tok := decode[Account](t, reg.ResponseRecorder).Token
+	if tok == nil || *tok != reg.cookie().Value {
+		t.Fatalf("register sem Origin deveria devolver o token do cookie: %v", tok)
+	}
+
+	login := rg.do("POST", "/api/v1/auth/login", creds, nil)
+	tok = decode[Account](t, login.ResponseRecorder).Token
+	if tok == nil {
+		t.Fatalf("login sem Origin sem token: %s", login.Body)
+	}
+	if me := rg.do("GET", "/api/v1/auth/me", "", bearer(*tok)); me.Code != http.StatusOK {
+		t.Fatalf("me com bearer = %d", me.Code)
+	}
+
+	// Navegador (com Origin) nunca vê o token; o cookie segue sendo emitido.
+	br := rg.do("POST", "/api/v1/auth/login", creds, map[string]string{"Origin": "http://example.com"})
+	if br.Code != http.StatusOK || br.cookie() == nil || decode[Account](t, br.ResponseRecorder).Token != nil {
+		t.Fatalf("login com Origin: %d, cookie=%v, corpo=%s", br.Code, br.cookie(), br.Body)
+	}
+	if rg.do("POST", "/api/v1/auth/logout", "", bearer(*tok)).Code != http.StatusNoContent {
+		t.Fatal("logout com bearer deveria dar 204")
+	}
+	if me := rg.do("GET", "/api/v1/auth/me", "", bearer(*tok)); me.Code != http.StatusUnauthorized {
+		t.Fatalf("token revogado = %d", me.Code)
+	}
 }

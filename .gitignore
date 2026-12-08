@@ -10,3 +10,12 @@ data/*.sqlite*
 .vscode/
 .scratch/lockcheck/
 .scratch/pr-worktrees/
+
+# Android
+android/local.properties
+android/.gradle/
+android/build/
+android/*/build/
+android/.idea/
+android/.kotlin/
+*.iml
