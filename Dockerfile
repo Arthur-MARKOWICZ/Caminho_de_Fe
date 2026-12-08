@@ -3,7 +3,7 @@
 # `go run ./backend/cmd/server`. Esta imagem reproduz esse mesmo processo.
 
 # 1. SPA (React + Vite)
-FROM node:25-alpine AS web
+FROM node:26-alpine AS web
 RUN npm install -g pnpm@11.24.0 --force
 WORKDIR /src/web
 COPY web/package.json web/pnpm-lock.yaml ./
