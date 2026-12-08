@@ -1837,6 +1837,9 @@ components:
           enum:
             - learner
             - admin
+        token:
+          type: string
+          description: Token da sessão. Só em login e register, e só quando a requisição não traz o cabeçalho Origin (clientes nativos); serve como Authorization Bearer.
     FavoriteKind:
       type: string
       enum:

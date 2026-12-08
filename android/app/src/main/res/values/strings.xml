@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Caminhos da Fé</string>
+    <string name="brand_line1">Caminhos</string>
+    <string name="brand_line2">da Fé</string>
+    <string name="opening_loading">Abrindo o app…</string>
+
+    <string name="tab_home">Início</string>
+    <string name="tab_search">Busca</string>
+    <string name="tab_review">Revisar</string>
+    <string name="tab_library">Biblioteca</string>
+    <string name="tab_favorites">Favoritos</string>
+    <string name="main_nav">Navegação principal</string>
+
+    <string name="coming_soon">Em breve</string>
+    <string name="coming_soon_body">Esta parte do app chega nas próximas versões. Enquanto isso, ela está disponível na web.</string>
+
+    <string name="error_no_connection">Não foi possível conectar. Confira sua conexão e tente de novo.</string>
+    <string name="error_rate_limited">Muitas tentativas em pouco tempo. Aguarde um instante e tente de novo.</string>
+    <string name="error_server">O servidor teve um problema. Tente de novo em instantes.</string>
+    <string name="retry">Tentar de novo</string>
+    <string name="loading">Carregando…</string>
+    <string name="loading_catalog">Carregando o catálogo…</string>
+
+    <string name="sign_in">Entrar</string>
+    <string name="sign_up">Criar conta</string>
+    <string name="sign_in_lead">Entre para salvar seu progresso e ganhar XP.</string>
+    <string name="sign_up_lead">Uma conta guarda suas lições concluídas, quizzes, favoritos e XP.</string>
+    <string name="no_account_yet">Ainda não tem conta?</string>
+    <string name="have_account">Já tem conta?</string>
+    <string name="field_email">E-mail</string>
+    <string name="field_password">Senha</string>
+    <string name="password_hint">Pelo menos %1$d caracteres.</string>
+    <string name="auth_error_prefix">✕ %1$s</string>
+    <string name="auth_wrong_credentials">E-mail ou senha incorretos.</string>
+    <string name="auth_rate_limited">Muitas tentativas. Espere alguns minutos e tente de novo.</string>
+    <string name="auth_email_taken">Já existe uma conta com este e-mail. Tente entrar.</string>
+    <string name="auth_bad_input">Confira o e-mail e use uma senha com pelo menos %1$d caracteres.</string>
+    <string name="auth_password_short">A senha precisa ter pelo menos %1$d caracteres.</string>
+    <string name="auth_generic_error">Não foi possível concluir agora. Tente de novo.</string>
+
+    <string name="invite_default">Entre para salvar seu progresso e ganhar XP.</string>
+
+    <string name="home_welcome_label">Boas-vindas</string>
+    <string name="home_welcome_start">Comece pela trilha 01</string>
+    <string name="home_continue_label">Continuar</string>
+    <string name="home_next_label">Próxima lição</string>
+    <string name="home_resume">Retomar</string>
+    <string name="home_begin">Começar</string>
+    <string name="home_lesson_position">Lição %1$d/%2$d</string>
+    <string name="home_minutes">%1$d min</string>
+    <string name="home_trails">Trilhas</string>
+    <string name="home_review_title">%1$s para revisar</string>
+    <string name="home_review_and_more">e mais %1$d</string>
+    <string name="home_review_action">Revisar →</string>
+    <string name="account_action">Conta</string>
+    <string name="level_label">Nível</string>
+    <string name="level_xp">%1$d/%2$d XP · falta %3$d</string>
+    <string name="level_explain">Faltam %1$d XP para o Nível %2$d. XP (pontos de experiência) mede só o seu progresso de estudo: você ganha ao concluir lições e ao melhorar sua nota nos quizzes.</string>
+    <string name="level_help">O que é XP?</string>
+    <string name="level_a11y">Nível %1$s</string>
+    <string name="trail_current">Você está aqui</string>
+    <string name="trail_done">Concluído</string>
+
+    <plurals name="lessons_count">
+        <item quantity="one">%1$d lição</item>
+        <item quantity="other">%1$d lições</item>
+    </plurals>
+    <plurals name="favorites_count">
+        <item quantity="one">%1$d favorito</item>
+        <item quantity="other">%1$d favoritos</item>
+    </plurals>
+    <string name="trail_progress">%1$d/%2$d</string>
+    <string name="trail_progress_a11y">%1$d de %2$d lições concluídas</string>
+
+    <string name="account_title">Conta</string>
+    <string name="account_signed_out_lead">Você está navegando como visitante.</string>
+    <string name="account_email_label">E-mail da conta</string>
+    <string name="sign_out">Sair</string>
+</resources>

@@ -151,6 +151,9 @@ type Account struct {
 	Email string      `json:"email"`
 	Id    string      `json:"id"`
 	Role  AccountRole `json:"role"`
+
+	// Token Token da sessão. Só em login e register, e só quando a requisição não traz o cabeçalho Origin (clientes nativos); serve como Authorization Bearer.
+	Token *string `json:"token,omitempty"`
 }
 
 // AccountRole defines model for Account.Role.

@@ -798,6 +798,8 @@ export interface components {
             email: string;
             /** @enum {string} */
             role: "learner" | "admin";
+            /** @description Token da sessão. Só em login e register, e só quando a requisição não traz o cabeçalho Origin (clientes nativos); serve como Authorization Bearer. */
+            token?: string;
         };
         /** @enum {string} */
         FavoriteKind: "lesson" | "library" | "glossary" | "timeline";
