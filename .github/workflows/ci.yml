@@ -48,8 +48,9 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"
       # Sem emulador: testes de unidade e de UI Compose (Robolectric) na JVM.
+      # Retry: Maven Central às vezes responde 429 ao baixar dependências (falhou o CI da main e pulou o deploy).
       - name: Test
-        run: ./gradlew test --console=plain
+        run: ./gradlew test --console=plain || ./gradlew test --console=plain
 
   go:
     name: Go vet and test
