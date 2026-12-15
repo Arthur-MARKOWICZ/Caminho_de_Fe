@@ -13,6 +13,8 @@ import type {
   Lesson,
   Library,
   LibraryEntry,
+  Prayer,
+  PrayerList,
   Progress,
   Quiz,
   QuizAttemptResult,
@@ -99,6 +101,8 @@ export function renderApp(
     glossary?: Glossary
     timeline?: Timeline
     timelineEvents?: TimelineEvent[]
+    prayers?: PrayerList
+    prayerDetails?: Prayer[]
     quizzes?: Quiz[]
     favorites?: Favorite[]
     attemptResult?: QuizAttemptResult
@@ -186,6 +190,14 @@ export function renderApp(
     if (eventMatch) {
       const found = content.timelineEvents?.find((item) => item.id === eventMatch[1])
       return found ? json(found) : json({ error: 'timeline_event_not_found' }, 404)
+    }
+    if (url === '/api/v1/prayers') {
+      return json(content.prayers ?? { prayers: [] })
+    }
+    const prayerMatch = url.match(/^\/api\/v1\/prayers\/([^/]+)$/)
+    if (prayerMatch) {
+      const found = content.prayerDetails?.find((item) => item.id === prayerMatch[1])
+      return found ? json(found) : json({ error: 'prayer_not_found' }, 404)
     }
     const attemptsMatch = url.match(/^\/api\/v1\/quizzes\/([^/]+)\/attempts$/)
     if (attemptsMatch) {

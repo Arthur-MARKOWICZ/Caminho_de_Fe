@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Caminhos da Fé API
   version: 0.1.0
-  description: "Contrato HTTP local do MVP. Recorte atual: catálogo educacional, lição pelo identificador, quizzes com tentativas, biblioteca, glossário, linha do tempo, favoritos e progresso local com XP."
+  description: "Contrato HTTP local do MVP. Recorte atual: catálogo educacional, lição pelo identificador, quizzes com tentativas, biblioteca, glossário, linha do tempo, orações, favoritos e progresso local com XP."
 paths:
   /api/v1/auth/register:
     post:
@@ -325,7 +325,7 @@ paths:
   /api/v1/search:
     get:
       operationId: searchContent
-      summary: Busca por palavra-chave em lições, biblioteca, glossário e linha do tempo (sem acento e sem caixa)
+      summary: Busca por palavra-chave em lições, biblioteca, glossário, linha do tempo e orações (sem acento e sem caixa)
       parameters:
         - name: q
           in: query
@@ -384,6 +384,42 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: library_entry_not_found
+  /api/v1/prayers:
+    get:
+      operationId: getPrayers
+      summary: Lista as orações em ordem alfabética, sem o texto
+      responses:
+        "200":
+          description: Orações carregadas do pacote de conteúdo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrayerList"
+  /api/v1/prayers/{id}:
+    get:
+      operationId: getPrayer
+      summary: Obtém uma oração pelo identificador
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Oração encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prayer"
+        "404":
+          description: Oração não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: prayer_not_found
   /api/v1/glossary:
     get:
       operationId: getGlossary
@@ -2421,6 +2457,61 @@ components:
           type: string
         editorial:
           $ref: "#/components/schemas/Editorial"
+    PrayerSummary:
+      type: object
+      required:
+        - id
+        - title
+        - summary
+        - nature
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        nature:
+          $ref: "#/components/schemas/EditorialNature"
+    PrayerList:
+      type: object
+      required:
+        - prayers
+      properties:
+        prayers:
+          type: array
+          description: Orações em ordem alfabética do título, ignorando acento e maiúscula
+          items:
+            $ref: "#/components/schemas/PrayerSummary"
+    Prayer:
+      type: object
+      required:
+        - id
+        - title
+        - summary
+        - bodyMarkdown
+        - editorial
+        - related
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        bodyMarkdown:
+          type: string
+          description: Texto da oração, um verso por linha.
+        origin:
+          type: string
+          description: Origem da oração em Markdown; ausente quando o arquivo não a declara.
+        latin:
+          type: string
+          description: Texto da oração em latim, como escrito; ausente quando o arquivo não o declara.
+        editorial:
+          $ref: "#/components/schemas/Editorial"
+        related:
+          $ref: "#/components/schemas/RelatedItems"
     GlossaryTerm:
       type: object
       required:
@@ -2848,7 +2939,7 @@ components:
           type: string
     SearchResultKind:
       type: string
-      enum: [lesson, library, glossary, timeline]
+      enum: [lesson, library, glossary, timeline, prayer]
     SearchResult:
       type: object
       required: [kind, id, title, snippet, path]
@@ -2867,7 +2958,7 @@ components:
           description: Caminho da página do conteúdo na SPA.
     RelatedKind:
       type: string
-      enum: [glossary, library, timeline]
+      enum: [glossary, library, timeline, prayer]
     RelatedItem:
       type: object
       required: [kind, id, title, path]
@@ -2908,7 +2999,7 @@ components:
     ContentItemType:
       type: string
       description: Tipo do documento, deduzido do caminho.
-      enum: [catalog, lesson, quiz, glossary, timeline, library, library_categories]
+      enum: [catalog, lesson, quiz, glossary, timeline, library, library_categories, prayer]
     ContentState:
       type: string
       description: Estado editorial do item. `draft` e `in_review` são da versão em andamento; `published` e `unpublished` valem para o item sem versão em andamento.

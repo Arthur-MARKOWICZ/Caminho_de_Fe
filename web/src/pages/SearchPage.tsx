@@ -13,6 +13,7 @@ const kindLabel: Record<SearchResultKind, string> = {
   library: 'Biblioteca',
   glossary: 'Glossário',
   timeline: 'Linha do tempo',
+  prayer: 'Oração',
 }
 
 export function SearchPage() {

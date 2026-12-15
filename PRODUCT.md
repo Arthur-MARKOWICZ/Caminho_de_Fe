@@ -12,19 +12,19 @@ Do iniciante curioso, sem formação teológica, ao católico que quer estudo s�
 
 ## Product Purpose
 
-Plataforma educacional que ensina o Catolicismo de forma organizada e progressiva: trilhas → cursos → módulos → lições, com quiz por lição, biblioteca, glossário, linha do tempo histórica, favoritos e revisão. Sucesso é o aprendiz continuar estudando e entender a conexão entre história e ensinamento.
+Plataforma educacional que ensina o Catolicismo de forma organizada e progressiva: trilhas → cursos → módulos → lições, com quiz por lição, biblioteca, glossário, linha do tempo histórica, orações tradicionais da Igreja, favoritos e revisão. Sucesso é o aprendiz continuar estudando e entender a conexão entre história e ensinamento.
 
 ## Positioning
 
-Não é biblioteca digital nem app de devoção: é um percurso de estudo com política editorial explícita. Cada conteúdo declara sua natureza (doutrina, histórico, interpretativo) e traz referências (Bíblia, Catecismo, documentos oficiais), com metadados de revisão.
+Não é biblioteca digital nem app de devoção: é um percurso de estudo com política editorial explícita. As orações tradicionais (Pai-Nosso, Ave-Maria, Credo e outras) entram como material de estudo, com texto, origem quando há fonte aprovada e referências, não como espaço de oração guiada. Cada conteúdo declara sua natureza (doutrina, histórico, interpretativo) e traz referências (Bíblia, Catecismo, documentos oficiais), com metadados de revisão.
 
 ## Operating Context
 
-MVP local: SPA Vite + React + TypeScript (Tailwind v4, shadcn/ui) servida por um processo Go com SQLite local. Conteúdo editorial em `content/` (catálogo YAML, lições Markdown, quizzes YAML, glossário, biblioteca, linha do tempo).
+MVP local: SPA Vite + React + TypeScript (Tailwind v4, shadcn/ui) servida por um processo Go com SQLite local. Conteúdo editorial em `content/` (catálogo YAML, lições Markdown, quizzes YAML, glossário, biblioteca, linha do tempo, orações).
 
 ## Capabilities and Constraints
 
-- Rotas: home (continuar, nível/XP, trilhas), trilha, curso, módulo, lição, quiz, revisão, favoritos, biblioteca e entrada, glossário, linha do tempo e evento.
+- Rotas: home (continuar, nível/XP, trilhas), trilha, curso, módulo, lição, quiz, revisão, favoritos, biblioteca e entrada, glossário, linha do tempo e evento, orações e oração.
 - Selo de natureza editorial (NatureBadge), bloco editorial e lista de referências por conteúdo.
 - XP e níveis locais; gamificação deve ser discreta, o estudo vem primeiro.
 - Light e dark mode obrigatórios.

@@ -5,7 +5,7 @@ import type { Editorial, Reference } from '@/lib/api'
 
 import { parseYaml, stringifyYaml, YamlError, type YamlValue } from './miniYaml'
 
-export type ItemType = 'catalog' | 'lesson' | 'quiz' | 'glossary' | 'timeline' | 'library' | 'library_categories'
+export type ItemType = 'catalog' | 'lesson' | 'quiz' | 'glossary' | 'timeline' | 'library' | 'library_categories' | 'prayer'
 
 export const typeLabels: Record<ItemType, string> = {
   lesson: 'Lição',
@@ -15,17 +15,18 @@ export const typeLabels: Record<ItemType, string> = {
   timeline: 'Linha do tempo',
   catalog: 'Catálogo',
   library_categories: 'Categorias da biblioteca',
+  prayer: 'Oração',
 }
 
 export type Data = { [key: string]: YamlValue }
 
-// FrontDoc: Markdown com frontmatter (lição, glossário, biblioteca, linha do tempo).
+// FrontDoc: Markdown com frontmatter (lição, glossário, biblioteca, linha do tempo, oração).
 export type FrontDoc = { kind: 'front'; data: Data; lead: string; body: string }
 // YamlDoc: arquivo YAML (quiz, catálogo, categorias da biblioteca).
 export type YamlDoc = { kind: 'yaml'; data: YamlValue; header: string }
 export type Doc = FrontDoc | YamlDoc
 
-const frontTypes: ItemType[] = ['lesson', 'glossary', 'library', 'timeline']
+const frontTypes: ItemType[] = ['lesson', 'glossary', 'library', 'timeline', 'prayer']
 
 export const isFrontType = (type: ItemType) => frontTypes.includes(type)
 
@@ -38,6 +39,7 @@ export function typeFromPath(path: string): ItemType | null {
   if (/^glossary\/[^/]+\.md$/.test(path)) return 'glossary'
   if (/^timeline\/[^/]+\.md$/.test(path)) return 'timeline'
   if (/^library\/[^/]+\/[^/]+\.md$/.test(path)) return 'library'
+  if (/^prayers\/[^/]+\.md$/.test(path)) return 'prayer'
   return null
 }
 
@@ -62,6 +64,8 @@ export function pathFor(type: ItemType, id: string, category = ''): string {
       return `timeline/${id}.md`
     case 'library':
       return `library/${category}/${id}.md`
+    case 'prayer':
+      return `prayers/${id}.md`
     case 'catalog':
       return 'catalog.yaml'
     case 'library_categories':
@@ -134,6 +138,8 @@ export function templateFor(type: ItemType, path: string, today: string): string
       return front({ id, title: '', ano: 0, aproximado: false, resumo: '', ...editorial }, '')
     case 'library':
       return front({ id, title: '', categoria: path.split('/')[1] ?? '', resumo: '', ...editorial }, '')
+    case 'prayer':
+      return front({ id, title: '', resumo: '', ...editorial }, '')
     case 'quiz':
       return serializeDoc({
         kind: 'yaml',

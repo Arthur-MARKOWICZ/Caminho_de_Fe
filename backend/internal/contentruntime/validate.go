@@ -126,6 +126,9 @@ func parseDocument(docPath string, raw []byte) (ed Editorial, has bool, err erro
 	case dir == "timeline":
 		e, err := parseTimelineFile(fsys, docPath)
 		return e.Editorial, true, err
+	case dir == "prayers":
+		p, err := parsePrayerFile(fsys, docPath)
+		return p.Editorial, true, err
 	case dir == "library" || strings.HasPrefix(dir, "library/"):
 		e, err := parseLibraryFile(fsys, docPath)
 		return e.Editorial, true, err
@@ -134,8 +137,8 @@ func parseDocument(docPath string, raw []byte) (ed Editorial, has bool, err erro
 }
 
 var (
-	packagePathRe = regexp.MustCompile(`(?:(?:lessons|quizzes|glossary|timeline|library)/[\w./-]+\.(?:md|yaml)|catalog\.yaml)`)
-	sentinelRe    = regexp.MustCompile(`^(?:invalid (?:quiz|catalog|library|glossary|timeline|editorial metadata): )+`)
+	packagePathRe = regexp.MustCompile(`(?:(?:lessons|quizzes|glossary|timeline|library|prayers)/[\w./-]+\.(?:md|yaml)|catalog\.yaml)`)
+	sentinelRe    = regexp.MustCompile(`^(?:invalid (?:quiz|catalog|library|glossary|timeline|prayer|editorial metadata): )+`)
 	frontFieldRe  = regexp.MustCompile(`frontmatter (\w+)`)
 	refFieldRe    = regexp.MustCompile(`referencias\[(\d+)\](?:: (tipo|citacao|url))?`)
 	questionRe    = regexp.MustCompile(`question (\d+) `)
@@ -245,7 +248,7 @@ func explain(code string) string {
 	case CodeInvalidYAML:
 		return "O YAML do documento não pôde ser lido."
 	case CodeInvalidRelated:
-		return "Cada item de relacionados deve ser tipo:id, com tipo glossary, library ou timeline, sem repetição."
+		return "Cada item de relacionados deve ser tipo:id, com tipo glossary, library, timeline ou prayer, sem repetição."
 	case CodeInvalidEditorial:
 		return "Os metadados editoriais estão fora das regras (natureza, referências ou datas)."
 	}

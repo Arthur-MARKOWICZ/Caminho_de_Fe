@@ -32,6 +32,7 @@ func TestBuildIndexesEveryKind(t *testing.T) {
 	want := map[string]int{
 		KindLesson: len(pkg.lessons), KindLibrary: len(pkg.library.entries),
 		KindGlossary: len(pkg.glossary), KindTimeline: len(pkg.timeline.events),
+		KindPrayer: len(pkg.prayers.list),
 	}
 	for k, n := range want {
 		if n == 0 || count[k] != n {
@@ -122,5 +123,37 @@ func TestSearchFollowsReload(t *testing.T) {
 	}
 	if got, _ := rt.Search("velho"); got.Total != 0 {
 		t.Errorf("old title total = %d", got.Total)
+	}
+}
+
+func TestSearchFindsPrayerByTitleAndBody(t *testing.T) {
+	r := fixtureRuntime(t)
+	for _, q := range []string{"oracao de exemplo", "segundo verso"} {
+		got, err := r.Search(q)
+		if err != nil || got.Total != 1 {
+			t.Fatalf("Search(%q) = %+v, %v", q, got, err)
+		}
+		if h := got.Results[0]; h.Kind != KindPrayer || h.ID != "oracao-de-exemplo" || h.Path != "/oracoes/oracao-de-exemplo" {
+			t.Errorf("hit = %+v", h)
+		}
+	}
+}
+
+func TestSearchPrayerComesAfterOtherKindsOnTie(t *testing.T) {
+	src := searchSource()
+	src["prayers/espirito.md"] = &fstest.MapFile{Data: []byte("---\nid: espirito\ntitle: Espírito\nresumo: r\nnatureza: interpretativa\n---\n\nTexto.\n")}
+	pkg, err := Build(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := &Runtime{}
+	r.pkg.Store(pkg)
+	got, err := r.Search("espirito")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// title matches: library "b" and prayer "espirito"; lesson "alpha" matches only in the body.
+	if got.Total != 3 || got.Results[0].Kind != KindLibrary || got.Results[1].Kind != KindPrayer || got.Results[2].Kind != KindLesson {
+		t.Fatalf("results = %+v", got.Results)
 	}
 }

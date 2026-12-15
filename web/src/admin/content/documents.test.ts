@@ -39,6 +39,8 @@ describe('documents', () => {
   it('deduces the item type from the path', () => {
     expect(typeFromPath('lessons/a-biblia.md')).toBe('lesson')
     expect(typeFromPath('library/simbolos/alfa-e-omega.md')).toBe('library')
+    expect(typeFromPath('prayers/ave-maria.md')).toBe('prayer')
+    expect(typeFromPath('prayers/sub/ave-maria.md')).toBeNull()
     expect(typeFromPath('library/categorias.yaml')).toBe('library_categories')
     expect(typeFromPath('catalog.yaml')).toBe('catalog')
     expect(typeFromPath('lessons/x.txt')).toBeNull()
@@ -66,6 +68,7 @@ describe('documents', () => {
       ['glossary', 'glossary/nova.md'],
       ['timeline', 'timeline/nova.md'],
       ['library', 'library/simbolos/nova.md'],
+      ['prayer', 'prayers/nova.md'],
     ] as const) {
       const text = templateFor(type, path, '2026-11-29')
       expect(parseDoc(type, text), path).toBeTruthy()

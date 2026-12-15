@@ -16,7 +16,7 @@ import (
 
 const (
 	siteName       = "Caminhos da Fé"
-	defaultDesc    = "Estudo organizado e progressivo do Catolicismo: trilhas, lições com quiz, biblioteca, glossário e linha do tempo."
+	defaultDesc    = "Estudo organizado e progressivo do Catolicismo: trilhas, lições com quiz, biblioteca, glossário, linha do tempo e orações."
 	ogImagePath    = "/og-default.png"
 	descriptionMax = 160
 	seoOpen        = "<!--seo-head-->"
@@ -49,7 +49,7 @@ func resolveSEO(rt *contentruntime.Runtime, urlPath string) seoMeta {
 	clean := path.Clean("/" + urlPath)
 	seg := strings.Split(strings.Trim(clean, "/"), "/")
 	switch {
-	case clean == "/" || clean == "/biblioteca" || clean == "/glossario" || clean == "/linha-do-tempo":
+	case clean == "/" || clean == "/biblioteca" || clean == "/glossario" || clean == "/linha-do-tempo" || clean == "/oracoes":
 		m := defaultMeta()
 		m.Path = clean
 		return m
@@ -75,6 +75,12 @@ func resolveSEO(rt *contentruntime.Runtime, urlPath string) seoMeta {
 			desc = plainText(e.BodyMarkdown, descriptionMax)
 		}
 		return seoMeta{pageTitle(e.Title), desc, clean, "article", http.StatusOK}
+	case len(seg) == 2 && seg[0] == "oracoes":
+		p, err := rt.GetPrayer(seg[1])
+		if err != nil {
+			return notFoundMeta()
+		}
+		return seoMeta{pageTitle(p.Title), plainText(p.Summary, descriptionMax), clean, "article", http.StatusOK}
 	case len(seg) == 2 && seg[0] == "glossario":
 		for _, t := range rt.ListGlossary() {
 			if t.ID == seg[1] {
@@ -207,7 +213,7 @@ func sitemapXML(rt *contentruntime.Runtime, baseURL string) http.HandlerFunc {
 			http.NotFound(w, r)
 			return
 		}
-		paths := []string{"/", "/biblioteca", "/glossario", "/linha-do-tempo", "/privacidade"}
+		paths := []string{"/", "/biblioteca", "/glossario", "/linha-do-tempo", "/oracoes", "/privacidade"}
 		catalog, _ := rt.GetCatalog()
 		lessons := rt.LessonPaths()
 		for _, t := range catalog.Trails {
@@ -230,6 +236,9 @@ func sitemapXML(rt *contentruntime.Runtime, baseURL string) http.HandlerFunc {
 		}
 		for _, e := range rt.ListTimeline() {
 			paths = append(paths, "/linha-do-tempo/"+e.ID)
+		}
+		for _, p := range rt.ListPrayers() {
+			paths = append(paths, "/oracoes/"+p.ID)
 		}
 		doc := sitemapDoc{}
 		for _, p := range paths {

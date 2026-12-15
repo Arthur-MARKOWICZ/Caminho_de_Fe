@@ -11,7 +11,7 @@ import { editPath, isValidId, pathFor, typeLabels, type ItemType } from './docum
 import { buttonPrimary } from './styles'
 import { SelectField, TextField } from './ui'
 
-const creatable: ItemType[] = ['lesson', 'quiz', 'glossary', 'library', 'timeline']
+const creatable: ItemType[] = ['lesson', 'quiz', 'glossary', 'library', 'timeline', 'prayer']
 
 export default function NewContentPage() {
   useDocumentTitle('Novo documento', 'Administração')

@@ -23,6 +23,7 @@ var (
 		"batismo", "confirmacao", "eucaristia", "penitencia-e-reconciliacao",
 		"uncao-dos-enfermos", "ordem", "matrimonio",
 	}
+	mvpPrayerIDs          = []string{"pai-nosso", "ave-maria", "gloria", "credo", "salve-rainha", "ato-de-contricao", "anjo-da-guarda"}
 	primaryReferenceKinds = map[string]bool{"catecismo": true, "biblia": true, "concilio": true, "magisterio": true}
 )
 
@@ -114,6 +115,12 @@ func checkMVPPackage(pkg *Package) []string {
 		add("linha do tempo tem %d eventos, esperado ao menos %d", n, mvpMinTimelineEvents)
 	}
 
+	for _, id := range mvpPrayerIDs {
+		if _, ok := pkg.prayers.byID[id]; !ok {
+			add("oração %q ausente do pacote", id)
+		}
+	}
+
 	problems = append(problems, checkPublished(pkg)...)
 	return problems
 }
@@ -149,6 +156,9 @@ func checkPublished(pkg *Package) []string {
 	}
 	for _, ev := range pkg.timeline.events {
 		check("evento", ev.ID, ev.Editorial)
+	}
+	for _, p := range pkg.prayers.list {
+		check("oração", p.ID, p.Editorial)
 	}
 	return problems
 }
@@ -305,6 +315,32 @@ Termo com editor só whitespace.
 	}
 }
 
+func TestMVPCheckDetectsMissingPrayer(t *testing.T) {
+	dir := copyRepositoryContent(t)
+	if err := os.Remove(filepath.Join(dir, "prayers", "salve-rainha.md")); err != nil {
+		t.Fatal(err)
+	}
+	problems := checkMVPPackage(mustBuildPackage(t, dir))
+	assertProblem(t, problems, `oração "salve-rainha" ausente`)
+	for _, p := range problems {
+		if strings.Contains(p, "ausente") && !strings.Contains(p, "salve-rainha") {
+			t.Errorf("oração presente reportada como ausente: %s", p)
+		}
+	}
+}
+
+func TestPublishedCheckDetectsDraftPrayer(t *testing.T) {
+	dir := copyRepositoryContent(t)
+	rewritePrayerFront(t, filepath.Join(dir, "prayers", "pai-nosso.md"), func(line string) bool { return strings.HasPrefix(line, "referencias:") })
+	assertProblem(t, checkPublished(mustBuildPackage(t, dir)), `oração "pai-nosso" está draft`)
+}
+
+func TestPublishedCheckDetectsPrayerWithoutEditor(t *testing.T) {
+	dir := copyRepositoryContent(t)
+	clearEditorInFile(t, filepath.Join(dir, "prayers", "ave-maria.md"))
+	assertProblem(t, checkPublished(mustBuildPackage(t, dir)), `oração "ave-maria" sem responsavelEditorial`)
+}
+
 func TestFixtureKeepsDrafts(t *testing.T) {
 	pkg := mustBuildPackage(t, fixtureContentDir(t))
 	if len(checkPublished(pkg)) == 0 {
@@ -425,6 +461,34 @@ func writeFile(t *testing.T, dir, rel, content string) {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// rewritePrayerFront drops the front matter line that drop matches, plus the
+// list items right below it, so the prayer loses that field and still loads.
+func rewritePrayerFront(t *testing.T, path string, drop func(line string) bool) {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var kept []string
+	skipping, dropped := false, false
+	for _, line := range strings.Split(string(data), "\n") {
+		switch {
+		case drop(line):
+			skipping, dropped = true, true
+		case skipping && (strings.HasPrefix(line, " ") || strings.HasPrefix(line, "- ")):
+		default:
+			skipping = false
+			kept = append(kept, line)
+		}
+	}
+	if !dropped {
+		t.Fatalf("%s não tem a linha esperada", path)
+	}
+	if err := os.WriteFile(path, []byte(strings.Join(kept, "\n")), 0o644); err != nil {
 		t.Fatal(err)
 	}
 }

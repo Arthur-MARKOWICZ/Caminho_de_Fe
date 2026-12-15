@@ -43,6 +43,40 @@ func TestBuildResolvesRelatedInFileOrder(t *testing.T) {
 	}
 }
 
+func TestBuildResolvesRelatedPrayer(t *testing.T) {
+	m := fixtureFS(t)
+	withRelated(t, m, "lessons/primeira-licao.md", "prayer:oracao-de-exemplo")
+	withRelated(t, m, "prayers/ave-de-teste.md", "prayer:oracao-de-exemplo", "glossary:trilha")
+	p, err := Build(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Related{"prayer", "oracao-de-exemplo", "Oração de Exemplo", "/oracoes/oracao-de-exemplo"}
+	if got := p.lessons["primeira-licao"].Related; len(got) != 1 || got[0] != want {
+		t.Fatalf("lesson related = %+v, want %+v", got, want)
+	}
+	if got := p.prayers.byID["ave-de-teste"].Related; len(got) != 2 || got[0] != want || got[1].Path != "/glossario/trilha" {
+		t.Fatalf("prayer related = %+v", got)
+	}
+	if got := p.prayers.byID["oracao-de-exemplo"].Related; got == nil || len(got) != 0 {
+		t.Fatalf("target related = %#v, want empty non-nil (relation is not mirrored)", got)
+	}
+}
+
+func TestValidateRelatedPrayerMissing(t *testing.T) {
+	for _, doc := range []string{"lessons/primeira-licao.md", "library/como-usar-a-biblioteca.md", "timeline/ideia-do-caminhos-da-fe.md", "prayers/ave-de-teste.md"} {
+		m := fixtureFS(t)
+		withRelated(t, m, doc, "prayer:inexistente")
+		issues := ValidatePackage(m)
+		if len(issues) != 1 {
+			t.Fatalf("%s: issues = %+v", doc, issues)
+		}
+		if i := findIssue(t, issues, CodeBrokenReference, "relacionados"); i.Path != doc {
+			t.Errorf("path = %q, want %q", i.Path, doc)
+		}
+	}
+}
+
 func TestValidateRelatedErrors(t *testing.T) {
 	cases := []struct {
 		name, code string

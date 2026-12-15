@@ -44,6 +44,7 @@ const (
 	ContentItemTypeLesson            ContentItemType = "lesson"
 	ContentItemTypeLibrary           ContentItemType = "library"
 	ContentItemTypeLibraryCategories ContentItemType = "library_categories"
+	ContentItemTypePrayer            ContentItemType = "prayer"
 	ContentItemTypeQuiz              ContentItemType = "quiz"
 	ContentItemTypeTimeline          ContentItemType = "timeline"
 )
@@ -111,6 +112,7 @@ const (
 const (
 	RelatedKindGlossary RelatedKind = "glossary"
 	RelatedKindLibrary  RelatedKind = "library"
+	RelatedKindPrayer   RelatedKind = "prayer"
 	RelatedKindTimeline RelatedKind = "timeline"
 )
 
@@ -143,6 +145,7 @@ const (
 	SearchResultKindGlossary SearchResultKind = "glossary"
 	SearchResultKindLesson   SearchResultKind = "lesson"
 	SearchResultKindLibrary  SearchResultKind = "library"
+	SearchResultKindPrayer   SearchResultKind = "prayer"
 	SearchResultKindTimeline SearchResultKind = "timeline"
 )
 
@@ -655,6 +658,43 @@ type MetricsTrail struct {
 	// Started Contagem; abaixo de 5 vem como a string "<5".
 	Started MaskedCount `json:"started"`
 	Trail   string      `json:"trail"`
+}
+
+// Prayer defines model for Prayer.
+type Prayer struct {
+	// BodyMarkdown Texto da oração, um verso por linha.
+	BodyMarkdown string `json:"bodyMarkdown"`
+
+	// Editorial Metadados editoriais de um conteúdo do pacote
+	Editorial Editorial `json:"editorial"`
+	Id        string    `json:"id"`
+
+	// Latin Texto da oração em latim, como escrito; ausente quando o arquivo não o declara.
+	Latin *string `json:"latin,omitempty"`
+
+	// Origin Origem da oração em Markdown; ausente quando o arquivo não a declara.
+	Origin *string `json:"origin,omitempty"`
+
+	// Related Conteúdos relacionados, na ordem do frontmatter; vazia quando não há.
+	Related RelatedItems `json:"related"`
+	Summary string       `json:"summary"`
+	Title   string       `json:"title"`
+}
+
+// PrayerList defines model for PrayerList.
+type PrayerList struct {
+	// Prayers Orações em ordem alfabética do título, ignorando acento e maiúscula
+	Prayers []PrayerSummary `json:"prayers"`
+}
+
+// PrayerSummary defines model for PrayerSummary.
+type PrayerSummary struct {
+	Id string `json:"id"`
+
+	// Nature Natureza editorial do conteúdo
+	Nature  EditorialNature `json:"nature"`
+	Summary string          `json:"summary"`
+	Title   string          `json:"title"`
 }
 
 // Progress defines model for Progress.

@@ -364,6 +364,80 @@ describe('forms and publish pending items (6.3)', () => {
   })
 })
 
+describe('prayers in the content admin', () => {
+  it('creates ave-maria with the prayer form, saves a draft and lists it', async () => {
+    const items = [summary('prayers/ave-maria.md', 'prayer', { state: 'draft' })]
+    const api = cmsApi({ items })
+    renderApp('/admin/conteudo/novo', progress, [], { session: admin, handle: api.handle })
+
+    fireEvent.change(await screen.findByLabelText('Tipo'), { target: { value: 'prayer' } })
+    fireEvent.change(screen.getByLabelText('Identificador (id)'), { target: { value: 'ave-maria' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Criar e abrir o editor' }))
+
+    expect(await screen.findByRole('heading', { name: 'prayers/ave-maria.md' })).toBeTruthy()
+    expect(screen.getByLabelText('Resumo')).toBeTruthy()
+    expect(screen.getByLabelText('Origem (Markdown)')).toBeTruthy()
+    expect(screen.getByLabelText('Texto em latim')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Ave-Maria' } })
+    fireEvent.change(screen.getByLabelText('Resumo'), { target: { value: 'Oração de teste.' } })
+    fireEvent.change(screen.getByLabelText('Texto em Markdown'), { target: { value: 'Verso um,\nverso dois.\n' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }))
+
+    await waitFor(() => expect(api.calls.some((c) => c.method === 'PUT')).toBe(true))
+    const sent = putBody(api.calls)
+    expect(sent.startsWith('---\nid: ave-maria\ntitle: Ave-Maria\nresumo: Oração de teste.\n')).toBe(true)
+    expect(sent).not.toContain('origem')
+    expect(sent).not.toContain('latim')
+    expect(sent.endsWith('Verso um,\nverso dois.\n')).toBe(true)
+
+    cleanup()
+    renderApp('/admin/conteudo?tipo=prayer', progress, [], { session: admin, handle: api.handle })
+    const table = await screen.findByRole('table', { name: 'Orações' })
+    const row = within(table).getByText('prayers/ave-maria.md').closest('tr')!
+    expect(within(row).getByText('Oração')).toBeTruthy()
+    expect(within(row).getByText('Rascunho')).toBeTruthy()
+    expect(api.calls.at(-1)?.url).toContain('type=prayer')
+  })
+
+  it('shows the missing references as a publish pendency and previews the verses', async () => {
+    const text = [
+      '---',
+      'id: ave-maria',
+      'title: Ave-Maria',
+      'resumo: Oração de teste.',
+      'latim: "Ave, Maria,\\ngratia plena."',
+      'natureza: doutrinaria',
+      'classificacaoTematica: oracao',
+      'referencias: []',
+      'dataPublicacao: 2026-11-19',
+      'dataUltimaRevisao: 2026-11-19',
+      '---',
+      '',
+      'Verso um,\nverso dois.',
+      '',
+    ].join('\n')
+    const api = cmsApi({
+      item: {
+        path: 'prayers/ave-maria.md',
+        type: 'prayer',
+        state: 'draft',
+        latestVersionId: 3,
+        open: version(3, { path: 'prayers/ave-maria.md', state: 'draft', body: text }),
+        issues: [{ path: 'prayers/ave-maria.md', field: 'referencias', code: 'reference_required', message: 'Inclua ao menos uma referência de fonte aprovada.' }],
+      },
+    })
+    renderApp(open('prayers/ave-maria.md'), progress, [], { session: admin, handle: api.handle })
+
+    expect(await screen.findByRole('region', { name: 'Pendências para publicar' })).toBeTruthy()
+    expect((screen.getByLabelText('Texto em latim') as HTMLTextAreaElement).value).toBe('Ave, Maria,\ngratia plena.')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pré-visualizar' }))
+    const preview = await screen.findByRole('region', { name: 'Pré-visualização da oração' })
+    expect(preview.querySelector('.lesson-body')?.className).toContain('whitespace-pre-line')
+    expect(preview.querySelector('[lang="la"]')?.textContent).toBe('Ave, Maria,\ngratia plena.')
+  })
+})
+
 describe('review, publish and return (6.4)', () => {
   const reviewItem: ContentItem = {
     path: 'lessons/batismo.md',

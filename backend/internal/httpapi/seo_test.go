@@ -100,6 +100,9 @@ func TestSPAInjectsRouteMetadata(t *testing.T) {
 		{"/biblioteca/nao-existe", 404, []string{`<title>Caminhos da Fé</title>`, `<div id="root">`}},
 		{"/glossario/nao-existe", 404, nil},
 		{"/privacidade", 200, []string{`<title>Privacidade · Caminhos da Fé</title>`, `rel="canonical" href="https://exemplo.test/privacidade"`}},
+		{"/oracoes", 200, []string{`<title>Caminhos da Fé</title>`, `canonical" href="https://exemplo.test/oracoes"`}},
+		{"/oracoes/oracao-de-exemplo", 200, []string{`<title>Oração de Exemplo · Caminhos da Fé</title>`, `og:description" content="Oração fictícia que existe só para testar o pacote."`, `canonical" href="https://exemplo.test/oracoes/oracao-de-exemplo"`, `og:type" content="article"`}},
+		{"/oracoes/nao-existe", 404, []string{`<title>Caminhos da Fé</title>`}},
 		{"/linha-do-tempo/nao-existe", 404, nil},
 		{lessonPath + "nao-existe", 404, nil},
 		{"/entrar", 200, []string{`<title>Caminhos da Fé</title>`}},
@@ -168,6 +171,8 @@ func TestRobotsAndSitemap(t *testing.T) {
 		"<loc>https://exemplo.test/privacidade</loc>",
 		"<loc>https://exemplo.test/biblioteca/como-usar-a-biblioteca</loc>",
 		"<loc>https://exemplo.test/glossario/modulo</loc>",
+		"<loc>https://exemplo.test/oracoes</loc>",
+		"<loc>https://exemplo.test/oracoes/oracao-de-exemplo</loc>",
 		"<loc>https://exemplo.test/linha-do-tempo/ideia-do-caminhos-da-fe</loc>",
 		"<loc>https://exemplo.test/trilhas/esboco/cursos/primeiros-passos/modulos/bem-vindo/licoes/primeira-licao</loc>",
 	} {
@@ -182,5 +187,43 @@ func TestRobotsAndSitemap(t *testing.T) {
 		if strings.Contains(body, bad) {
 			t.Errorf("sitemap contém %q", bad)
 		}
+	}
+}
+
+func TestSPAEscapesPrayerTitleWithMarkupCharacters(t *testing.T) {
+	dir := t.TempDir()
+	write := func(rel, content string) {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, rel)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, rel), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("lessons/l1.md", "---\nid: l1\ntitle: L\nnatureza: interpretativa\n---\n\nCorpo.\n")
+	write("catalog.yaml", "trails:\n  - id: t\n    title: T\n    courses:\n      - id: c\n        title: C\n        modules:\n          - id: m\n            title: M\n            lessons:\n              - l1\n")
+	write("prayers/x.md", "---\nid: x\ntitle: 'A <b>\"x\"</b> & y'\nresumo: 'Resumo <i>com</i> \"aspas\".'\nnatureza: interpretativa\n---\n\nTexto.\n")
+	rt, _, err := contenttest.Open(dir, dbtest.Config(t))
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	t.Cleanup(func() { _ = rt.Close() })
+	webDir := t.TempDir()
+	index, err := os.ReadFile(filepath.Join("..", "..", "..", "web", "index.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(webDir, "index.html"), index, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	h := NewRouterWith(rt, testAuth(rt), webDir, RouterOptions{Logger: quietLogger(), PublicBaseURL: "https://exemplo.test"})
+	body := seoGet(h, "/oracoes/x").Body.String()
+	for _, bad := range []string{"<b>", "</b>", `"x"`} {
+		if strings.Contains(body, bad) {
+			t.Errorf("HTML contém valor cru %q:\n%s", bad, body)
+		}
+	}
+	if !strings.Contains(body, "<title>A &lt;b&gt;&#34;x&#34;&lt;/b&gt; &amp; y · Caminhos da Fé</title>") {
+		t.Errorf("título escapado ausente:\n%s", body)
 	}
 }
