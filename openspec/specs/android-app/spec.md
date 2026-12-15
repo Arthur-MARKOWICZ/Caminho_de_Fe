@@ -49,11 +49,20 @@ The app SHALL sign in and sign up through the login and register routes, store t
 - **THEN** the persisted value is encrypted with a key held in the Android Keystore
 
 ### Requirement: Bottom-bar navigation shell
-The app SHALL show a bottom bar with Início, Busca, Revisar, Biblioteca and Favoritos, with a back stack for deeper screens. Glossary, timeline and account are reachable from Início and its menu. Destinations delivered in later changes SHALL show a clear "em breve" placeholder in the meantime.
+The app SHALL show a bottom bar with Início, Busca, Revisar, Biblioteca and Favoritos, each with its own back stack for deeper screens. Glossary, timeline, prayers and account are reachable from Início and Biblioteca. Every bar destination SHALL open a real screen; the app MUST NOT show an "em breve" placeholder.
 
 #### Scenario: Switching tabs
 - **WHEN** the user taps a bar item
 - **THEN** that destination opens and the bar stays visible
+
+#### Scenario: Tab keeps its stack
+- **GIVEN** the user opened a lesson from Biblioteca and switched to Busca
+- **WHEN** the user returns to Biblioteca
+- **THEN** the lesson screen is still on top of that tab's stack
+
+#### Scenario: No placeholders
+- **WHEN** each of the five bar destinations is opened
+- **THEN** none shows an "em breve" screen
 
 ### Requirement: Opening screen
 The app SHALL show an opening screen while it restores the session, then go to Home (signed in or as a visitor). It MUST NOT show the sign-in form first: a visitor can browse as on the web.
@@ -91,7 +100,7 @@ The Home screen SHALL show the same blocks as the web Home: the "Continuar" or "
 - **THEN** it shows the welcome block, the sign-in invite instead of the level card, and the trails list
 
 ### Requirement: Home secondary blocks and placeholders
-For signed-in users the Home screen SHALL show the "lições para revisar" strip when there are quizzes to review, and the footer with review and favorites counts. The trails list SHALL show completed/total lessons and mark the current trail. Entries that lead to screens from later changes SHALL open the placeholder until those exist.
+For signed-in users the Home screen SHALL show the "lições para revisar" strip when there are quizzes to review, and the footer with review and favorites counts. The trails list SHALL show completed/total lessons and mark the current trail. Each entry SHALL open its real screen: a trail opens the trail screen, the continue block opens the lesson, the review strip opens Revisar, and the footer counts open Revisar and Favoritos.
 
 #### Scenario: Learner with quizzes to review
 - **GIVEN** a learner with a quiz that needs review
@@ -100,7 +109,7 @@ For signed-in users the Home screen SHALL show the "lições para revisar" strip
 
 #### Scenario: Entry to a later screen
 - **WHEN** the user taps a trail, the continue block or the review strip
-- **THEN** the "em breve" placeholder opens
+- **THEN** the trail screen, the lesson and Revisar open respectively
 
 ### Requirement: Account screen
 The app SHALL have an account screen, reachable from Início, showing the account e-mail and a "Sair" action, and for signed-out users the sign-in and sign-up entries. Admin accounts see the same screen with no admin shortcut.
@@ -130,3 +139,10 @@ CI SHALL have an `android` job separate from the others, run only when `android/
 #### Scenario: Web-only change
 - **WHEN** a pull request touches only `web/`
 - **THEN** the `android` job does not run
+
+### Requirement: Web-to-Android parity checklist
+`docs/paridade-web-android.md` SHALL list every learner route of the web with the Android screen that covers it, or the recorded exception (admin, privacidade). A web route with no entry in the checklist MUST be treated as a parity gap.
+
+#### Scenario: Route inventory
+- **WHEN** the web learner routes are compared with the checklist
+- **THEN** each route has an Android screen or an exception

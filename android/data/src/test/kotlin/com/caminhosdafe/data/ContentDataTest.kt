@@ -1,0 +1,109 @@
+package com.caminhosdafe.data
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.caminhosdafe.domain.*
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpRequestData
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import javax.crypto.KeyGenerator
+
+class ContentDataTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    private val softKey = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
+    private val tokens by lazy {
+        TokenStore(PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO)) { tmp.newFolder().resolve("t.preferences_pb") }, AesGcmCipher { softKey })
+    }
+    private val json = headersOf(HttpHeaders.ContentType, "application/json")
+    private val seen = mutableListOf<HttpRequestData>()
+
+    private fun repo(code: HttpStatusCode, body: String = "{}"): AppRepository {
+        val engine = MockEngine { request ->
+            seen += request
+            respond(body, code, json)
+        }
+        return AppRepository(createApi("http://x", engine, tokens), tokens, retryDelayMs = 0)
+    }
+
+    private val editorial = """{"nature":"historica","references":[{"kind":"biblia","citation":"Mt 1","url":null,"novo":1}],"status":"published","novo":true}"""
+    private val lessonJson = """{"id":"a","title":"A","bodyMarkdown":"# A","readingMinutes":4,"quizId":"qa","editorial":$editorial,"related":[{"kind":"glossary","id":"g","title":"G","path":"/glossario/g","x":1}],"campoNovo":{"y":2}}"""
+
+    @Test fun lessonMapsAndIgnoresUnknownFields() = runTest {
+        val lesson = (repo(HttpStatusCode.OK, lessonJson).lesson("a") as Outcome.Ok).value
+        assertEquals("qa", lesson.quizId)
+        assertEquals(Nature.Historica, lesson.editorial.nature)
+        assertEquals(RefKind.Biblia, lesson.editorial.references.single().kind)
+        assertEquals(RelatedItem(ContentKind.Glossary, "g", "G", "/glossario/g"), lesson.related.single())
+    }
+
+    @Test fun quizAndResultMap() = runTest {
+        val quiz = """{"id":"qa","lessonId":"a","pass":1,"editorial":$editorial,"questions":[{"id":"q1","type":"true_false","prompt":"?","options":[{"id":"true","text":"V"},{"id":"false","text":"F"}]}]}"""
+        val q = (repo(HttpStatusCode.OK, quiz).quiz("qa") as Outcome.Ok).value
+        assertTrue(q.questions.single().trueFalse)
+        assertEquals("F", q.questions.single().letter("false", 1))
+        val result = """{"id":1,"submittedAt":"x","correct":1,"total":1,"pass":1,"passed":true,"lessonCompleted":true,"saved":true,"xpAwarded":10,
+            "results":[{"questionId":"q1","chosenOptionId":"true","correctOptionId":"true","isCorrect":true,"explanation":"ok"}]}"""
+        val r = repo(HttpStatusCode.OK, result)
+        val out = (r.submitAttempt("qa", listOf("q1" to "true")) as Outcome.Ok).value
+        assertEquals(10, out.xpAwarded)
+        assertTrue(seen.last().body.toString().isNotEmpty())
+    }
+
+    @Test fun referenceContentMaps() = runTest {
+        val r = repo(HttpStatusCode.OK, """{"results":[{"kind":"prayer","id":"p","title":"P","snippet":"s","path":"/oracoes/p"}],"total":3}""")
+        val hits = (r.search("pai") as Outcome.Ok).value
+        assertEquals(3, hits.total)
+        assertEquals(ContentKind.Prayer, hits.results.single().kind)
+        val lib = (repo(HttpStatusCode.OK, """{"categories":[{"id":"c","title":"C"}],"entries":[{"id":"e","title":"E","categoryId":"c","summary":"s","nature":"doutrinaria"}]}""").library() as Outcome.Ok).value
+        assertEquals("e", lib.entries.single().id)
+        val tl = (repo(HttpStatusCode.OK, """{"events":[{"id":"t","title":"T","summary":"s","year":-30,"approximate":true,"dateLabel":"c. 30 a.C."}]}""").timeline() as Outcome.Ok).value
+        assertEquals(-30, tl.single().year)
+        val fav = (repo(HttpStatusCode.OK, """{"favorites":[{"kind":"lesson","id":"a","title":null,"available":false,"addedAt":"x","lessonPath":null}]}""").favorites() as Outcome.Ok).value
+        assertNull(fav.single().path())
+    }
+
+    @Test fun failuresKeepTheStatus() = runTest {
+        for (code in listOf(HttpStatusCode.Unauthorized, HttpStatusCode.NotFound, HttpStatusCode.TooManyRequests, HttpStatusCode.InternalServerError)) {
+            assertEquals(code.value, (repo(code).lesson("a") as Outcome.Failed).status)
+        }
+    }
+
+    @Test fun serverErrorsRetryTwiceButClientErrorsDoNot() = runTest {
+        repo(HttpStatusCode.InternalServerError).glossary()
+        assertEquals(3, seen.size)
+        seen.clear()
+        repo(HttpStatusCode.NotFound).glossary()
+        assertEquals(1, seen.size)
+    }
+
+    @Test fun mutationsReturnStatusAndBumpRevisionOnSuccess() = runTest {
+        val ok = repo(HttpStatusCode.NoContent, "")
+        val before = ok.revision.value
+        assertEquals(Outcome.Ok(Unit), ok.completeLesson("a"))
+        assertEquals(Outcome.Ok(Unit), ok.addFavorite(FavoriteKind.Lesson, "a"))
+        assertEquals(before + 2, ok.revision.value)
+        assertEquals(Outcome.Failed(409), repo(HttpStatusCode.Conflict).completeLesson("a"))
+        val failing = repo(HttpStatusCode.InternalServerError)
+        assertEquals(Outcome.Failed(500), failing.removeFavorite(FavoriteKind.Lesson, "a"))
+        assertEquals(0, failing.revision.value)
+        assertEquals(Outcome.Failed(400), repo(HttpStatusCode.BadRequest).report(ReportKind.Lesson, "a", ReportProblem.Typo, "x", null))
+    }
+
+    @Test fun reportSendsKindProblemAndOptionalEmail() = runTest {
+        val r = repo(HttpStatusCode.NoContent, "")
+        r.report(ReportKind.Quiz, "qa", ReportProblem.Doctrinal, "texto", " ")
+        assertTrue(seen.last().url.encodedPath.endsWith("/reports"))
+    }
+}

@@ -18,7 +18,7 @@ internal fun CatalogDto.toDomain() = Catalog(
     },
 )
 
-private fun CatalogLesson.toDomain() = Lesson(id, title, readingMinutes)
+private fun CatalogLesson.toDomain() = Lesson(id, title, readingMinutes, hasQuiz)
 
 private fun ActivityPathDto.toDomain() = ActivityPath(trailId, courseId, moduleId, lessonId)
 

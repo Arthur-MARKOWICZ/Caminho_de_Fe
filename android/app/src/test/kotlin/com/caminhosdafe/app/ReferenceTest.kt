@@ -1,0 +1,205 @@
+package com.caminhosdafe.app
+
+import io.ktor.http.HttpStatusCode
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+private const val LIBRARY = """{"categories":[{"id":"dogma","title":"Dogma"},{"id":"liturgia","title":"Liturgia"}],"entries":[
+ {"id":"trindade","title":"Trindade","categoryId":"dogma","summary":"Um só Deus em três pessoas.","nature":"doutrinaria"},
+ {"id":"missa","title":"A Missa","categoryId":"liturgia","summary":"Celebração eucarística.","nature":"historica"}]}"""
+
+private fun entry(id: String, title: String, related: String = "[]") =
+    """{"id":"$id","title":"$title","categoryId":"dogma","summary":"s","bodyMarkdown":"Corpo de $title.","editorial":$ED,"related":$related}"""
+
+@RunWith(RobolectricTestRunner::class)
+class ReferenceTest {
+    @get:Rule val tmp = TemporaryFolder()
+    @get:Rule val rule = newRule()
+    private val fake by lazy { Fake(tmp).apply { serve() } }
+
+    // ---- 3.1 busca
+
+    private fun search(q: String) { rule.show(fake); rule.tab("Busca"); rule.type("Buscar", q) }
+
+    @Test fun shortQueryShowsHintAndSendsNoRequest() {
+        search("a")
+        rule.seen("Digite ao menos 2 caracteres para buscar.")
+        Thread.sleep(600)
+        rule.waitForIdle()
+        assertEquals(0, fake.count("GET /api/v1/search"))
+    }
+
+    @Test fun resultsShowKindLabelsAndOpenTheItem() {
+        fake.reply("GET /api/v1/search", OK, """{"results":[
+            {"kind":"library","id":"trindade","title":"Trindade","snippet":"Um só Deus.","path":"/biblioteca/trindade"},
+            {"kind":"prayer","id":"ave","title":"Ave-Maria","snippet":"Ave, Maria.","path":"/oracoes/ave"}],"total":2}""")
+        fake.reply("GET /api/v1/library/trindade", OK, entry("trindade", "Trindade"))
+        fake.reply("GET /api/v1/library", OK, LIBRARY)
+        search("batismo")
+        rule.seen("2 resultados.")
+        rule.seen("Biblioteca")
+        rule.seen("Oração")
+        rule.go("Trindade")
+        rule.seen("Corpo de Trindade.")
+    }
+
+    @Test fun truncatedResultsSayHowManyAreShown() {
+        fake.reply("GET /api/v1/search", OK, """{"results":[{"kind":"lesson","id":"a","title":"Lição A","snippet":"s","path":"/x"}],"total":40}""")
+        search("fé")
+        rule.seen("40 resultados; mostrando os 1 primeiros.")
+    }
+
+    @Test fun noResultsMessage() {
+        fake.reply("GET /api/v1/search", OK, """{"results":[],"total":0}""")
+        search("zzz")
+        rule.seen("Nada encontrado para “zzz”.")
+    }
+
+    @Test fun searchServerErrorShowsRetry() {
+        fake.reply("GET /api/v1/search", HttpStatusCode.InternalServerError, "{}")
+        search("batismo")
+        rule.seen("O servidor teve um problema. Tente de novo em instantes.")
+        rule.seen("Tentar de novo", substring = true)
+    }
+
+    // ---- 3.2 biblioteca
+
+    @Test fun libraryFiltersByCategoryAndText() {
+        fake.reply("GET /api/v1/library", OK, LIBRARY)
+        rule.show(fake)
+        rule.tab("Biblioteca")
+        rule.seen("Trindade")
+        rule.seen("A Missa")
+        rule.go("Liturgia")
+        rule.missing("Trindade")
+        rule.seen("A Missa")
+        rule.go("Todas")
+        rule.type("Buscar na biblioteca", "pessoas")
+        rule.seen("Trindade")
+        rule.missing("A Missa")
+    }
+
+    @Test fun libraryHubRowsOpenGlossaryTimelineAndPrayers() {
+        fake.reply("GET /api/v1/library", OK, LIBRARY)
+        fake.reply("GET /api/v1/prayers", OK, """{"prayers":[{"id":"pai-nosso","title":"Pai-Nosso","summary":"A oração do Senhor.","nature":"doutrinaria"}]}""")
+        rule.show(fake)
+        rule.tab("Biblioteca")
+        rule.go("Orações")
+        rule.seen("Pai-Nosso")
+    }
+
+    @Test fun unknownLibraryEntryIsNotFound() {
+        fake.reply("GET /api/v1/library", OK, LIBRARY)
+        fake.reply("GET /api/v1/library/trindade", HttpStatusCode.NotFound, "{}")
+        rule.show(fake)
+        rule.tab("Biblioteca")
+        rule.go("Trindade")
+        rule.seen("Entrada não encontrada.")
+    }
+
+    @Test fun libraryEntryShowsBodySourcesAndRelated() {
+        fake.reply("GET /api/v1/library", OK, LIBRARY)
+        fake.reply("GET /api/v1/library/trindade", OK, entry("trindade", "Trindade", "[${related("timeline", "niceia", "Concílio de Niceia", "/linha-do-tempo/niceia")}]"))
+        fake.reply("GET /api/v1/timeline/niceia", OK, event("niceia", "Concílio de Niceia", "325", 325))
+        rule.show(fake)
+        rule.tab("Biblioteca")
+        rule.go("Trindade")
+        rule.seen("Corpo de Trindade.")
+        rule.seen("CIC §1")
+        rule.go("Concílio de Niceia")
+        rule.seen("Explicação de Concílio de Niceia.")
+    }
+
+    // ---- 3.3 glossário
+
+    private fun glossary(vararg ids: String) = """{"terms":[${ids.joinToString(",") {
+        """{"id":"${it.lowercase()}","term":"${it}ermo","definitionMarkdown":"Definição de $it. Outra frase.","editorial":$ED}"""
+    }}]}"""
+
+    @Test fun glossaryIndexJumpsToALetter() {
+        val letters = ('A'..'Z').map { it.toString() }.toTypedArray()
+        fake.reply("GET /api/v1/glossary", OK, glossary(*letters))
+        fake.reply("GET /api/v1/library", OK, LIBRARY)
+        rule.show(fake)
+        rule.tab("Biblioteca")
+        rule.go("Glossário")
+        rule.seen("Aermo")
+        rule.missing("Zermo")
+        rule.go("Z")
+        rule.seen("Zermo")
+    }
+
+    @Test fun glossaryOpensExpandedAtTheTermId() {
+        val letters = ('A'..'Z').map { it.toString() }.toTypedArray()
+        fake.reply("GET /api/v1/glossary", OK, glossary(*letters))
+        fake.reply("GET /api/v1/library", OK, LIBRARY)
+        fake.lesson("a", "Lição A", related = "[${related("glossary", "y", "Yermo", "/glossario/y")}]")
+        rule.show(fake)
+        rule.go("Fundamentos"); rule.go("Origens"); rule.go("Lição A")
+        rule.go("Yermo")
+        rule.seen("Definição de Y. Outra frase.")
+    }
+
+    @Test fun glossaryUnknownTermIsNotFound() {
+        fake.reply("GET /api/v1/glossary", OK, glossary("A"))
+        fake.lesson("a", "Lição A", related = "[${related("glossary", "x", "Perdido", "/glossario/perdido")}]")
+        rule.show(fake)
+        rule.go("Fundamentos"); rule.go("Origens"); rule.go("Lição A")
+        rule.go("Perdido")
+        rule.seen("Termo não encontrado.")
+    }
+
+    // ---- 3.4 linha do tempo
+
+    private fun event(id: String, title: String, label: String, year: Int) =
+        """{"id":"$id","title":"$title","summary":"Resumo de $title.","year":$year,"approximate":false,"dateLabel":"$label","bodyMarkdown":"Explicação de $title.","editorial":$ED,"related":[]}"""
+
+    @Test fun timelineListsOldestFirstWithDateLabelsAndOpensEvent() {
+        fake.reply("GET /api/v1/library", OK, LIBRARY)
+        fake.reply("GET /api/v1/timeline", OK, """{"events":[
+            {"id":"pentecostes","title":"Pentecostes","summary":"Resumo.","year":33,"approximate":false,"dateLabel":"c. 33"},
+            {"id":"niceia","title":"Concílio de Niceia","summary":"Resumo.","year":325,"approximate":false,"dateLabel":"325"}]}""")
+        fake.reply("GET /api/v1/timeline/niceia", OK, event("niceia", "Concílio de Niceia", "325", 325))
+        rule.show(fake)
+        rule.tab("Biblioteca")
+        rule.go("Linha do tempo")
+        rule.seen("Século I")
+        rule.seen("Século IV")
+        rule.seen("c. 33")
+        rule.go("Concílio de Niceia")
+        rule.seen("Explicação de Concílio de Niceia.")
+    }
+
+    // ---- 3.5 orações
+
+    private fun prayer(latin: String?) =
+        """{"id":"ave","title":"Ave-Maria","summary":"s","bodyMarkdown":"Ave, Maria,\ncheia de graça","origin":"Lucas 1,28","latin":${latin?.let { "\"$it\"" } ?: "null"},"editorial":$ED,"related":[]}"""
+
+    private fun openPrayer() {
+        fake.reply("GET /api/v1/library", OK, LIBRARY)
+        fake.reply("GET /api/v1/prayers", OK, """{"prayers":[{"id":"ave","title":"Ave-Maria","summary":"Saudação.","nature":"doutrinaria"}]}""")
+        rule.show(fake)
+        rule.tab("Biblioteca")
+        rule.go("Orações")
+        rule.go("Ave-Maria")
+    }
+
+    @Test fun prayerWithLatinShowsBothTexts() {
+        fake.reply("GET /api/v1/prayers/ave", OK, prayer("Ave, Maria, gratia plena"))
+        openPrayer()
+        rule.seen("Ave, Maria,\ncheia de graça")
+        rule.seen("Ave, Maria, gratia plena")
+        rule.seen("Lucas 1,28")
+    }
+
+    @Test fun prayerWithoutLatinHidesTheLatinBlock() {
+        fake.reply("GET /api/v1/prayers/ave", OK, prayer(null))
+        openPrayer()
+        rule.seen("Ave, Maria,\ncheia de graça")
+        rule.missing("EM LATIM")
+    }
+}

@@ -18,7 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
+import com.caminhosdafe.app.ui.countText
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -30,6 +30,11 @@ import com.caminhosdafe.app.R
 import com.caminhosdafe.app.theme.LocalExtraColors
 import com.caminhosdafe.app.theme.MinTarget
 import com.caminhosdafe.app.ui.ActionLink
+import com.caminhosdafe.app.ui.LocalOpen
+import com.caminhosdafe.app.ui.PrivacyLink
+import com.caminhosdafe.app.ui.SignInInvite
+import com.caminhosdafe.domain.lessonPath
+import com.caminhosdafe.domain.trailPath
 import com.caminhosdafe.app.ui.ErrorState
 import com.caminhosdafe.app.ui.LoadingSkeleton
 import com.caminhosdafe.app.ui.Rule
@@ -43,16 +48,9 @@ import com.caminhosdafe.domain.continueTarget
 import com.caminhosdafe.domain.firstLessonLocation
 import com.caminhosdafe.domain.needsReview
 
-/** Início, como a web (HomePage.tsx). Destinos de changes futuras abrem o "em breve". */
+/** Início, como a web (HomePage.tsx): cada bloco abre a tela real pelo [LocalOpen]. */
 @Composable
-fun HomeScreen(
-    repo: AppRepository,
-    onSignIn: () -> Unit,
-    onSignUp: () -> Unit,
-    onAccount: () -> Unit,
-    onSoon: (title: String) -> Unit,
-    onTab: (graph: String) -> Unit,
-) {
+fun HomeScreen(repo: AppRepository, onAccount: () -> Unit, onTab: (graph: String) -> Unit) {
     val vm = viewModel { HomeViewModel(repo) }
     val state by vm.state.collectAsStateWithLifecycle()
     Column {
@@ -67,19 +65,14 @@ fun HomeScreen(
         when (val s = state) {
             HomeState.Loading -> LoadingSkeleton(stringResource(R.string.loading_catalog))
             is HomeState.Error -> ErrorState(s.kind, vm::retry)
-            is HomeState.Ready -> HomeContent(s, onSignIn, onSignUp, onSoon, onTab)
+            is HomeState.Ready -> HomeContent(s, onTab)
         }
     }
 }
 
 @Composable
-private fun HomeContent(
-    s: HomeState.Ready,
-    onSignIn: () -> Unit,
-    onSignUp: () -> Unit,
-    onSoon: (String) -> Unit,
-    onTab: (String) -> Unit,
-) {
+private fun HomeContent(s: HomeState.Ready, onTab: (String) -> Unit) {
+    val open = LocalOpen.current
     val target = s.catalog.continueTarget(s.progress)
     val reviews = s.progress.quizzes.filter { it.needsReview() }
     val completed = s.progress.completedLessonIds.toSet()
@@ -87,9 +80,9 @@ private fun HomeContent(
 
     LazyColumn(contentPadding = androidx.compose.foundation.layout.PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(32.dp)) {
         if (target != null || s.progress.lastActivity == null) {
-            item { if (target != null) ContinueBlock(s.catalog, target, onSoon) else WelcomeBlock(s.catalog, onSoon) }
+            item { if (target != null) ContinueBlock(s.catalog, target) else WelcomeBlock(s.catalog) }
         }
-        item { if (s.signedIn) LevelCard(s.progress.xp) else SignInInvite(onSignIn, onSignUp) }
+        item { if (s.signedIn) LevelCard(s.progress.xp) else SignInInvite() }
         if (reviews.isNotEmpty()) item { ReviewStrip(s.catalog, s.progress, reviews.size) { onTab("revisar") } }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -102,7 +95,7 @@ private fun HomeContent(
                         number = index + 1, title = trail.title,
                         description = trail.courses.flatMap { c -> c.modules }.joinToString(" · ") { it.title },
                         done = done, total = lessons.size, current = trail.id == currentTrail,
-                    ) { onSoon(trail.title) }
+                    ) { open(trailPath(trail.id)) }
                     Rule(thick = false)
                 }
             }
@@ -112,7 +105,8 @@ private fun HomeContent(
 }
 
 @Composable
-private fun ContinueBlock(catalog: Catalog, target: ContinueTarget, onSoon: (String) -> Unit) {
+private fun ContinueBlock(catalog: Catalog, target: ContinueTarget) {
+    val open = LocalOpen.current
     val lesson = target.lesson
     val trail = catalog.trails.firstOrNull { it.id == lesson.path.trailId }
     val mod = trail?.courses?.firstOrNull { it.id == lesson.path.courseId }?.modules?.firstOrNull { it.id == lesson.path.moduleId }
@@ -131,31 +125,20 @@ private fun ContinueBlock(catalog: Catalog, target: ContinueTarget, onSoon: (Str
         Text(parts.joinToString(" · "), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         ActionLink(
             stringResource(if (resume) R.string.home_resume else R.string.home_begin) + " →",
-            { onSoon(lesson.title) },
+            { open(lessonPath(lesson.path)) },
         )
     }
 }
 
 @Composable
-private fun WelcomeBlock(catalog: Catalog, onSoon: (String) -> Unit) {
+private fun WelcomeBlock(catalog: Catalog) {
+    val open = LocalOpen.current
     val first = catalog.trails.firstOrNull()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Rule()
         Text(stringResource(R.string.home_welcome_label).uppercase(), style = MaterialTheme.typography.labelSmall)
         Text(stringResource(R.string.home_welcome_start) + if (first != null) ":" else ".", style = MaterialTheme.typography.bodyLarge, color = LocalExtraColors.current.body)
-        if (first != null) ActionLink(first.title, { onSoon(first.title) })
-    }
-}
-
-@Composable
-private fun SignInInvite(onSignIn: () -> Unit, onSignUp: () -> Unit) {
-    Column {
-        Rule()
-        Text(stringResource(R.string.invite_default), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.bodyMedium, color = LocalExtraColors.current.body)
-        Row {
-            ActionLink(stringResource(R.string.sign_in), onSignIn)
-            ActionLink(stringResource(R.string.sign_up), onSignUp)
-        }
+        if (first != null) ActionLink(first.title, { open(trailPath(first.id)) })
     }
 }
 
@@ -191,7 +174,7 @@ private fun ReviewStrip(catalog: Catalog, progress: Progress, count: Int, onRevi
     Column {
         Rule(thick = false)
         Text(
-            stringResource(R.string.home_review_title, pluralStringResource(R.plurals.lessons_count, count, count)) + summary,
+            stringResource(R.string.home_review_title, countText(R.plurals.lessons_count, count)) + summary,
             Modifier.padding(top = 12.dp),
             style = MaterialTheme.typography.labelLarge,
         )
@@ -239,15 +222,17 @@ private fun Footer(reviewCount: Int, favorites: Int?, onTab: (String) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         TextButton({ onTab("revisar") }, Modifier.heightIn(min = MinTarget)) {
             Text(
-                stringResource(R.string.home_review_title, pluralStringResource(R.plurals.lessons_count, reviewCount, reviewCount)),
+                stringResource(R.string.home_review_title, countText(R.plurals.lessons_count, reviewCount)),
                 style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (favorites != null) {
             Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
             TextButton({ onTab("favoritos") }, Modifier.heightIn(min = MinTarget)) {
-                Text(pluralStringResource(R.plurals.favorites_count, favorites, favorites), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(countText(R.plurals.favorites_count, favorites), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        Text("·", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        PrivacyLink()
     }
 }

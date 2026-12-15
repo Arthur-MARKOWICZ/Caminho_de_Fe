@@ -12,9 +12,6 @@
     <string name="tab_favorites">Favoritos</string>
     <string name="main_nav">Navegação principal</string>
 
-    <string name="coming_soon">Em breve</string>
-    <string name="coming_soon_body">Esta parte do app chega nas próximas versões. Enquanto isso, ela está disponível na web.</string>
-
     <string name="error_no_connection">Não foi possível conectar. Confira sua conexão e tente de novo.</string>
     <string name="error_rate_limited">Muitas tentativas em pouco tempo. Aguarde um instante e tente de novo.</string>
     <string name="error_server">O servidor teve um problema. Tente de novo em instantes.</string>
@@ -77,4 +74,178 @@
     <string name="account_signed_out_lead">Você está navegando como visitante.</string>
     <string name="account_email_label">E-mail da conta</string>
     <string name="sign_out">Sair</string>
+
+    <string name="privacy">Privacidade</string>
+    <string name="cancel">Cancelar</string>
+    <string name="back_home">Voltar ao início</string>
+    <string name="nothing_found">Nada encontrado.</string>
+    <string name="page_not_found">Esta página não existe.</string>
+    <string name="you_are_here">você está aqui</string>
+    <string name="completed">Concluída</string>
+    <string name="next">Próxima</string>
+    <string name="previous">Anterior</string>
+
+    <string name="editorial_sources">Fontes</string>
+    <string name="editorial_published">Publicado em</string>
+    <string name="editorial_reviewed">Revisado em</string>
+    <string name="editorial_editor">Responsável editorial</string>
+    <string name="related_title">Para aprofundar</string>
+    <plurals name="sources_count">
+        <item quantity="one">%1$d fonte</item>
+        <item quantity="other">%1$d fontes</item>
+    </plurals>
+
+    <string name="trail_not_found">Trilha não encontrada.</string>
+    <string name="course_not_found">Curso não encontrado.</string>
+    <string name="module_not_found">Módulo não encontrado.</string>
+    <string name="lesson_not_found">Lição não encontrada.</string>
+    <plurals name="modules_count">
+        <item quantity="one">%1$d módulo</item>
+        <item quantity="other">%1$d módulos</item>
+    </plurals>
+    <plurals name="courses_count">
+        <item quantity="one">%1$d curso</item>
+        <item quantity="other">%1$d cursos</item>
+    </plurals>
+    <plurals name="done_count">
+        <item quantity="one">%1$d concluída</item>
+        <item quantity="other">%1$d concluídas</item>
+    </plurals>
+    <plurals name="questions_count">
+        <item quantity="one">%1$d pergunta</item>
+        <item quantity="other">%1$d perguntas</item>
+    </plurals>
+    <string name="module_summary">%1$s · %2$s · ~%3$d min</string>
+    <string name="next_lesson">Próxima lição</string>
+    <string name="next_short">Próxima</string>
+    <string name="with_quiz">com quiz</string>
+    <string name="quiz_review_short">Quiz %1$d/%2$d · revisar</string>
+    <string name="start_lesson">Começar lição %1$s</string>
+    <string name="resume_lesson">Retomar lição %1$s</string>
+    <string name="module_all_done">Todas as lições deste módulo estão concluídas.</string>
+    <string name="loading_lesson">Carregando a lição…</string>
+    <string name="loading_quiz">Carregando o quiz…</string>
+    <string name="previous_lesson">Lição anterior</string>
+    <string name="next_lesson_link">Próxima lição</string>
+    <string name="complete_lesson">Marcar como concluída</string>
+    <string name="complete_needs_quiz">Esta lição é concluída pela aprovação no quiz.</string>
+    <string name="complete_error">Não foi possível concluir a lição.</string>
+    <string name="quiz_do">Fazer o quiz</string>
+    <string name="quiz_redo">Refazer o quiz</string>
+    <string name="quiz_done_note">Lição concluída.</string>
+    <string name="quiz_needed_note">A lição é concluída quando você é aprovado no quiz.</string>
+    <string name="quiz_best">Melhor resultado: %1$d/%2$d (%3$s).</string>
+    <string name="quiz_review_hint">Revisar: refaça o quiz para acertar todas as perguntas.</string>
+
+    <string name="back_to_lesson">Voltar para a lição</string>
+    <string name="no_quiz">Esta lição não tem quiz.</string>
+    <string name="quiz_empty">Este quiz não tem perguntas.</string>
+    <string name="quiz_header">Quiz · %1$s</string>
+    <string name="quiz_step">%1$d / %2$d</string>
+    <string name="quiz_pass_all">Acerte todas as perguntas para concluir a lição.</string>
+    <string name="quiz_pass_some">Acerte pelo menos %1$d de %2$d perguntas para concluir a lição.</string>
+    <string name="quiz_submit">Enviar respostas</string>
+    <string name="quiz_submit_error">Não foi possível enviar as respostas. Tente de novo.</string>
+    <string name="quiz_you_got">Você acertou %1$d de %2$d.</string>
+    <string name="quiz_passed">Aprovado.</string>
+    <string name="quiz_failed">Ainda não foi desta vez.</string>
+    <string name="quiz_lesson_done">Lição concluída.</string>
+    <string name="quiz_xp_zero">você só ganha XP quando supera sua melhor nota neste quiz.</string>
+    <string name="quiz_not_saved">Entre para salvar seu progresso e ganhar XP. Esta tentativa foi corrigida, mas não foi salva.</string>
+    <string name="quiz_marked_review">Ela fica marcada para revisar até você acertar tudo.</string>
+    <string name="quiz_read_explanations">Leia as explicações e tente de novo.</string>
+    <string name="quiz_still_done">A lição continua concluída.</string>
+    <string name="quiz_next_lesson">Próxima lição: %1$s</string>
+    <string name="quiz_back_trail">Voltar à trilha</string>
+    <string name="quiz_retry">Tentar de novo</string>
+    <string name="quiz_retry_again">Refazer quiz</string>
+    <string name="quiz_reread">Reler a lição</string>
+    <string name="quiz_answers">Suas respostas</string>
+    <string name="quiz_correct">Correta</string>
+    <string name="quiz_incorrect">Incorreta</string>
+    <string name="quiz_show_explanation">Ver explicação</string>
+    <string name="quiz_hide_explanation">Esconder explicação</string>
+    <string name="quiz_your_answer">Sua resposta: %1$s</string>
+    <string name="quiz_right_answer">Resposta correta: %1$s</string>
+
+    <string name="review_title">Para revisar</string>
+    <string name="review_invite">Entre para acompanhar o que revisar.</string>
+    <string name="review_empty_title">Nada para revisar.</string>
+    <string name="review_empty_body">Quando você passar num quiz sem acertar tudo, a lição aparece aqui.</string>
+    <string name="review_continue">Continuar %1$s</string>
+    <string name="review_begin">Começar %1$s</string>
+    <string name="review_result">%1$s · melhor resultado %2$d/%3$d</string>
+    <string name="review_redo">Refazer quiz</string>
+    <string name="lesson_outside_catalog">Lição fora do catálogo</string>
+
+    <string name="search_title">Busca</string>
+    <string name="search_label">Buscar</string>
+    <string name="search_hint">Digite ao menos %1$d caracteres para buscar.</string>
+    <string name="search_loading">Buscando…</string>
+    <string name="search_none">Nada encontrado para “%1$s”.</string>
+    <string name="search_truncated">%1$d resultados; mostrando os %2$d primeiros.</string>
+    <plurals name="search_total">
+        <item quantity="one">%1$d resultado.</item>
+        <item quantity="other">%1$d resultados.</item>
+    </plurals>
+
+    <string name="library_title">Biblioteca</string>
+    <string name="library_loading">Carregando a biblioteca…</string>
+    <string name="library_search_label">Buscar na biblioteca</string>
+    <string name="library_search_hint">Título ou resumo</string>
+    <string name="library_all">Todas</string>
+    <string name="entry_crumb">Verbete</string>
+    <string name="entry_loading">Carregando a entrada…</string>
+    <string name="entry_not_found">Entrada não encontrada.</string>
+    <string name="back_to_library">Voltar à biblioteca</string>
+
+    <string name="glossary_title">Glossário</string>
+    <string name="glossary_loading">Carregando o glossário…</string>
+    <string name="glossary_search_label">Buscar no glossário</string>
+    <string name="glossary_search_hint">Termo ou definição</string>
+    <string name="glossary_index">Letra</string>
+    <string name="term_not_found">Termo não encontrado.</string>
+    <string name="term_expanded">Aberto</string>
+    <string name="term_collapsed">Fechado</string>
+    <string name="back_to_glossary">Voltar ao glossário</string>
+
+    <string name="timeline_title">Linha do tempo</string>
+    <string name="timeline_loading">Carregando a linha do tempo…</string>
+    <string name="timeline_empty">Nenhum acontecimento ainda.</string>
+    <string name="event_crumb">Evento</string>
+    <string name="event_loading">Carregando o acontecimento…</string>
+    <string name="event_not_found">Acontecimento não encontrado.</string>
+    <string name="back_to_timeline">Voltar à linha do tempo</string>
+
+    <string name="prayers_title">Orações</string>
+    <string name="prayers_loading">Carregando as orações…</string>
+    <string name="prayers_empty">Nenhuma oração ainda.</string>
+    <string name="prayer_crumb">Oração</string>
+    <string name="prayer_loading">Carregando a oração…</string>
+    <string name="prayer_not_found">Oração não encontrada.</string>
+    <string name="prayer_latin">Em latim</string>
+    <string name="prayer_origin">Origem</string>
+    <string name="back_to_prayers">Voltar às orações</string>
+
+    <string name="favorites_title">Favoritos</string>
+    <string name="favorites_invite">Entre para guardar seus favoritos.</string>
+    <string name="favorites_loading">Carregando os favoritos…</string>
+    <string name="favorites_empty">Nenhum favorito ainda. Use o botão Favoritar numa lição, na biblioteca, no glossário ou na linha do tempo.</string>
+    <string name="favorite_unavailable">Indisponível: este item saiu do conteúdo</string>
+    <string name="favorite_remove">Remover %1$s dos favoritos</string>
+    <string name="favorite_action">Favoritar</string>
+    <string name="favorite_pressed">Favoritado</string>
+    <string name="favorite_sign_in">Entre para favoritar</string>
+    <string name="favorite_error">Não foi possível atualizar o favorito.</string>
+
+    <string name="report_action">Reportar um problema</string>
+    <string name="report_kind_label">Tipo do problema</string>
+    <string name="report_body_label">O que está errado?</string>
+    <string name="report_email_label">E-mail para retorno (opcional)</string>
+    <string name="report_privacy">Usamos o que você escrever só para revisar o conteúdo. O e-mail é opcional, só o autor o vê e serve apenas para responder. Se você estiver conectado, o reporte fica ligado à sua conta.</string>
+    <string name="report_send">Enviar reporte</string>
+    <string name="report_sending">Enviando…</string>
+    <string name="report_sent">Reporte enviado. Obrigado!</string>
+    <string name="report_error_400">Confira o texto (até 2000 caracteres) e o e-mail e tente de novo.</string>
+    <string name="report_error_404">Este conteúdo não foi encontrado para reporte.</string>
 </resources>

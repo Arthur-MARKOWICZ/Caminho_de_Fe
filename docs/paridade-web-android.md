@@ -20,3 +20,33 @@ Qualquer outra diferença deve ser tratada como lacuna de paridade, não como de
 
 - Ao propor ou revisar uma change que toca o fluxo de aprendiz, confira se o outro cliente foi coberto ou se há exceção explícita registrada.
 - O checklist rota-web → tela-Android (entregue na change 3 da issue 76) é o inventário de referência; atualize-o junto com qualquer rota nova.
+
+## Checklist rota-web → tela-Android
+
+Inventário de `web/src/App.tsx`. Uma rota nova da web sem linha aqui é lacuna de paridade. As telas de conteúdo abrem dentro da pilha da aba que as abriu.
+
+| Rota web | Tela Android |
+|---|---|
+| `/` | Início (aba Início) |
+| `/entrar` | Entrar |
+| `/criar-conta` | Criar conta |
+| `/revisar` | Revisar (aba) |
+| `/favoritos` | Favoritos (aba) |
+| `/privacidade` | Exceção: abre a página do site no navegador (link "Privacidade" na Conta e no rodapé do Início) |
+| `/busca` | Busca (aba) |
+| `/biblioteca` | Biblioteca (aba) |
+| `/biblioteca/:entryId` | Verbete |
+| `/glossario/:termId?` | Glossário (abre e expande o termo, quando há id) |
+| `/linha-do-tempo` | Linha do tempo |
+| `/linha-do-tempo/:eventId` | Acontecimento |
+| `/oracoes` | Orações |
+| `/oracoes/:prayerId` | Oração |
+| `/trilhas/:trailId` | Trilha |
+| `/trilhas/:trailId/cursos/:courseId` | Curso |
+| `/trilhas/:trailId/cursos/:courseId/modulos/:moduleId` | Módulo |
+| `/trilhas/:trailId/cursos/:courseId/modulos/:moduleId/licoes/:lessonId` | Lição |
+| `/trilhas/:trailId/cursos/:courseId/modulos/:moduleId/licoes/:lessonId/quiz` | Quiz e resultado |
+| `/admin/*` | Exceção: só na web (decidido na issue 76) |
+| `*` | "Página não encontrada" (qualquer caminho interno desconhecido) |
+
+Lacunas conhecidas (a registrar em change própria): "Reportar um problema" não existe para orações na web nem no contrato (`ReportKind` não tem oração), então o app também não oferece; a faixa de séculos da Linha do tempo e o histórico de tentativas do quiz ("Suas tentativas") ainda não têm equivalente no app.
