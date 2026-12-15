@@ -13,6 +13,7 @@ data/*.sqlite*
 
 # Android
 android/local.properties
+android/.env
 android/.gradle/
 android/build/
 android/*/build/

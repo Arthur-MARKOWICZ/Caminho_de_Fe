@@ -1,6 +1,13 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+}
+
+// Endereços da API vêm de android/.env (ver .env.example); sem o arquivo valem os padrões.
+val env = Properties().apply {
+    rootProject.file(".env").takeIf { it.exists() }?.reader()?.use { load(it) }
 }
 
 android {
@@ -23,10 +30,10 @@ android {
     buildTypes {
         debug {
             // Emulador chega ao backend local pelo 10.0.2.2.
-            buildConfigField("String", "API_URL", "\"http://10.0.2.2:8080\"")
+            buildConfigField("String", "API_URL", "\"${env.getProperty("API_URL_DEBUG", "http://10.0.2.2:8080")}\"")
         }
         release {
-            buildConfigField("String", "API_URL", "\"https://caminho-de-fe.arthurmlopes.systems\"")
+            buildConfigField("String", "API_URL", "\"${env.getProperty("API_URL_RELEASE", "https://caminho-de-fe.arthurmlopes.systems")}\"")
             isMinifyEnabled = false
         }
     }
