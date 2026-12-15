@@ -54,12 +54,13 @@ Cada arquivo do pacote vira um item no PostgreSQL, identificado pelo caminho (`l
 | Comando | O que faz |
 |---|---|
 | `server content seed --dir content` | Importa o pacote num banco sem conteúdo. Valida tudo antes e recusa um banco que já tem conteúdo. |
+| `server content seed --add-missing --dir content` | Adiciona e publica só os documentos cujo caminho o banco ainda não tem; não altera, republica nem despublica nada existente (nem versões editadas no admin). Valida o pacote e o resultado antes de gravar; não combina com `--replace`. É o que o deploy roda a cada vez. Imprime quantos itens foram adicionados e quantos já existiam. |
 | `server content seed --replace --dir content` | Torna o conteúdo publicado igual ao pacote: versão nova só para o que mudou, despublica o que sumiu e mantém o histórico. Imprime quantos itens foram adicionados, alterados, despublicados e mantidos. |
 | `server content export --dir saida` | Escreve o conteúdo publicado em arquivos, no formato de `content/` (byte a byte), num diretório vazio. Não muda o banco. |
 
 Com `go run`, troque `server` por `go run ./backend/cmd/server`. Todos usam `-database-url`/`DATABASE_URL`.
 
-Depois de editar `content/`, rode `content seed --replace` e mande `SIGHUP` ao servidor (`kill -HUP <pid>`) para ele recarregar sem reiniciar. Um conteúdo inválido não é aplicado: o servidor registra o erro e continua servindo o anterior.
+Documentos novos entram com `content seed --add-missing`. Depois de editar um documento que já existe em `content/`, rode `content seed --replace` e mande `SIGHUP` ao servidor (`kill -HUP <pid>`) para ele recarregar sem reiniciar. Um conteúdo inválido não é aplicado: o servidor registra o erro e continua servindo o anterior.
 
 > `--replace` é a ponte de carga em lote. A edição do dia a dia passa pela área admin e pela API (seção [Autoria de conteúdo](#autoria-de-conteúdo-cms)); `content export` gera os arquivos para backup e para o Git.
 

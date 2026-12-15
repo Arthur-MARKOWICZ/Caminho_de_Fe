@@ -174,6 +174,63 @@ func (s *Store) Replace(ctx context.Context, dir string) (Report, error) {
 	return report, nil
 }
 
+// AddMissing validates the package in dir and, in one transaction, imports
+// and publishes only the documents whose path has no item (published or
+// not). Existing items are never touched. Before committing it validates the
+// resulting published set with the package validation the admin publish and
+// unpublish also run (not the per-document publish criteria: the repository
+// package is already fully published); on failure nothing is written. Report.Added counts new items and Report.Unchanged the ones that
+// already existed.
+func (s *Store) AddMissing(ctx context.Context, dir string) (Report, error) {
+	docs, err := readPackage(dir)
+	if err != nil {
+		return Report{}, err
+	}
+	var report Report
+	err = s.inTx(ctx, func(q *db.Queries) error {
+		rows, err := q.ListContentItemsWithLatest(ctx)
+		if err != nil {
+			return fmt.Errorf("list content items: %w", err)
+		}
+		existing := make(map[string]bool, len(rows))
+		for _, row := range rows {
+			existing[row.Path] = true
+		}
+		at := now()
+		var added []string
+		for _, doc := range docs {
+			if existing[doc.path] {
+				report.Unchanged++
+				continue
+			}
+			if err := q.InsertContentItem(ctx, db.InsertContentItemParams{Path: doc.path, CreatedAt: at}); err != nil {
+				return fmt.Errorf("insert %s: %w", doc.path, err)
+			}
+			if err := addAndPublish(ctx, q, doc, originSeed, at); err != nil {
+				return err
+			}
+			added = append(added, doc.path)
+		}
+		report.Added = len(added)
+		if len(added) == 0 {
+			return nil
+		}
+		candidate, err := publishedFS(ctx, q)
+		if err != nil {
+			return err
+		}
+		// Same package validation the admin publish and unpublish run before commit.
+		if issues := contentruntime.ValidatePackage(candidate); len(issues) > 0 {
+			return fmt.Errorf("published content would be invalid after adding %d document(s): %s (%s)", len(added), issues[0].Message, issues[0].Code)
+		}
+		return nil
+	})
+	if err != nil {
+		return Report{}, err
+	}
+	return report, nil
+}
+
 // Export writes the published version of every item to dir, at the item's
 // path. dir must be empty or not exist. The database is only read.
 func (s *Store) Export(ctx context.Context, dir string) error {

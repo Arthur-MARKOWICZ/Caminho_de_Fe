@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -448,4 +449,97 @@ func TestExportRoundTripsRepositoryPackage(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertSameTree(t, dir, out)
+}
+
+const newPrayer = "---\nid: nova\ntitle: Nova\nresumo: Oração nova.\nnatureza: interpretativa\n%s---\n\nVerso.\n"
+
+func TestAddMissingAddsOnlyNewAndKeepsTheRest(t *testing.T) {
+	s, q := newStore(t)
+	ctx := context.Background()
+	dir := copyFixture(t)
+	if err := s.Seed(ctx, dir); err != nil {
+		t.Fatal(err)
+	}
+	// Admin edited a published lesson, unpublished a term; an extra item is outside the package.
+	edited := mustRead(t, filepath.Join(dir, "lessons", "explorar-o-catalogo.md")) + "\nEditado no admin.\n"
+	if err := addAndPublish(ctx, q, document{path: "lessons/explorar-o-catalogo.md", body: edited}, originAPI, now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := unpublish(ctx, q, "glossary/trilha.md"); err != nil {
+		t.Fatal(err)
+	}
+	if err := q.InsertContentItem(ctx, db.InsertContentItemParams{Path: "glossary/so-no-banco.md", CreatedAt: now()}); err != nil {
+		t.Fatal(err)
+	}
+	if err := addAndPublish(ctx, q, document{path: "glossary/so-no-banco.md", body: strings.ReplaceAll(mustRead(t, filepath.Join(dir, "glossary", "modulo.md")), "id: modulo", "id: so-no-banco")}, originAPI, now()); err != nil {
+		t.Fatal(err)
+	}
+	writeAt(t, dir, "prayers/nova.md", fmt.Sprintf(newPrayer, ""))
+	before := publishedPaths(t, s)
+
+	report, err := s.AddMissing(ctx, dir)
+	if err != nil {
+		t.Fatalf("AddMissing: %v", err)
+	}
+	if report.Added != 1 || report.Unchanged < 1 {
+		t.Fatalf("report = %+v, want 1 added", report)
+	}
+	got := publishedPaths(t, s)
+	if len(got) != len(before)+1 || got["prayers/nova.md"] == "" {
+		t.Fatalf("published %d, want %d with the new prayer", len(got), len(before)+1)
+	}
+	if got["lessons/explorar-o-catalogo.md"] != edited {
+		t.Error("edited lesson was changed")
+	}
+	if _, ok := got["glossary/trilha.md"]; ok {
+		t.Error("unpublished term was republished")
+	}
+	if _, ok := got["glossary/so-no-banco.md"]; !ok {
+		t.Error("item absent from the package was unpublished")
+	}
+	if n := len(versions(t, q, "lessons/explorar-o-catalogo.md")); n != 2 {
+		t.Errorf("edited lesson has %d versions, want 2", n)
+	}
+	if v := versions(t, q, "prayers/nova.md"); len(v) != 1 || v[0].Origin != originSeed {
+		t.Errorf("new prayer versions = %+v, want one with origin seed", v)
+	}
+
+	again, err := s.AddMissing(ctx, dir)
+	if err != nil || again.Added != 0 {
+		t.Fatalf("second run = %+v, %v, want nothing added", again, err)
+	}
+}
+
+func TestAddMissingOnEmptyDatabaseIsTheFirstSeed(t *testing.T) {
+	s, _ := newStore(t)
+	dir := fixtureDir(t)
+	report, err := s.AddMissing(context.Background(), dir)
+	if err != nil || report.Added == 0 || report.Unchanged != 0 {
+		t.Fatalf("AddMissing = %+v, %v", report, err)
+	}
+	if got := len(publishedPaths(t, s)); got != report.Added {
+		t.Fatalf("published %d, want %d", got, report.Added)
+	}
+}
+
+func TestAddMissingWritesNothingWhenResultBreaksARule(t *testing.T) {
+	s, q := newStore(t)
+	ctx := context.Background()
+	dir := copyFixture(t)
+	if err := s.Seed(ctx, dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := unpublish(ctx, q, "glossary/trilha.md"); err != nil {
+		t.Fatal(err)
+	}
+	// Valid against the package files, broken against the database (term not published).
+	writeAt(t, dir, "prayers/nova.md", fmt.Sprintf(newPrayer, "relacionados:\n  - glossary:trilha\n"))
+	before, _ := q.CountContentItems(ctx)
+
+	if _, err := s.AddMissing(ctx, dir); err == nil || !strings.Contains(err.Error(), "would be invalid") {
+		t.Fatalf("AddMissing err = %v, want a post-import validation failure", err)
+	}
+	if after, _ := q.CountContentItems(ctx); after != before {
+		t.Fatalf("items %d -> %d, want nothing written", before, after)
+	}
 }

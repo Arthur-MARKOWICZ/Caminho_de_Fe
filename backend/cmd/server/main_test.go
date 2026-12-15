@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"fmt"
 	"io"
+	"io/fs"
 	"net"
 	"net/http"
 	"os"
@@ -16,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"caminho-de-fe/backend/internal/contentstore"
 	"caminho-de-fe/backend/internal/db"
 	"caminho-de-fe/backend/internal/db/dbtest"
 
@@ -333,5 +335,47 @@ func TestReportsCommandIsGone(t *testing.T) {
 	var stderr bytes.Buffer
 	if code := run(context.Background(), []string{"reports", "list"}, io.Discard, &stderr); code != 2 || !strings.Contains(stderr.String(), "uso:") {
 		t.Fatalf("exit = %d, stderr = %q; want 2 with usage", code, stderr.String())
+	}
+}
+
+func TestSeedAddMissingCommand(t *testing.T) {
+	url := dbtest.Config(t).URL
+	dir := fixtureDir(t)
+
+	code, out, stderr := runArgs(t, "content", "seed", "--add-missing", "--dir", dir, "-database-url", url)
+	if code != 0 || !strings.Contains(out, "adicionados: ") || strings.Contains(out, "adicionados: 0") {
+		t.Fatalf("add-missing on empty = %d, out %q, stderr %q", code, out, stderr)
+	}
+	code, out, stderr = runArgs(t, "content", "seed", "--add-missing", "--dir", dir, "-database-url", url)
+	if code != 0 || !strings.Contains(out, "adicionados: 0") {
+		t.Fatalf("second add-missing = %d, out %q, stderr %q", code, out, stderr)
+	}
+	if code, _, stderr := runArgs(t, "content", "seed", "--dir", dir, "-database-url", url); code == 0 || !strings.Contains(stderr, "--replace") {
+		t.Fatalf("plain seed on content = %d, %q; want refusal", code, stderr)
+	}
+}
+
+func TestSeedAddMissingAndReplaceAreExclusive(t *testing.T) {
+	url := dbtest.Config(t).URL
+	code, _, stderr := runArgs(t, "content", "seed", "--add-missing", "--replace", "--dir", fixtureDir(t), "-database-url", url)
+	if code == 0 || !strings.Contains(stderr, "--add-missing") {
+		t.Fatalf("both flags = %d, %q; want refusal", code, stderr)
+	}
+	sqlDB, err := db.Open(context.Background(), dbtest.Config(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sqlDB.Close()
+	if n, _ := contentstore.New(sqlDB).Published(context.Background()); n != nil {
+		published := 0
+		_ = fs.WalkDir(n, ".", func(_ string, d fs.DirEntry, err error) error {
+			if err == nil && !d.IsDir() {
+				published++
+			}
+			return nil
+		})
+		if published != 0 {
+			t.Fatalf("both-flags run wrote %d documents", published)
+		}
 	}
 }
