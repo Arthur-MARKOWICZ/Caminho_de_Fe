@@ -99,6 +99,7 @@ jobs:
             cd "${{ env.DEPLOY_COMPOSE_PATH }}"
             export IMAGE="${{ steps.meta.outputs.image_sha }}"
             docker compose -f compose.prod.yaml --env-file "${{ env.DEPLOY_ENV_FILE }}" pull
+            docker compose -f compose.prod.yaml --env-file "${{ env.DEPLOY_ENV_FILE }}" run --rm app content seed --add-missing --dir /app/content
             docker compose -f compose.prod.yaml --env-file "${{ env.DEPLOY_ENV_FILE }}" up -d
         env:
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}

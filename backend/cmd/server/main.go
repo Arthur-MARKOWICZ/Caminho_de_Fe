@@ -26,7 +26,8 @@ import (
 
 const usage = `uso:
   server [flags]                               sobe o Caminhos da Fé
-  server content seed [--replace] --dir DIR    importa o pacote de conteúdo para o banco
+  server content seed [--replace | --add-missing] --dir DIR
+                                               importa o pacote de conteúdo para o banco
   server content export --dir DIR              exporta o conteúdo publicado para arquivos
   server admin promote --email E-MAIL          torna a conta administradora
   server admin demote --email E-MAIL           devolve a conta ao papel de aprendiz (recusa o último admin)
@@ -219,8 +220,9 @@ func runContent(ctx context.Context, args []string, stdout, stderr io.Writer) in
 	fs := flag.NewFlagSet("content "+sub, flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	dir := fs.String("dir", "", "diretório do pacote de conteúdo")
-	replace := false
+	replace, addMissing := false, false
 	if sub == "seed" {
+		fs.BoolVar(&addMissing, "add-missing", false, "só adiciona os documentos que o banco não tem (nada existente é alterado)")
 		fs.BoolVar(&replace, "replace", false, "atualiza um banco que já tem conteúdo (versões novas só para o que mudou)")
 	}
 	store := dbFlags(fs)
@@ -238,6 +240,11 @@ func runContent(ctx context.Context, args []string, stdout, stderr io.Writer) in
 		return 2
 	}
 
+	if replace && addMissing {
+		fmt.Fprintln(stderr, "content seed: --replace e --add-missing não podem ser combinadas")
+		return 2
+	}
+
 	sqlDB, err := db.Open(ctx, store())
 	if err != nil {
 		fmt.Fprintf(stderr, "content %s: %v\n", sub, err)
@@ -251,6 +258,12 @@ func runContent(ctx context.Context, args []string, stdout, stderr io.Writer) in
 		err = cs.Export(ctx, *dir)
 		if err == nil {
 			fmt.Fprintf(stdout, "conteúdo publicado exportado para %s\n", *dir)
+		}
+	case addMissing:
+		var report contentstore.Report
+		report, err = cs.AddMissing(ctx, *dir)
+		if err == nil {
+			fmt.Fprintf(stdout, "adicionados: %d, já existentes: %d\n", report.Added, report.Unchanged)
 		}
 	case replace:
 		var report contentstore.Report

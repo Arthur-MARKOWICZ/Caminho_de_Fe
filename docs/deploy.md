@@ -43,7 +43,13 @@ Arquivos no repo: `compose.prod.yaml`, `deploy/nginx/caminho-de-fe.conf`, `deplo
    docker compose -f compose.prod.yaml --env-file /etc/caminhos-da-fe/env pull
    docker compose -f compose.prod.yaml --env-file /etc/caminhos-da-fe/env up -d
    ```
-5. **Seed de conteúdo** (primeira vez, ou quando o pacote editorial mudar):
+5. **Seed de conteúdo**: o deploy (GitHub Actions) roda `content seed --add-missing` a cada vez, entre o `pull` e o `up -d`: só entram os documentos do pacote que o banco ainda não tem (nada existente é alterado, republicado ou despublicado), e uma falha aborta o deploy antes de trocar os containers. Na primeira vez, num banco vazio, o mesmo comando faz o seed inicial:
+   ```bash
+   docker compose -f compose.prod.yaml --env-file /etc/caminhos-da-fe/env run --rm app \
+     content seed --add-missing --dir /app/content
+   ```
+   Se o import falhar, o deploy para antes de trocar os containers e o erro aparece no log do passo "Deploy on VPS over SSH". O comando valida todo o conteúdo publicado depois de adicionar os documentos novos, então um conteúdo que já está quebrado no banco (por exemplo um termo despublicado no admin que outros itens ainda relacionam) também o faz falhar: corrija no admin ou com `--replace` e rode o deploy de novo (`workflow_dispatch`).
+   `--replace` só é necessário para **editar documentos que já existem** em produção (ele sobrescreve versões editadas no admin e despublica o que não está no pacote), e então manualmente:
    ```bash
    docker compose -f compose.prod.yaml --env-file /etc/caminhos-da-fe/env run --rm app \
      content seed --replace --dir /app/content
@@ -123,7 +129,7 @@ Logs de acesso HTTP na borda ficam no nginx do host (fora deste compose).
 
 - Volume Docker `pgdata` (definido em `compose.prod.yaml`): conteúdo editorial publicado, contas, sessões e progresso.
 - Backup offsite **não** faz parte deste procedimento (issue 05).
-- Seed/reseed: subcomando `content seed` no container `app` (ver bootstrap).
+- Seed/reseed: subcomando `content seed` no container `app` (ver bootstrap); documentos novos entram sozinhos a cada deploy (`--add-missing`).
 
 ## SEO e prévia de link
 
