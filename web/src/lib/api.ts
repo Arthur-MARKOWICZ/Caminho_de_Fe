@@ -28,6 +28,9 @@ export type GlossaryTerm = components['schemas']['GlossaryTerm']
 export type Timeline = components['schemas']['Timeline']
 export type TimelineEvent = components['schemas']['TimelineEvent']
 export type TimelineEventSummary = components['schemas']['TimelineEventSummary']
+export type Prayer = components['schemas']['Prayer']
+export type PrayerList = components['schemas']['PrayerList']
+export type PrayerSummary = components['schemas']['PrayerSummary']
 export type Favorite = components['schemas']['Favorite']
 export type FavoriteKind = components['schemas']['FavoriteKind']
 export type FavoriteList = components['schemas']['FavoriteList']
@@ -273,6 +276,22 @@ export async function fetchTimelineEvent(id: string): Promise<TimelineEvent> {
     throw new HttpError(response.status, `failed to load timeline event ${id}: ${response.status}`)
   }
   return (await response.json()) as TimelineEvent
+}
+
+export async function fetchPrayers(): Promise<PrayerList> {
+  const response = await apiFetch('/api/v1/prayers')
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to load prayers: ${response.status}`)
+  }
+  return (await response.json()) as PrayerList
+}
+
+export async function fetchPrayer(id: string): Promise<Prayer> {
+  const response = await apiFetch(`/api/v1/prayers/${encodeURIComponent(id)}`)
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to load prayer ${id}: ${response.status}`)
+  }
+  return (await response.json()) as Prayer
 }
 
 export async function fetchFavorites(): Promise<FavoriteList> {

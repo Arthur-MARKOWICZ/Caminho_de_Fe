@@ -519,3 +519,62 @@ func TestContentReloadFailureIsAWarningNotARollback(t *testing.T) {
 		t.Errorf("state = %s; publication was rolled back", got)
 	}
 }
+
+const newPrayerPath = "prayers/nova-oracao.md"
+
+func fullPrayer(summary string) string {
+	return "---\nid: nova-oracao\ntitle: Nova Oração\nresumo: " + summary + "\nnatureza: interpretativa\nclassificacaoTematica: oracao\n" +
+		"dataPublicacao: 2026-01-02\ndataUltimaRevisao: 2026-01-03\nreferencias:\n  - tipo: catecismo\n    citacao: CIC 1\n---\n\nPrimeiro verso,\nsegundo verso.\n"
+}
+
+func TestContentPrayerIsTypedPublishedAndFilteredByType(t *testing.T) {
+	c := newContentRig(t)
+	c.save(t, newPrayerPath, fullPrayer("Oração de teste."), nil)
+	if got := c.state(t, newPrayerPath).Type; got != ContentItemTypePrayer {
+		t.Fatalf("type = %s", got)
+	}
+	c.expect(t, c.call(t, "POST", "/item/submit", newPrayerPath, nil), http.StatusOK)
+	c.expect(t, c.call(t, "POST", "/item/publish", newPrayerPath, nil), http.StatusOK)
+	if rec := c.do("GET", "/api/v1/prayers/nova-oracao", "", nil); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"title":"Nova Oração"`) {
+		t.Fatalf("after publish: %d %s", rec.Code, rec.Body)
+	}
+
+	rec := c.do("GET", contentBase+"/items?type=prayer", "", bearer(c.admin))
+	c.expect(t, rec, http.StatusOK)
+	list := decode[ContentItemList](t, rec.ResponseRecorder)
+	if len(list.Items) == 0 {
+		t.Fatal("no prayers listed")
+	}
+	found := false
+	for _, it := range list.Items {
+		if it.Type != ContentItemTypePrayer {
+			t.Errorf("non-prayer in prayer list: %+v", it)
+		}
+		found = found || it.Path == newPrayerPath && it.State == ContentStatePublished
+	}
+	if !found {
+		t.Errorf("%s not listed as published: %+v", newPrayerPath, list.Items)
+	}
+	c.expect(t, c.do("GET", contentBase+"/items?type=nope", "", bearer(c.admin)), http.StatusBadRequest)
+}
+
+func TestContentPrayerWithoutReferenceIsAPublishPendencyAndBadOneIsRefused(t *testing.T) {
+	c := newContentRig(t)
+	noRefs := "---\nid: nova-oracao\ntitle: Nova Oração\nresumo: R.\nnatureza: interpretativa\n---\n\nVerso.\n"
+	c.save(t, newPrayerPath, noRefs, nil)
+	c.expect(t, c.call(t, "POST", "/item/submit", newPrayerPath, nil), http.StatusOK)
+	rec := c.call(t, "POST", "/item/publish", newPrayerPath, nil)
+	c.expect(t, rec, http.StatusUnprocessableEntity)
+	if e := c.errBody(t, rec); e.Issues == nil || (*e.Issues)[0].Code != "reference_required" || (*e.Issues)[0].Path == nil || *(*e.Issues)[0].Path != newPrayerPath {
+		t.Fatalf("error = %+v", e)
+	}
+
+	// Empty summary: submit is refused naming the prayer.
+	bad := strings.Replace(fullPrayer(`""`), "id: nova-oracao", "id: outra", 1)
+	c.save(t, "prayers/outra.md", bad, nil)
+	rec = c.call(t, "POST", "/item/submit", "prayers/outra.md", nil)
+	c.expect(t, rec, http.StatusUnprocessableEntity)
+	if e := c.errBody(t, rec); e.Issues == nil || (*e.Issues)[0].Path == nil || *(*e.Issues)[0].Path != "prayers/outra.md" {
+		t.Fatalf("error = %+v", e)
+	}
+}

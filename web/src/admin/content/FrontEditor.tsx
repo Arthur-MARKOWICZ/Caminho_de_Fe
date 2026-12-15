@@ -1,10 +1,11 @@
 /**
  * FrontEditor — formulário dos documentos em Markdown com frontmatter: lição,
- * glossário, biblioteca e linha do tempo. A lição tem pré-visualização feita
- * pelo mesmo componente da página pública (LessonArticle).
+ * glossário, biblioteca, linha do tempo e oração. A lição e a oração têm
+ * pré-visualização feita pelo mesmo componente da página pública
+ * (LessonArticle, PrayerArticle).
  *
  * Props
- * - type: 'lesson' | 'glossary' | 'library' | 'timeline'
+ * - type: 'lesson' | 'glossary' | 'library' | 'timeline' | 'prayer'
  * - doc: FrontDoc — documento lido do texto do arquivo.
  * - onDoc: (doc: FrontDoc) => void
  * - issues: ContentIssue[]
@@ -13,6 +14,7 @@
 import { useId, useState } from 'react'
 
 import { LessonArticle } from '@/components/LessonArticle'
+import { PrayerArticle } from '@/components/PrayerArticle'
 
 import type { ContentIssue } from '../adminApi'
 import { previewEditorial, readingMinutes, str, type Data, type FrontDoc, type ItemType } from './documents'
@@ -26,6 +28,7 @@ type FieldDef = {
   hint?: string
   kind?: 'text' | 'multiline' | 'number' | 'boolean'
   optional?: boolean
+  rows?: number
 }
 
 const fieldsByType: Record<string, FieldDef[]> = {
@@ -50,6 +53,26 @@ const fieldsByType: Record<string, FieldDef[]> = {
     { key: 'aproximado', label: 'Data aproximada', kind: 'boolean' },
     { key: 'resumo', label: 'Resumo', kind: 'multiline' },
   ],
+  prayer: [
+    { key: 'title', label: 'Título' },
+    { key: 'resumo', label: 'Resumo', kind: 'multiline' },
+    {
+      key: 'origem',
+      label: 'Origem (Markdown)',
+      hint: 'Só com fonte aprovada; deixe vazio se não houver.',
+      kind: 'multiline',
+      optional: true,
+      rows: 5,
+    },
+    {
+      key: 'latim',
+      label: 'Texto em latim',
+      hint: 'Só com fonte verificada; um verso por linha. Deixe vazio se não houver.',
+      kind: 'multiline',
+      optional: true,
+      rows: 8,
+    },
+  ],
 }
 
 export function FrontEditor({
@@ -69,7 +92,7 @@ export function FrontEditor({
   const checkId = useId()
   const bodyId = useId()
   const data = doc.data
-  const isLesson = type === 'lesson'
+  const hasPreview = type === 'lesson' || type === 'prayer'
 
   function setData(next: Data) {
     onDoc({ ...doc, data: next })
@@ -125,6 +148,7 @@ export function FrontEditor({
                 hint={def.hint}
                 type={def.kind === 'number' ? 'number' : 'text'}
                 multiline={def.kind === 'multiline'}
+                rows={def.rows}
                 value={str(data[def.key])}
                 onChange={(value) => setField(def, value)}
                 issues={issuesFor(issues, def.key)}
@@ -142,7 +166,7 @@ export function FrontEditor({
           <label htmlFor={bodyId} className="type-section text-foreground">
             Texto em Markdown
           </label>
-          {isLesson ? (
+          {hasPreview ? (
             <div className="flex gap-2" role="group" aria-label="Modo do texto">
               <button
                 type="button"
@@ -163,14 +187,28 @@ export function FrontEditor({
             </div>
           ) : null}
         </div>
-        {isLesson && view === 'preview' ? (
-          <div aria-label="Pré-visualização da lição" role="region" className="border-[1.5px] border-border p-4 md:p-8">
-            <LessonArticle
-              title={str(data.title)}
-              bodyMarkdown={doc.body}
-              editorial={previewEditorial(data)}
-              meta={[`${readingMinutes(doc.body)} min`]}
-            />
+        {hasPreview && view === 'preview' ? (
+          <div
+            aria-label={`Pré-visualização d${type === 'prayer' ? 'a oração' : 'a lição'}`}
+            role="region"
+            className="border-[1.5px] border-border p-4 md:p-8"
+          >
+            {type === 'prayer' ? (
+              <PrayerArticle
+                title={str(data.title)}
+                bodyMarkdown={doc.body}
+                latin={str(data.latim)}
+                origin={str(data.origem)}
+                editorial={previewEditorial(data)}
+              />
+            ) : (
+              <LessonArticle
+                title={str(data.title)}
+                bodyMarkdown={doc.body}
+                editorial={previewEditorial(data)}
+                meta={[`${readingMinutes(doc.body)} min`]}
+              />
+            )}
           </div>
         ) : (
           <textarea

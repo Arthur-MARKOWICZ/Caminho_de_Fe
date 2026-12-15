@@ -8,6 +8,7 @@ const kindLabel: Record<RelatedItem['kind'], string> = {
   glossary: 'Glossário',
   library: 'Biblioteca',
   timeline: 'Linha do tempo',
+  prayer: 'Oração',
 }
 
 // RelatedBlock lists the content's related items in the order the API sends.

@@ -199,7 +199,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Busca por palavra-chave em lições, biblioteca, glossário e linha do tempo (sem acento e sem caixa) */
+        /** Busca por palavra-chave em lições, biblioteca, glossário, linha do tempo e orações (sem acento e sem caixa) */
         get: operations["searchContent"];
         put?: never;
         post?: never;
@@ -235,6 +235,40 @@ export interface paths {
         };
         /** Obtém uma entrada da biblioteca pelo identificador */
         get: operations["getLibraryEntry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prayers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista as orações em ordem alfabética, sem o texto */
+        get: operations["getPrayers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/prayers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtém uma oração pelo identificador */
+        get: operations["getPrayer"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1008,6 +1042,29 @@ export interface components {
             bodyMarkdown: string;
             editorial: components["schemas"]["Editorial"];
         };
+        PrayerSummary: {
+            id: string;
+            title: string;
+            summary: string;
+            nature: components["schemas"]["EditorialNature"];
+        };
+        PrayerList: {
+            /** @description Orações em ordem alfabética do título, ignorando acento e maiúscula */
+            prayers: components["schemas"]["PrayerSummary"][];
+        };
+        Prayer: {
+            id: string;
+            title: string;
+            summary: string;
+            /** @description Texto da oração, um verso por linha. */
+            bodyMarkdown: string;
+            /** @description Origem da oração em Markdown; ausente quando o arquivo não a declara. */
+            origin?: string;
+            /** @description Texto da oração em latim, como escrito; ausente quando o arquivo não o declara. */
+            latin?: string;
+            editorial: components["schemas"]["Editorial"];
+            related: components["schemas"]["RelatedItems"];
+        };
         GlossaryTerm: {
             id: string;
             term: string;
@@ -1226,7 +1283,7 @@ export interface components {
             name: string;
         };
         /** @enum {string} */
-        SearchResultKind: "lesson" | "library" | "glossary" | "timeline";
+        SearchResultKind: "lesson" | "library" | "glossary" | "timeline" | "prayer";
         SearchResult: {
             kind: components["schemas"]["SearchResultKind"];
             id: string;
@@ -1237,7 +1294,7 @@ export interface components {
             path: string;
         };
         /** @enum {string} */
-        RelatedKind: "glossary" | "library" | "timeline";
+        RelatedKind: "glossary" | "library" | "timeline" | "prayer";
         RelatedItem: {
             kind: components["schemas"]["RelatedKind"];
             id: string;
@@ -1260,7 +1317,7 @@ export interface components {
          * @description Tipo do documento, deduzido do caminho.
          * @enum {string}
          */
-        ContentItemType: "catalog" | "lesson" | "quiz" | "glossary" | "timeline" | "library" | "library_categories";
+        ContentItemType: "catalog" | "lesson" | "quiz" | "glossary" | "timeline" | "library" | "library_categories" | "prayer";
         /**
          * @description Estado editorial do item. `draft` e `in_review` são da versão em andamento; `published` e `unpublished` valem para o item sem versão em andamento.
          * @enum {string}
@@ -2039,6 +2096,62 @@ export interface operations {
                     /**
                      * @example {
                      *       "error": "library_entry_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getPrayers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Orações carregadas do pacote de conteúdo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrayerList"];
+                };
+            };
+        };
+    };
+    getPrayer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Oração encontrada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Prayer"];
+                };
+            };
+            /** @description Oração não encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "prayer_not_found"
                      *     }
                      */
                     "application/json": components["schemas"]["Error"];

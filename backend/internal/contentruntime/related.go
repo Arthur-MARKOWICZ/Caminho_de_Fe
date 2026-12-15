@@ -5,14 +5,14 @@ import (
 	"strings"
 )
 
-// Related is a link from a lesson, library entry or timeline event to a
-// glossary term, library entry or timeline event. Title and Path are filled
+// Related is a link from a lesson, library entry, timeline event or prayer to
+// a glossary term, library entry, timeline event or prayer. Title and Path are filled
 // by resolveRelated once the whole package is loaded.
 type Related struct {
 	Kind, ID, Title, Path string
 }
 
-// pagePath is the web path of a glossary, library or timeline item.
+// pagePath is the web path of a glossary, library, timeline or prayer item.
 func pagePath(kind, id string) string {
 	switch kind {
 	case KindGlossary:
@@ -21,6 +21,8 @@ func pagePath(kind, id string) string {
 		return "/biblioteca/" + id
 	case KindTimeline:
 		return "/linha-do-tempo/" + id
+	case KindPrayer:
+		return "/oracoes/" + id
 	}
 	return ""
 }
@@ -36,7 +38,7 @@ func parseRelated(raw []string) ([]Related, error) {
 			return nil, fmt.Errorf("relacionados %q is not in the kind:id form", s)
 		}
 		if pagePath(kind, id) == "" {
-			return nil, fmt.Errorf("relacionados %q has invalid kind %q (want glossary, library or timeline)", s, kind)
+			return nil, fmt.Errorf("relacionados %q has invalid kind %q (want glossary, library, timeline or prayer)", s, kind)
 		}
 		if seen[kind+":"+id] {
 			return nil, fmt.Errorf("relacionados %q is duplicate in the same file", s)
@@ -59,6 +61,9 @@ func resolveRelated(p *Package) error {
 	}
 	for _, e := range p.timeline.events {
 		titles[KindTimeline+":"+e.ID] = e.Title
+	}
+	for _, e := range p.prayers.list {
+		titles[KindPrayer+":"+e.ID] = e.Title
 	}
 	resolve := func(file string, refs []Related) ([]Related, error) {
 		out := make([]Related, len(refs))
@@ -91,6 +96,13 @@ func resolveRelated(p *Package) error {
 		}
 		p.timeline.events[i] = e
 		p.timeline.byID[e.ID] = e
+	}
+	for i, e := range p.prayers.list {
+		if e.Related, err = resolve("prayers/"+e.ID+".md", e.Related); err != nil {
+			return err
+		}
+		p.prayers.list[i] = e
+		p.prayers.byID[e.ID] = e
 	}
 	return nil
 }

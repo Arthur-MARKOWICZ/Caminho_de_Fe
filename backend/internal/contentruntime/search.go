@@ -24,9 +24,10 @@ const (
 	KindLibrary  = "library"
 	KindGlossary = "glossary"
 	KindTimeline = "timeline"
+	KindPrayer   = "prayer"
 )
 
-var kindRank = map[string]int{KindLesson: 0, KindLibrary: 1, KindGlossary: 2, KindTimeline: 3}
+var kindRank = map[string]int{KindLesson: 0, KindLibrary: 1, KindGlossary: 2, KindTimeline: 3, KindPrayer: 4}
 
 // SearchResult is one hit; Snippet is plain text in the original spelling.
 type SearchResult struct {
@@ -142,6 +143,9 @@ func buildIndex(p *Package) []searchDoc {
 	}
 	for _, e := range p.timeline.events {
 		add(KindTimeline, e.ID, e.Title, e.Summary, e.BodyMarkdown, pagePath(KindTimeline, e.ID))
+	}
+	for _, e := range p.prayers.list {
+		add(KindPrayer, e.ID, e.Title, e.Summary, e.BodyMarkdown, pagePath(KindPrayer, e.ID))
 	}
 	return docs
 }

@@ -18,6 +18,8 @@ import { LessonPage } from '@/pages/LessonPage'
 import { LibraryEntryPage } from '@/pages/LibraryEntryPage'
 import { LibraryPage } from '@/pages/LibraryPage'
 import { ModulePage } from '@/pages/ModulePage'
+import { PrayerPage } from '@/pages/PrayerPage'
+import { PrayersPage } from '@/pages/PrayersPage'
 import { PrivacyPage } from '@/pages/PrivacyPage'
 import { QuizPage } from '@/pages/QuizPage'
 import { SearchPage } from '@/pages/SearchPage'
@@ -68,6 +70,8 @@ function App() {
               <Route path="glossario/:termId?" element={<GlossaryPage />} />
               <Route path="linha-do-tempo" element={<TimelinePage />} />
               <Route path="linha-do-tempo/:eventId" element={<TimelineEventPage />} />
+              <Route path="oracoes" element={<PrayersPage />} />
+              <Route path="oracoes/:prayerId" element={<PrayerPage />} />
               <Route path="trilhas/:trailId">
                 <Route index element={<TrailPage />} />
                 <Route path="cursos/:courseId">
