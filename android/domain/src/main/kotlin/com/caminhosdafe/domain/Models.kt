@@ -2,7 +2,7 @@ package com.caminhosdafe.domain
 
 data class Account(val id: String, val email: String)
 
-data class Lesson(val id: String, val title: String, val readingMinutes: Int)
+data class Lesson(val id: String, val title: String, val readingMinutes: Int, val hasQuiz: Boolean = false)
 data class Module(val id: String, val title: String, val lessons: List<Lesson>)
 data class Course(val id: String, val title: String, val modules: List<Module>)
 data class Trail(val id: String, val title: String, val courses: List<Course>)

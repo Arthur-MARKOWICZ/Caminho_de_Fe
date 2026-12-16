@@ -61,15 +61,6 @@ fun LoadingSkeleton(label: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ComingSoon(title: String, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineLarge)
-        Text(stringResource(R.string.coming_soon).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-        Text(stringResource(R.string.coming_soon_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
 fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Button(
         onClick, modifier.fillMaxWidth().height(MinTarget), enabled = enabled,
@@ -79,9 +70,9 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 }
 
 @Composable
-fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     OutlinedButton(
-        onClick, modifier.fillMaxWidth().height(MinTarget), shape = RoundedCornerShape(0.dp),
+        onClick, modifier.fillMaxWidth().height(MinTarget), enabled = enabled, shape = RoundedCornerShape(0.dp),
         border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.onBackground),
     ) { Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground) }
 }

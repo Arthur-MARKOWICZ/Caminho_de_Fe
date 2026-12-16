@@ -4,8 +4,10 @@ import com.caminhosdafe.api.apis.DefaultApi
 import com.caminhosdafe.api.infrastructure.HttpResponse
 import com.caminhosdafe.api.models.Credentials
 import com.caminhosdafe.domain.Account
-import com.caminhosdafe.domain.Catalog
-import com.caminhosdafe.domain.Progress
+import com.caminhosdafe.api.models.QuizAnswer
+import com.caminhosdafe.api.models.QuizAttemptSubmission
+import com.caminhosdafe.api.models.ReportSubmission
+import com.caminhosdafe.domain.*
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.DefaultRequest
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -69,6 +71,52 @@ class AppRepository(
 
     suspend fun favoriteCount(): Outcome<Int> = call(RETRIES, api::listFavorites) { it.favorites.size }
 
+    /** Sobe a cada mudança de progresso ou de favoritos; telas que mostram isso recarregam ao ver o número mudar. */
+    private val _revision = MutableStateFlow(0)
+    val revision: StateFlow<Int> = _revision
+
+    private suspend fun <R> Outcome<R>.refreshing(): Outcome<R> = also { if (it is Outcome.Ok) _revision.value++ }
+
+    suspend fun lesson(id: String): Outcome<LessonContent> = call(RETRIES, { api.getLesson(id) }) { it.toDomain() }
+
+    suspend fun quiz(id: String): Outcome<Quiz> = call(RETRIES, { api.getQuiz(id) }) { it.toDomain() }
+
+    /** Envia todas as respostas de uma vez; sem sessão a tentativa é corrigida mas não salva. */
+    suspend fun submitAttempt(quizId: String, answers: List<Pair<String, String>>): Outcome<AttemptResult> =
+        call(0, { api.submitQuizAttempt(quizId, QuizAttemptSubmission(answers.map { QuizAnswer(it.first, it.second) })) }) { it.toDomain() }.refreshing()
+
+    /** 409 quer dizer que a lição só se conclui pelo quiz. */
+    suspend fun completeLesson(id: String): Outcome<Unit> = callNoBody(0) { api.completeLesson(id) }.refreshing()
+
+    suspend fun putActivity(path: ActivityPath): Outcome<Unit> =
+        callNoBody(0) { api.putActivity(com.caminhosdafe.api.models.ActivityPath(path.trailId, path.courseId, path.moduleId, path.lessonId)) }.refreshing()
+
+    suspend fun search(query: String): Outcome<SearchResults> = call(RETRIES, { api.searchContent(query) }) { it.toDomain() }
+
+    suspend fun library(): Outcome<Library> = call(RETRIES, api::getLibrary) { it.toDomain() }
+
+    suspend fun libraryEntry(id: String): Outcome<LibraryEntry> = call(RETRIES, { api.getLibraryEntry(id) }) { it.toDomain() }
+
+    suspend fun prayers(): Outcome<List<PrayerItem>> = call(RETRIES, api::getPrayers) { it.toDomain() }
+
+    suspend fun prayer(id: String): Outcome<Prayer> = call(RETRIES, { api.getPrayer(id) }) { it.toDomain() }
+
+    suspend fun glossary(): Outcome<List<GlossaryTerm>> = call(RETRIES, api::getGlossary) { it.toDomain() }
+
+    suspend fun timeline(): Outcome<List<TimelineItem>> = call(RETRIES, api::getTimeline) { it.toDomain() }
+
+    suspend fun timelineEvent(id: String): Outcome<TimelineEvent> = call(RETRIES, { api.getTimelineEvent(id) }) { it.toDomain() }
+
+    suspend fun favorites(): Outcome<List<Favorite>> = call(RETRIES, api::listFavorites) { r -> r.favorites.map { it.toDomain() } }
+
+    suspend fun addFavorite(kind: FavoriteKind, id: String): Outcome<Unit> = callNoBody(0) { api.addFavorite(kind.toDto(), id) }.refreshing()
+
+    suspend fun removeFavorite(kind: FavoriteKind, id: String): Outcome<Unit> = callNoBody(0) { api.removeFavorite(kind.toDto(), id) }.refreshing()
+
+    /** Vale para visitantes também; 400 e 404 chegam em [Outcome.Failed.status] para a tela explicar. */
+    suspend fun report(kind: ReportKind, id: String, problem: ReportProblem, body: String, email: String?): Outcome<Unit> =
+        callNoBody(0) { api.submitReport(ReportSubmission(kind.toDto(), id, problem.toDto(), body, email?.takeIf { it.isNotBlank() })) }
+
     private suspend fun authenticate(request: suspend () -> HttpResponse<com.caminhosdafe.api.models.Account>): Outcome<Unit> {
         val outcome = call(0, request) { it }
         if (outcome is Outcome.Failed) return outcome
@@ -81,12 +129,19 @@ class AppRepository(
     }
 
     /** Sem repetir em 4xx; em 5xx e sem conexão repete até [retries] vezes (mesma regra da web). */
-    private suspend fun <T : Any, R> call(retries: Int, block: suspend () -> HttpResponse<T>, map: suspend (T) -> R): Outcome<R> {
+    private suspend fun <T : Any, R> call(retries: Int, block: suspend () -> HttpResponse<T>, map: suspend (T) -> R): Outcome<R> =
+        request(retries, block) { map(it.body()) }
+
+    /** Respostas sem corpo (204): não lê o corpo. */
+    private suspend fun callNoBody(retries: Int, block: suspend () -> HttpResponse<Unit>): Outcome<Unit> =
+        request(retries, block) { }
+
+    private suspend fun <T : Any, R> request(retries: Int, block: suspend () -> HttpResponse<T>, read: suspend (HttpResponse<T>) -> R): Outcome<R> {
         var status: Int? = null
         for (attempt in 0..retries) {
             try {
                 val response = block()
-                if (response.success) return Outcome.Ok(map(response.body()))
+                if (response.success) return Outcome.Ok(read(response))
                 status = response.status
                 if (status == 401) {
                     tokens.clear()

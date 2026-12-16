@@ -109,9 +109,10 @@ class AppTest {
     @Test fun barOpensEachDestinationAndKeepsTheBar() {
         rule.show(fake)
         rule.await("TRILHAS")
-        for (tab in listOf("Busca", "Revisar", "Biblioteca", "Favoritos")) {
+        for ((tab, marker) in listOf("Busca" to "Digite ao menos 2 caracteres para buscar.", "Revisar" to "Para revisar", "Biblioteca" to "Linha do tempo", "Favoritos" to "Entre para guardar seus favoritos.")) {
             rule.onNode(hasText(tab) and isSelectable()).performClick()
-            rule.await("EM BREVE")
+            rule.await(marker)
+            rule.missing("EM BREVE")
             for (item in listOf("Início", "Busca", "Revisar", "Biblioteca", "Favoritos")) {
                 rule.onNode(hasText(item) and isSelectable()).assertIsDisplayed()
             }
@@ -122,7 +123,7 @@ class AppTest {
         rule.show(fake)
         rule.await("TRILHAS")
         rule.onNode(hasText("Busca") and isSelectable()).performClick()
-        rule.await("EM BREVE")
+        rule.await("Digite ao menos 2 caracteres para buscar.")
         rule.back()
         rule.await("TRILHAS")
     }
@@ -295,14 +296,14 @@ class AppTest {
         rule.show(fake)
         rule.await("1 lição para revisar · Lição A (0/2)", substring = true)
         rule.tap("Revisar →")
-        rule.await("EM BREVE")
+        rule.await("Reprovado · melhor resultado 0/2")
     }
 
-    @Test fun trailRowOpensPlaceholder() {
+    @Test fun trailRowOpensTheTrailScreen() {
         rule.show(fake)
         rule.await("TRILHAS")
         rule.onAllNodesWithText("Fundamentos").onLast().performClick()
-        rule.await("EM BREVE")
+        rule.await("1 módulo · 2 lições.")
     }
 
     // ---- 8 conta

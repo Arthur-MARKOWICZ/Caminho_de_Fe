@@ -13,7 +13,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.caminhosdafe.app.R
+import com.caminhosdafe.app.ui.LocalOpen
 import com.caminhosdafe.app.ui.PrimaryButton
+import com.caminhosdafe.app.ui.PrivacyLink
 import com.caminhosdafe.app.ui.SecondaryButton
 import com.caminhosdafe.data.AppRepository
 import com.caminhosdafe.data.SessionState
@@ -23,7 +25,8 @@ import kotlinx.coroutines.withContext
 
 /** Conta: e-mail e "Sair"; sem sessão, as entradas de entrar e criar conta. Sem atalho de admin. */
 @Composable
-fun AccountScreen(repo: AppRepository, onSignIn: () -> Unit, onSignUp: () -> Unit, onSignedOut: () -> Unit) {
+fun AccountScreen(repo: AppRepository, onSignedOut: () -> Unit) {
+    val open = LocalOpen.current
     val session by repo.session.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
@@ -38,9 +41,10 @@ fun AccountScreen(repo: AppRepository, onSignIn: () -> Unit, onSignUp: () -> Uni
             }
             else -> {
                 Text(stringResource(R.string.account_signed_out_lead), style = MaterialTheme.typography.bodyMedium)
-                PrimaryButton(stringResource(R.string.sign_in), onSignIn)
-                SecondaryButton(stringResource(R.string.sign_up), onSignUp)
+                PrimaryButton(stringResource(R.string.sign_in), { open("/entrar") })
+                SecondaryButton(stringResource(R.string.sign_up), { open("/criar-conta") })
             }
         }
+        PrivacyLink()
     }
 }

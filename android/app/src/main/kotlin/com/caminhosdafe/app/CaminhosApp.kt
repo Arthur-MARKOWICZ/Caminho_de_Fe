@@ -18,6 +18,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -32,21 +37,29 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import com.caminhosdafe.app.screens.AccountScreen
 import com.caminhosdafe.app.screens.AuthMode
 import com.caminhosdafe.app.screens.AuthScreen
 import com.caminhosdafe.app.screens.HomeScreen
-import com.caminhosdafe.app.ui.ComingSoon
+import com.caminhosdafe.app.screens.*
+import com.caminhosdafe.app.ui.LocalOpen
+import com.caminhosdafe.app.ui.NotFound
 import com.caminhosdafe.app.ui.ErrorState
 import com.caminhosdafe.data.AppRepository
 import com.caminhosdafe.data.Outcome
 import com.caminhosdafe.data.SessionState
 import com.caminhosdafe.domain.FailureKind
+import com.caminhosdafe.domain.ActivityPath
+import com.caminhosdafe.domain.LinkTarget
 import com.caminhosdafe.domain.failureKindOf
+import com.caminhosdafe.domain.privacyUrl
+import com.caminhosdafe.domain.resolveLink
 
-/** Cada aba tem o seu grafo (e a sua pilha); Busca, Revisar, Biblioteca e Favoritos são "em breve". */
+/** Cada aba tem o seu grafo (e a sua pilha); as telas de conteúdo abertas de uma aba ficam na pilha dela. */
 private enum class Tab(val graph: String, val start: String, val label: Int) {
     Home("inicio", "inicio/home", R.string.tab_home),
     Search("busca", "busca/inicio", R.string.tab_search),
@@ -55,10 +68,8 @@ private enum class Tab(val graph: String, val start: String, val label: Int) {
     Favorites("favoritos", "favoritos/inicio", R.string.tab_favorites),
 }
 
-private const val SOON = "inicio/em-breve/{title}"
-
 @Composable
-fun CaminhosApp(repo: AppRepository) {
+fun CaminhosApp(repo: AppRepository, openUrl: ((String) -> Unit)? = null) {
     val session by repo.session.collectAsStateWithLifecycle()
     var failure by remember { mutableStateOf<FailureKind?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -71,7 +82,7 @@ fun CaminhosApp(repo: AppRepository) {
     }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        if (session is SessionState.Loading) Opening(failure) { attempt++ } else Shell(repo)
+        if (session is SessionState.Loading) Opening(failure) { attempt++ } else Shell(repo, openUrl)
     }
 }
 
@@ -95,48 +106,88 @@ private fun Opening(failure: FailureKind?, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun Shell(repo: AppRepository) {
+private fun Shell(repo: AppRepository, openUrl: ((String) -> Unit)?) {
     val nav = rememberNavController()
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = { BottomBar(nav) },
-    ) { padding ->
-        NavHost(nav, startDestination = Tab.Home.graph, modifier = Modifier.padding(padding)) {
-            navigation(startDestination = Tab.Home.start, route = Tab.Home.graph) {
-                composable(Tab.Home.start) {
-                    HomeScreen(
-                        repo,
-                        onSignIn = { nav.navigate("inicio/entrar") },
-                        onSignUp = { nav.navigate("inicio/criar-conta") },
-                        onAccount = { nav.navigate("inicio/conta") },
-                        onSoon = { title -> nav.navigate("inicio/em-breve/${android.net.Uri.encode(title)}") },
-                        onTab = { nav.switchTab(it) },
-                    )
+    val context = LocalContext.current
+    val browser = openUrl ?: { url ->
+        try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: ActivityNotFoundException) {}
+    }
+    // Um só lugar decide o destino de todo link: tela nativa na aba atual, navegador (https) ou "não encontrada".
+    val open: (String) -> Unit = { target ->
+        if (target == "/privacidade") browser(privacyUrl(BuildConfig.API_URL))
+        else when (val link = resolveLink(target)) {
+            is LinkTarget.External -> browser(link.url)
+            is LinkTarget.Native -> nav.openPath(link.path)
+            is LinkTarget.Unknown -> nav.openPath("/nao-encontrada")
+            LinkTarget.Inert -> Unit
+        }
+    }
+    CompositionLocalProvider(LocalOpen provides open) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            bottomBar = { BottomBar(nav) },
+        ) { padding ->
+            NavHost(nav, startDestination = Tab.Home.graph, modifier = Modifier.padding(padding)) {
+                navigation(startDestination = Tab.Home.start, route = Tab.Home.graph) {
+                    composable(Tab.Home.start) { HomeScreen(repo, onAccount = { nav.navigate("inicio/conta") }, onTab = { nav.switchTab(it) }) }
+                    composable("inicio/conta") { AccountScreen(repo, onSignedOut = { nav.popBackStack() }) }
+                    contentRoutes(Tab.Home.graph, repo, nav)
                 }
-                composable("inicio/entrar") {
-                    AuthScreen(AuthMode.SignIn, repo, onDone = { nav.popBackStack() }, onOther = { nav.swapAuth("inicio/entrar", "inicio/criar-conta") })
+                navigation(startDestination = Tab.Search.start, route = Tab.Search.graph) {
+                    composable(Tab.Search.start) { SearchScreen(repo) }
+                    contentRoutes(Tab.Search.graph, repo, nav)
                 }
-                composable("inicio/criar-conta") {
-                    AuthScreen(AuthMode.SignUp, repo, onDone = { nav.popBackStack() }, onOther = { nav.swapAuth("inicio/criar-conta", "inicio/entrar") })
+                navigation(startDestination = Tab.Review.start, route = Tab.Review.graph) {
+                    composable(Tab.Review.start) { ReviewScreen(repo) }
+                    contentRoutes(Tab.Review.graph, repo, nav)
                 }
-                composable("inicio/conta") {
-                    AccountScreen(
-                        repo,
-                        onSignIn = { nav.navigate("inicio/entrar") },
-                        onSignUp = { nav.navigate("inicio/criar-conta") },
-                        onSignedOut = { nav.popBackStack() },
-                    )
+                navigation(startDestination = Tab.Library.start, route = Tab.Library.graph) {
+                    composable(Tab.Library.start) { LibraryScreen(repo) }
+                    contentRoutes(Tab.Library.graph, repo, nav)
                 }
-                composable(SOON, listOf(navArgument("title") { type = NavType.StringType })) { entry ->
-                    ComingSoon(entry.arguments?.getString("title").orEmpty())
-                }
-            }
-            Tab.entries.drop(1).forEach { tab ->
-                navigation(startDestination = tab.start, route = tab.graph) {
-                    composable(tab.start) { ComingSoon(stringResource(tab.label)) }
+                navigation(startDestination = Tab.Favorites.start, route = Tab.Favorites.graph) {
+                    composable(Tab.Favorites.start) { FavoritesScreen(repo) }
+                    contentRoutes(Tab.Favorites.graph, repo, nav)
                 }
             }
         }
+    }
+}
+
+private fun NavBackStackEntry.arg(name: String) = arguments?.getString(name).orEmpty()
+
+private fun lessonAt(e: NavBackStackEntry) = ActivityPath(e.arg("trailId"), e.arg("courseId"), e.arg("moduleId"), e.arg("lessonId"))
+
+/** As rotas do site, repetidas no grafo de cada aba para o conteúdo abrir dentro da pilha de quem o abriu. */
+private fun NavGraphBuilder.contentRoutes(p: String, repo: AppRepository, nav: NavHostController) {
+    val modules = "$p/trilhas/{trailId}/cursos/{courseId}/modulos/{moduleId}"
+    composable("$p/trilhas/{trailId}") { TrailScreen(repo, it.arg("trailId")) }
+    composable("$p/trilhas/{trailId}/cursos/{courseId}") { CourseScreen(repo, it.arg("trailId"), it.arg("courseId")) }
+    composable(modules) { ModuleScreen(repo, it.arg("trailId"), it.arg("courseId"), it.arg("moduleId")) }
+    composable("$modules/licoes/{lessonId}") { LessonScreen(repo, lessonAt(it)) }
+    composable("$modules/licoes/{lessonId}/quiz") { QuizScreen(repo, lessonAt(it)) }
+    composable("$p/biblioteca/{entryId}") { LibraryEntryScreen(repo, it.arg("entryId")) }
+    composable("$p/glossario") { GlossaryScreen(repo, null) }
+    composable("$p/glossario/{termId}") { GlossaryScreen(repo, it.arg("termId")) }
+    composable("$p/linha-do-tempo") { TimelineScreen(repo) }
+    composable("$p/linha-do-tempo/{eventId}") { TimelineEventScreen(repo, it.arg("eventId")) }
+    composable("$p/oracoes") { PrayersScreen(repo) }
+    composable("$p/oracoes/{prayerId}") { PrayerScreen(repo, it.arg("prayerId")) }
+    composable("$p/entrar") { AuthScreen(AuthMode.SignIn, repo, onDone = { nav.popBackStack() }, onOther = { nav.swapAuth("$p/entrar", "$p/criar-conta") }) }
+    composable("$p/criar-conta") { AuthScreen(AuthMode.SignUp, repo, onDone = { nav.popBackStack() }, onOther = { nav.swapAuth("$p/criar-conta", "$p/entrar") }) }
+    composable("$p/nao-encontrada") { NotFound(stringResource(R.string.page_not_found)) }
+}
+
+private val tabRoots = mapOf("/" to Tab.Home, "/busca" to Tab.Search, "/revisar" to Tab.Review, "/biblioteca" to Tab.Library, "/favoritos" to Tab.Favorites)
+
+/** Abre um caminho do site na aba atual; a raiz de uma aba troca de aba (ou volta ao começo dela). */
+private fun NavHostController.openPath(path: String) {
+    val current = currentBackStackEntry?.destination?.hierarchy?.mapNotNull { it.route }?.firstOrNull { r -> Tab.entries.any { it.graph == r } } ?: Tab.Home.graph
+    val root = tabRoots[path]
+    when {
+        root == null -> navigate(current + path)
+        root.graph == current -> popBackStack(root.start, inclusive = false)
+        else -> switchTab(root.graph)
     }
 }
 
