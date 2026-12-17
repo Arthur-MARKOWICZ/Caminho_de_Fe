@@ -87,6 +87,8 @@ jobs:
 
       - name: Copy compose to VPS
         # O compose da VPS precisa acompanhar o repo (ex.: rede monitoring da sonda de saúde).
+        # Não bloqueia: se o usuário SSH não puder escrever no arquivo (dono root), o deploy segue com o compose atual.
+        continue-on-error: true
         uses: appleboy/scp-action@v1.0.0
         with:
           host: ${{ secrets.DEPLOY_HOST }}
