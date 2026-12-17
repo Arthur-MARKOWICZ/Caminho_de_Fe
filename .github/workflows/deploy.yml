@@ -94,6 +94,7 @@ jobs:
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           source: compose.prod.yaml
           target: ${{ env.DEPLOY_COMPOSE_PATH }}
+          overwrite: true
 
       - name: Deploy on VPS over SSH
         # Secrets: DEPLOY_SSH_KEY, DEPLOY_HOST, DEPLOY_USER, GHCR_TOKEN
