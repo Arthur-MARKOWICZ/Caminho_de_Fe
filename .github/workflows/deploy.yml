@@ -85,6 +85,16 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Copy compose to VPS
+        # O compose da VPS precisa acompanhar o repo (ex.: rede monitoring da sonda de saúde).
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          source: compose.prod.yaml
+          target: ${{ env.DEPLOY_COMPOSE_PATH }}
+
       - name: Deploy on VPS over SSH
         # Secrets: DEPLOY_SSH_KEY, DEPLOY_HOST, DEPLOY_USER, GHCR_TOKEN
         uses: appleboy/ssh-action@v1.2.0
