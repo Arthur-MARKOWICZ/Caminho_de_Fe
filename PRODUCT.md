@@ -12,19 +12,19 @@ Do iniciante curioso, sem formação teológica, ao católico que quer estudo s�
 
 ## Product Purpose
 
-Plataforma educacional que ensina o Catolicismo de forma organizada e progressiva: trilhas → cursos → módulos → lições, com quiz por lição, biblioteca, glossário, linha do tempo histórica, orações tradicionais da Igreja, favoritos e revisão. Sucesso é o aprendiz continuar estudando e entender a conexão entre história e ensinamento.
+Plataforma educacional que ensina o Catolicismo de forma organizada e progressiva: trilhas → cursos → módulos → lições, com quiz por lição, biblioteca, glossário, linha do tempo histórica, orações tradicionais da Igreja, santos mais conhecidos, favoritos e revisão. Sucesso é o aprendiz continuar estudando e entender a conexão entre história e ensinamento.
 
 ## Positioning
 
-Não é biblioteca digital nem app de devoção: é um percurso de estudo com política editorial explícita. As orações tradicionais (Pai-Nosso, Ave-Maria, Credo e outras) entram como material de estudo, com texto, origem quando há fonte aprovada e referências, não como espaço de oração guiada. Cada conteúdo declara sua natureza (doutrina, histórico, interpretativo) e traz referências (Bíblia, Catecismo, documentos oficiais), com metadados de revisão.
+Não é biblioteca digital nem app de devoção: é um percurso de estudo com política editorial explícita. As orações tradicionais (Pai-Nosso, Ave-Maria, Credo e outras) entram como material de estudo, com texto, origem quando há fonte aprovada e referências, não como espaço de oração guiada. Os santos mais conhecidos entram também como material de estudo: uma página por santo diz quem foi, quando viveu, do que é conhecido, seu patronato, a vida (só o que as fontes aprovadas sustentam como história), a tradição e as lendas em bloco à parte, e as obras e a oração associada apenas citadas e descritas, nunca copiadas. Não há calendário litúrgico nem "santo do dia". Cada conteúdo declara sua natureza (doutrina, histórico, interpretativo) e traz referências (Bíblia, Catecismo, documentos oficiais), com metadados de revisão.
 
 ## Operating Context
 
-MVP local: SPA Vite + React + TypeScript (Tailwind v4, shadcn/ui) servida por um processo Go com SQLite local. Conteúdo editorial em `content/` (catálogo YAML, lições Markdown, quizzes YAML, glossário, biblioteca, linha do tempo, orações).
+MVP local: SPA Vite + React + TypeScript (Tailwind v4, shadcn/ui) servida por um processo Go com SQLite local. Conteúdo editorial em `content/` (catálogo YAML, lições Markdown, quizzes YAML, glossário, biblioteca, linha do tempo, orações, santos).
 
 ## Capabilities and Constraints
 
-- Rotas: home (continuar, nível/XP, trilhas), trilha, curso, módulo, lição, quiz, revisão, favoritos, biblioteca e entrada, glossário, linha do tempo e evento, orações e oração.
+- Rotas: home (continuar, nível/XP, trilhas), trilha, curso, módulo, lição, quiz, revisão, favoritos, biblioteca e entrada, glossário, linha do tempo e evento, orações e oração, santos e santo.
 - Selo de natureza editorial (NatureBadge), bloco editorial e lista de referências por conteúdo.
 - XP e níveis locais; gamificação deve ser discreta, o estudo vem primeiro.
 - Light e dark mode obrigatórios.

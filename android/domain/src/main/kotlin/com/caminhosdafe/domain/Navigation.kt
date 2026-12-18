@@ -87,7 +87,7 @@ sealed interface LinkTarget {
 
 private val nativePaths = listOf(
     "/", "/biblioteca", "/biblioteca/[^/]+", "/glossario", "/glossario/[^/]+", "/linha-do-tempo", "/linha-do-tempo/[^/]+",
-    "/oracoes", "/oracoes/[^/]+", "/trilhas/[^/]+", "/trilhas/[^/]+/cursos/[^/]+", "/trilhas/[^/]+/cursos/[^/]+/modulos/[^/]+",
+    "/oracoes", "/oracoes/[^/]+", "/santos", "/santos/[^/]+", "/trilhas/[^/]+", "/trilhas/[^/]+/cursos/[^/]+", "/trilhas/[^/]+/cursos/[^/]+/modulos/[^/]+",
     "/trilhas/[^/]+/cursos/[^/]+/modulos/[^/]+/licoes/[^/]+", "/trilhas/[^/]+/cursos/[^/]+/modulos/[^/]+/licoes/[^/]+/quiz",
     "/busca", "/revisar", "/favoritos", "/entrar", "/criar-conta", "/nao-encontrada",
 ).map(::Regex)

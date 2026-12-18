@@ -31,6 +31,9 @@ export type TimelineEventSummary = components['schemas']['TimelineEventSummary']
 export type Prayer = components['schemas']['Prayer']
 export type PrayerList = components['schemas']['PrayerList']
 export type PrayerSummary = components['schemas']['PrayerSummary']
+export type Saint = components['schemas']['Saint']
+export type SaintList = components['schemas']['SaintList']
+export type SaintSummary = components['schemas']['SaintSummary']
 export type Favorite = components['schemas']['Favorite']
 export type FavoriteKind = components['schemas']['FavoriteKind']
 export type FavoriteList = components['schemas']['FavoriteList']
@@ -292,6 +295,22 @@ export async function fetchPrayer(id: string): Promise<Prayer> {
     throw new HttpError(response.status, `failed to load prayer ${id}: ${response.status}`)
   }
   return (await response.json()) as Prayer
+}
+
+export async function fetchSaints(): Promise<SaintList> {
+  const response = await apiFetch('/api/v1/saints')
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to load saints: ${response.status}`)
+  }
+  return (await response.json()) as SaintList
+}
+
+export async function fetchSaint(id: string): Promise<Saint> {
+  const response = await apiFetch(`/api/v1/saints/${encodeURIComponent(id)}`)
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to load saint ${id}: ${response.status}`)
+  }
+  return (await response.json()) as Saint
 }
 
 export async function fetchFavorites(): Promise<FavoriteList> {

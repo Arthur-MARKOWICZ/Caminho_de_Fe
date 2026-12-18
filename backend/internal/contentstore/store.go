@@ -305,7 +305,7 @@ func IsPackagePath(p string) bool {
 		return true
 	case dir == "quizzes":
 		return strings.HasSuffix(name, ".yaml")
-	case dir == "lessons", dir == "glossary", dir == "timeline", dir == "prayers":
+	case dir == "lessons", dir == "glossary", dir == "timeline", dir == "prayers", dir == "saints":
 		return strings.HasSuffix(name, ".md")
 	case dir == "library" || strings.HasPrefix(dir, "library/"):
 		return strings.HasSuffix(name, ".md")

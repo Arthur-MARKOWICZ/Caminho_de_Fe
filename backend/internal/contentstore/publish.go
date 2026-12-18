@@ -16,6 +16,7 @@ const (
 	TypeTimeline          = "timeline"
 	TypeLibrary           = "library"
 	TypePrayer            = "prayer"
+	TypeSaint             = "saint"
 	TypeLibraryCategories = "library_categories"
 )
 
@@ -39,6 +40,8 @@ func ItemType(p string) string {
 		return TypeTimeline
 	case dir == "prayers":
 		return TypePrayer
+	case dir == "saints":
+		return TypeSaint
 	case dir == "library" || strings.HasPrefix(dir, "library/"):
 		return TypeLibrary
 	}

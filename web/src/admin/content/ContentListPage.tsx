@@ -25,6 +25,7 @@ const tabs: Tab[] = [
   { key: 'library', label: 'Biblioteca', type: 'library' },
   { key: 'timeline', label: 'Linha do tempo', type: 'timeline' },
   { key: 'prayer', label: 'Orações', type: 'prayer' },
+  { key: 'saint', label: 'Santos', type: 'saint' },
   { key: 'catalog', label: 'Catálogo', type: 'catalog' },
   { key: 'library_categories', label: 'Categorias', type: 'library_categories' },
 ]

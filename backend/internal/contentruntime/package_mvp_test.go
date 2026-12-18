@@ -23,6 +23,7 @@ var (
 		"batismo", "confirmacao", "eucaristia", "penitencia-e-reconciliacao",
 		"uncao-dos-enfermos", "ordem", "matrimonio",
 	}
+	mvpSaintIDs = []string{"nossa-senhora", "sao-jose", "sao-francisco-de-assis", "santo-antonio", "santa-teresinha", "santo-agostinho", "sao-tomas-de-aquino", "santa-teresa-d-avila", "sao-joao-paulo-ii", "santa-rita", "sao-bento", "santa-clara"}
 	mvpPrayerIDs          = []string{"pai-nosso", "ave-maria", "gloria", "credo", "salve-rainha", "ato-de-contricao", "anjo-da-guarda"}
 	primaryReferenceKinds = map[string]bool{"catecismo": true, "biblia": true, "concilio": true, "magisterio": true}
 )
@@ -121,6 +122,15 @@ func checkMVPPackage(pkg *Package) []string {
 		}
 	}
 
+	for _, id := range mvpSaintIDs {
+		if _, ok := pkg.saints.byID[id]; !ok {
+			add("santo %q ausente do pacote", id)
+		}
+	}
+	if n := len(pkg.saints.list); n != len(mvpSaintIDs) {
+		add("pacote tem %d santos, esperado exatamente %d", n, len(mvpSaintIDs))
+	}
+
 	problems = append(problems, checkPublished(pkg)...)
 	return problems
 }
@@ -159,6 +169,9 @@ func checkPublished(pkg *Package) []string {
 	}
 	for _, p := range pkg.prayers.list {
 		check("oração", p.ID, p.Editorial)
+	}
+	for _, s := range pkg.saints.list {
+		check("santo", s.ID, s.Editorial)
 	}
 	return problems
 }
@@ -535,4 +548,30 @@ func containsString(list []string, s string) bool {
 		}
 	}
 	return false
+}
+
+func TestMVPCheckDetectsMissingSaint(t *testing.T) {
+	dir := copyRepositoryContent(t)
+	if err := os.Remove(filepath.Join(dir, "saints", "santa-rita.md")); err != nil {
+		t.Fatal(err)
+	}
+	problems := checkMVPPackage(mustBuildPackage(t, dir))
+	assertProblem(t, problems, `santo "santa-rita" ausente`)
+	for _, p := range problems {
+		if strings.Contains(p, "ausente") && !strings.Contains(p, "santa-rita") {
+			t.Errorf("santo presente reportado como ausente: %s", p)
+		}
+	}
+}
+
+func TestPublishedCheckDetectsDraftSaint(t *testing.T) {
+	dir := copyRepositoryContent(t)
+	rewritePrayerFront(t, filepath.Join(dir, "saints", "sao-bento.md"), func(line string) bool { return strings.HasPrefix(line, "referencias:") })
+	assertProblem(t, checkPublished(mustBuildPackage(t, dir)), `santo "sao-bento" está draft`)
+}
+
+func TestPublishedCheckDetectsSaintWithoutEditor(t *testing.T) {
+	dir := copyRepositoryContent(t)
+	clearEditorInFile(t, filepath.Join(dir, "saints", "santo-agostinho.md"))
+	assertProblem(t, checkPublished(mustBuildPackage(t, dir)), `santo "santo-agostinho" sem responsavelEditorial`)
 }

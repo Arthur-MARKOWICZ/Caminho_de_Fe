@@ -578,3 +578,39 @@ func TestContentPrayerWithoutReferenceIsAPublishPendencyAndBadOneIsRefused(t *te
 		t.Fatalf("error = %+v", e)
 	}
 }
+
+const newSaintPath = "saints/nova-santa.md"
+
+func fullSaint(summary string) string {
+	return "---\nid: nova-santa\ntitle: Nova Santa\nresumo: " + summary + "\nconhecidoPor: Algo.\nnatureza: historica\nclassificacaoTematica: santos\n" +
+		"dataPublicacao: 2026-01-02\ndataUltimaRevisao: 2026-01-03\nreferencias:\n  - tipo: magisterio\n    citacao: Doc 1\n---\n\nVida.\n"
+}
+
+func TestContentSaintIsTypedPublishedAndFilteredByType(t *testing.T) {
+	c := newContentRig(t)
+	c.save(t, newSaintPath, fullSaint("Santa de teste."), nil)
+	c.save(t, newPrayerPath, fullPrayer("Oração de teste."), nil)
+	if got := c.state(t, newSaintPath).Type; got != ContentItemTypeSaint {
+		t.Fatalf("type = %s", got)
+	}
+	c.expect(t, c.call(t, "POST", "/item/submit", newSaintPath, nil), http.StatusOK)
+	c.expect(t, c.call(t, "POST", "/item/publish", newSaintPath, nil), http.StatusOK)
+	if rec := c.do("GET", "/api/v1/saints/nova-santa", "", nil); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"title":"Nova Santa"`) {
+		t.Fatalf("after publish: %d %s", rec.Code, rec.Body)
+	}
+
+	rec := c.do("GET", contentBase+"/items?type=saint", "", bearer(c.admin))
+	c.expect(t, rec, http.StatusOK)
+	list := decode[ContentItemList](t, rec.ResponseRecorder)
+	found := false
+	for _, it := range list.Items {
+		if it.Type != ContentItemTypeSaint {
+			t.Errorf("non-saint in saint list: %+v", it)
+		}
+		found = found || it.Path == newSaintPath && it.State == ContentStatePublished
+	}
+	if !found {
+		t.Errorf("%s not listed as published: %+v", newSaintPath, list.Items)
+	}
+	c.expect(t, c.do("GET", contentBase+"/items?type=nope", "", bearer(c.admin)), http.StatusBadRequest)
+}

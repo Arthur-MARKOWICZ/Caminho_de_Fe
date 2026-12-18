@@ -173,6 +173,8 @@ private fun NavGraphBuilder.contentRoutes(p: String, repo: AppRepository, nav: N
     composable("$p/linha-do-tempo/{eventId}") { TimelineEventScreen(repo, it.arg("eventId")) }
     composable("$p/oracoes") { PrayersScreen(repo) }
     composable("$p/oracoes/{prayerId}") { PrayerScreen(repo, it.arg("prayerId")) }
+    composable("$p/santos") { SaintsScreen(repo) }
+    composable("$p/santos/{saintId}") { SaintScreen(repo, it.arg("saintId")) }
     composable("$p/entrar") { AuthScreen(AuthMode.SignIn, repo, onDone = { nav.popBackStack() }, onOther = { nav.swapAuth("$p/entrar", "$p/criar-conta") }) }
     composable("$p/criar-conta") { AuthScreen(AuthMode.SignUp, repo, onDone = { nav.popBackStack() }, onOther = { nav.swapAuth("$p/criar-conta", "$p/entrar") }) }
     composable("$p/nao-encontrada") { NotFound(stringResource(R.string.page_not_found)) }

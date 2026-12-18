@@ -420,6 +420,42 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: prayer_not_found
+  /api/v1/saints:
+    get:
+      operationId: getSaints
+      summary: Lista os santos em ordem alfabética, sem a vida, a tradição, as obras nem a oração
+      responses:
+        "200":
+          description: Santos carregados do pacote de conteúdo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SaintList"
+  /api/v1/saints/{id}:
+    get:
+      operationId: getSaint
+      summary: Obtém um santo pelo identificador
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Santo encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Saint"
+        "404":
+          description: Santo não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: saint_not_found
   /api/v1/glossary:
     get:
       operationId: getGlossary
@@ -2512,6 +2548,98 @@ components:
           $ref: "#/components/schemas/Editorial"
         related:
           $ref: "#/components/schemas/RelatedItems"
+    SaintSummary:
+      type: object
+      required:
+        - id
+        - title
+        - summary
+        - nature
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        nature:
+          $ref: "#/components/schemas/EditorialNature"
+    SaintList:
+      type: object
+      required:
+        - saints
+      properties:
+        saints:
+          type: array
+          description: Santos em ordem alfabética do título, ignorando acento e maiúscula
+          items:
+            $ref: "#/components/schemas/SaintSummary"
+    SaintWork:
+      type: object
+      required:
+        - title
+        - about
+      properties:
+        title:
+          type: string
+        about:
+          type: string
+          description: Sobre o que é a obra, em palavras do projeto; nunca o texto da obra.
+    SaintPrayer:
+      type: object
+      required:
+        - name
+        - about
+      properties:
+        name:
+          type: string
+        about:
+          type: string
+          description: O que é a oração, em palavras do projeto; nunca o texto da oração.
+    Saint:
+      type: object
+      required:
+        - id
+        - title
+        - summary
+        - knownFor
+        - bodyMarkdown
+        - patronage
+        - works
+        - editorial
+        - related
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        knownFor:
+          type: string
+        bodyMarkdown:
+          type: string
+          description: A vida do santo, só o que as fontes aprovadas sustentam como história.
+        epoch:
+          type: string
+          description: Época em texto livre; ausente quando o arquivo não a declara.
+        tradition:
+          type: string
+          description: Lendas e tradições piedosas em Markdown, à parte da vida; ausente quando o arquivo não as declara.
+        patronage:
+          type: array
+          items:
+            type: string
+        works:
+          type: array
+          items:
+            $ref: "#/components/schemas/SaintWork"
+        prayer:
+          $ref: "#/components/schemas/SaintPrayer"
+        editorial:
+          $ref: "#/components/schemas/Editorial"
+        related:
+          $ref: "#/components/schemas/RelatedItems"
     GlossaryTerm:
       type: object
       required:
@@ -2939,7 +3067,7 @@ components:
           type: string
     SearchResultKind:
       type: string
-      enum: [lesson, library, glossary, timeline, prayer]
+      enum: [lesson, library, glossary, timeline, prayer, saint]
     SearchResult:
       type: object
       required: [kind, id, title, snippet, path]
@@ -2958,7 +3086,7 @@ components:
           description: Caminho da página do conteúdo na SPA.
     RelatedKind:
       type: string
-      enum: [glossary, library, timeline, prayer]
+      enum: [glossary, library, timeline, prayer, saint]
     RelatedItem:
       type: object
       required: [kind, id, title, path]
@@ -2999,7 +3127,7 @@ components:
     ContentItemType:
       type: string
       description: Tipo do documento, deduzido do caminho.
-      enum: [catalog, lesson, quiz, glossary, timeline, library, library_categories, prayer]
+      enum: [catalog, lesson, quiz, glossary, timeline, library, library_categories, prayer, saint]
     ContentState:
       type: string
       description: Estado editorial do item. `draft` e `in_review` são da versão em andamento; `published` e `unpublished` valem para o item sem versão em andamento.

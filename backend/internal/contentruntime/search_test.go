@@ -157,3 +157,35 @@ func TestSearchPrayerComesAfterOtherKindsOnTie(t *testing.T) {
 		t.Fatalf("results = %+v", got.Results)
 	}
 }
+
+func TestSearchFindsSaintByNameAndBody(t *testing.T) {
+	r := fixtureRuntime(t)
+	for _, q := range []string{"santa de exemplo", "vida ficticia"} {
+		got, err := r.Search(q)
+		if err != nil || got.Total != 1 {
+			t.Fatalf("Search(%q) = %+v, %v", q, got, err)
+		}
+		if h := got.Results[0]; h.Kind != KindSaint || h.ID != "santa-de-exemplo" || h.Path != "/santos/santa-de-exemplo" {
+			t.Errorf("hit = %+v", h)
+		}
+	}
+}
+
+func TestSearchSaintComesAfterPrayerOnTie(t *testing.T) {
+	src := searchSource()
+	src["prayers/espirito.md"] = &fstest.MapFile{Data: []byte("---\nid: espirito\ntitle: Espírito\nresumo: r\nnatureza: interpretativa\n---\n\nTexto.\n")}
+	src["saints/espirito-santo.md"] = &fstest.MapFile{Data: []byte(saintFile("espirito-santo", "Espírito Santo", "r", "k", "Texto."))}
+	pkg, err := Build(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := &Runtime{}
+	r.pkg.Store(pkg)
+	got, err := r.Search("espirito")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Total != 4 || got.Results[0].Kind != KindLibrary || got.Results[1].Kind != KindPrayer || got.Results[2].Kind != KindSaint || got.Results[3].Kind != KindLesson {
+		t.Fatalf("results = %+v", got.Results)
+	}
+}

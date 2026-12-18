@@ -74,6 +74,30 @@ class ContentDataTest {
         assertNull(fav.single().path())
     }
 
+    @Test fun saintsMapEveryFieldAndOptionalOnesToAbsent() = runTest {
+        val list = (repo(HttpStatusCode.OK, """{"saints":[{"id":"santa-clara","title":"Santa Clara","summary":"s","nature":"historica"}]}""").saints() as Outcome.Ok).value
+        assertEquals(SaintItem("santa-clara", "Santa Clara", "s", Nature.Historica), list.single())
+        val ed = """{"nature":"historica","references":[],"status":"published"}"""
+        val full = (repo(HttpStatusCode.OK, """{"id":"a","title":"A","summary":"s","knownFor":"k","bodyMarkdown":"vida","epoch":"séc. IV","tradition":"lenda","patronage":["P1","P2"],"works":[{"title":"Obra","about":"sobre"}],"prayer":{"name":"Oração","about":"é"},"editorial":$ed,"related":[{"kind":"saint","id":"b","title":"B","path":"/santos/b"}]}""").saint("a") as Outcome.Ok).value
+        assertEquals("k", full.knownFor)
+        assertEquals("séc. IV", full.epoch)
+        assertEquals("lenda", full.tradition)
+        assertEquals(listOf("P1", "P2"), full.patronage)
+        assertEquals(listOf(SaintWork("Obra", "sobre")), full.works)
+        assertEquals(SaintPrayer("Oração", "é"), full.prayer)
+        assertEquals(ContentKind.Saint, full.related.single().kind)
+        val bare = (repo(HttpStatusCode.OK, """{"id":"a","title":"A","summary":"s","knownFor":"k","bodyMarkdown":"vida","patronage":[],"works":[],"editorial":$ed,"related":[]}""").saint("a") as Outcome.Ok).value
+        assertNull(bare.epoch)
+        assertNull(bare.tradition)
+        assertNull(bare.prayer)
+        assertEquals(404, (repo(HttpStatusCode.NotFound).saint("x") as Outcome.Failed).status)
+    }
+
+    @Test fun saintSearchResultMapsToTheSaintKind() = runTest {
+        val hits = (repo(HttpStatusCode.OK, """{"results":[{"kind":"saint","id":"s","title":"S","snippet":"x","path":"/santos/s"}],"total":1}""").search("agostinho") as Outcome.Ok).value
+        assertEquals(ContentKind.Saint, hits.results.single().kind)
+    }
+
     @Test fun failuresKeepTheStatus() = runTest {
         for (code in listOf(HttpStatusCode.Unauthorized, HttpStatusCode.NotFound, HttpStatusCode.TooManyRequests, HttpStatusCode.InternalServerError)) {
             assertEquals(code.value, (repo(code).lesson("a") as Outcome.Failed).status)

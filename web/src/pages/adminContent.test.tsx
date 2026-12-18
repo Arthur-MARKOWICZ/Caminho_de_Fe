@@ -438,6 +438,93 @@ describe('prayers in the content admin', () => {
   })
 })
 
+describe('saints in the content admin', () => {
+  it('creates santa-clara, adds a work with its "about", saves a draft and lists it', async () => {
+    const items = [summary('saints/santa-clara.md', 'saint', { state: 'draft' })]
+    const api = cmsApi({ items })
+    renderApp('/admin/conteudo/novo', progress, [], { session: admin, handle: api.handle })
+
+    fireEvent.change(await screen.findByLabelText('Tipo'), { target: { value: 'saint' } })
+    fireEvent.change(screen.getByLabelText('Identificador (id)'), { target: { value: 'santa-clara' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Criar e abrir o editor' }))
+
+    expect(await screen.findByRole('heading', { name: 'saints/santa-clara.md' })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Santa Clara' } })
+    fireEvent.change(screen.getByLabelText('Resumo'), { target: { value: 'Fundadora de teste.' } })
+    fireEvent.change(screen.getByLabelText('Conhecido por'), { target: { value: 'Fundar uma ordem.' } })
+    fireEvent.change(screen.getByLabelText('Patronato'), { target: { value: 'Televisão\nBordadeiras' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar obra' }))
+    fireEvent.change(screen.getByLabelText('Título da obra 1'), { target: { value: 'Regra' } })
+    fireEvent.change(screen.getByLabelText('Sobre a obra 1'), { target: { value: 'Orienta a vida da comunidade.' } })
+    fireEvent.change(screen.getByLabelText('Oração associada: nome'), { target: { value: 'Oração de teste' } })
+    fireEvent.change(screen.getByLabelText('Oração associada: o que é'), { target: { value: 'Pede algo.' } })
+    fireEvent.change(screen.getByLabelText('Texto em Markdown'), { target: { value: 'Vida de teste.\n' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }))
+
+    await waitFor(() => expect(api.calls.some((c) => c.method === 'PUT')).toBe(true))
+    const sent = putBody(api.calls)
+    expect(sent.startsWith('---\nid: santa-clara\ntitle: Santa Clara\nresumo: Fundadora de teste.\nconhecidoPor: Fundar uma ordem.\n')).toBe(true)
+    expect(sent).toContain('patronato:\n  - Televisão\n  - Bordadeiras\n')
+    expect(sent).toContain('obras:\n  - titulo: Regra\n    sobre: Orienta a vida da comunidade.\n')
+    expect(sent).toContain('oracao:\n  nome: Oração de teste\n  sobre: Pede algo.\n')
+    expect(sent).not.toContain('epoca')
+    expect(sent).not.toContain('tradicao')
+    expect(sent.endsWith('Vida de teste.\n')).toBe(true)
+
+    cleanup()
+    renderApp('/admin/conteudo?tipo=saint', progress, [], { session: admin, handle: api.handle })
+    const table = await screen.findByRole('table', { name: 'Santos' })
+    const row = within(table).getByText('saints/santa-clara.md').closest('tr')!
+    expect(within(row).getByText('Santo')).toBeTruthy()
+    expect(within(row).getByText('Rascunho')).toBeTruthy()
+    expect(api.calls.at(-1)?.url).toContain('type=saint')
+  })
+
+  it('shows the missing references as a publish pendency and removes a work row', async () => {
+    const text = [
+      '---',
+      'id: santa-clara',
+      'title: Santa Clara',
+      'resumo: Fundadora de teste.',
+      'conhecidoPor: Fundar uma ordem.',
+      'obras:',
+      '  - titulo: Regra',
+      '    sobre: Orienta.',
+      '  - titulo: Carta',
+      '    sobre: Escreve.',
+      'natureza: historica',
+      'classificacaoTematica: santos',
+      'referencias: []',
+      'dataPublicacao: 2026-11-19',
+      'dataUltimaRevisao: 2026-11-19',
+      '---',
+      '',
+      'Vida.',
+      '',
+    ].join('\n')
+    const api = cmsApi({
+      item: {
+        path: 'saints/santa-clara.md',
+        type: 'saint',
+        state: 'draft',
+        latestVersionId: 3,
+        open: version(3, { path: 'saints/santa-clara.md', state: 'draft', body: text }),
+        issues: [{ path: 'saints/santa-clara.md', field: 'referencias', code: 'reference_required', message: 'Inclua ao menos uma referência de fonte aprovada.' }],
+      },
+    })
+    renderApp(open('saints/santa-clara.md'), progress, [], { session: admin, handle: api.handle })
+
+    expect(await screen.findByRole('region', { name: 'Pendências para publicar' })).toBeTruthy()
+    expect((screen.getByLabelText('Título da obra 2') as HTMLInputElement).value).toBe('Carta')
+    fireEvent.click(screen.getByRole('button', { name: 'Remover obra 1' }))
+    expect(screen.queryByLabelText('Título da obra 2')).toBeNull()
+    expect((screen.getByLabelText('Título da obra 1') as HTMLInputElement).value).toBe('Carta')
+    fireEvent.click(screen.getByRole('button', { name: 'Remover obra 1' }))
+    expect(screen.queryByLabelText('Título da obra 1')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Adicionar obra' })).toBeTruthy()
+  })
+})
+
 describe('review, publish and return (6.4)', () => {
   const reviewItem: ContentItem = {
     path: 'lessons/batismo.md',

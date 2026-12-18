@@ -15,6 +15,8 @@ import type {
   LibraryEntry,
   Prayer,
   PrayerList,
+  Saint,
+  SaintList,
   Progress,
   Quiz,
   QuizAttemptResult,
@@ -103,6 +105,8 @@ export function renderApp(
     timelineEvents?: TimelineEvent[]
     prayers?: PrayerList
     prayerDetails?: Prayer[]
+    saints?: SaintList
+    saintDetails?: Saint[]
     quizzes?: Quiz[]
     favorites?: Favorite[]
     attemptResult?: QuizAttemptResult
@@ -198,6 +202,14 @@ export function renderApp(
     if (prayerMatch) {
       const found = content.prayerDetails?.find((item) => item.id === prayerMatch[1])
       return found ? json(found) : json({ error: 'prayer_not_found' }, 404)
+    }
+    if (url === '/api/v1/saints') {
+      return json(content.saints ?? { saints: [] })
+    }
+    const saintMatch = url.match(/^\/api\/v1\/saints\/([^/]+)$/)
+    if (saintMatch) {
+      const found = content.saintDetails?.find((item) => item.id === saintMatch[1])
+      return found ? json(found) : json({ error: 'saint_not_found' }, 404)
     }
     const attemptsMatch = url.match(/^\/api\/v1\/quizzes\/([^/]+)\/attempts$/)
     if (attemptsMatch) {

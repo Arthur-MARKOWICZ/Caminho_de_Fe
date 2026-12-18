@@ -124,3 +124,35 @@ func TestReloadKeepsPreviousContentWhenRelatedMissing(t *testing.T) {
 		t.Fatalf("title = %q, want A", got)
 	}
 }
+
+func TestBuildResolvesRelatedSaint(t *testing.T) {
+	m := fixtureFS(t)
+	withRelated(t, m, "lessons/primeira-licao.md", "saint:santa-de-exemplo")
+	withRelated(t, m, "saints/santa-de-exemplo.md", "prayer:oracao-de-exemplo", "timeline:ideia-do-caminhos-da-fe")
+	p, err := Build(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := Related{"saint", "santa-de-exemplo", "Santa de Exemplo", "/santos/santa-de-exemplo"}
+	if got := p.lessons["primeira-licao"].Related; len(got) != 1 || got[0] != want {
+		t.Fatalf("lesson related = %+v, want %+v", got, want)
+	}
+	got := p.saints.byID["santa-de-exemplo"].Related
+	if len(got) != 2 || got[0].Path != "/oracoes/oracao-de-exemplo" || got[1].Kind != "timeline" {
+		t.Fatalf("saint related = %+v", got)
+	}
+}
+
+func TestValidateRelatedSaintMissing(t *testing.T) {
+	for _, doc := range []string{"lessons/primeira-licao.md", "saints/santa-de-exemplo.md"} {
+		m := fixtureFS(t)
+		withRelated(t, m, doc, "saint:inexistente")
+		issues := ValidatePackage(m)
+		if len(issues) != 1 {
+			t.Fatalf("%s: issues = %+v", doc, issues)
+		}
+		if i := findIssue(t, issues, CodeBrokenReference, "relacionados"); i.Path != doc {
+			t.Errorf("path = %q, want %q", i.Path, doc)
+		}
+	}
+}

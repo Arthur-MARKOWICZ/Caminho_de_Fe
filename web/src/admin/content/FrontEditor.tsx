@@ -1,6 +1,6 @@
 /**
  * FrontEditor — formulário dos documentos em Markdown com frontmatter: lição,
- * glossário, biblioteca, linha do tempo e oração. A lição e a oração têm
+ * glossário, biblioteca, linha do tempo, oração e santo. A lição e a oração têm
  * pré-visualização feita pelo mesmo componente da página pública
  * (LessonArticle, PrayerArticle).
  *
@@ -17,16 +17,27 @@ import { LessonArticle } from '@/components/LessonArticle'
 import { PrayerArticle } from '@/components/PrayerArticle'
 
 import type { ContentIssue } from '../adminApi'
-import { previewEditorial, readingMinutes, str, type Data, type FrontDoc, type ItemType } from './documents'
+import {
+  getPath,
+  list,
+  previewEditorial,
+  readingMinutes,
+  record,
+  setPath,
+  str,
+  type Data,
+  type FrontDoc,
+  type ItemType,
+} from './documents'
 import { EditorialFields } from './EditorialFields'
-import { buttonSecondary, issuesFor, monoClass } from './styles'
+import { buttonQuiet, buttonSecondary, issuesFor, monoClass } from './styles'
 import { FieldFrame, IssueNotes, TextField } from './ui'
 
 type FieldDef = {
   key: string
   label: string
   hint?: string
-  kind?: 'text' | 'multiline' | 'number' | 'boolean'
+  kind?: 'text' | 'multiline' | 'number' | 'boolean' | 'lines' | 'pairs'
   optional?: boolean
   rows?: number
 }
@@ -73,6 +84,96 @@ const fieldsByType: Record<string, FieldDef[]> = {
       rows: 8,
     },
   ],
+  saint: [
+    { key: 'title', label: 'Título' },
+    { key: 'resumo', label: 'Resumo', hint: 'Só história, sem lenda.', kind: 'multiline' },
+    { key: 'conhecidoPor', label: 'Conhecido por', kind: 'multiline' },
+    { key: 'epoca', label: 'Época', hint: 'Texto livre, por exemplo "séc. IV–V". Deixe vazio se não houver.', optional: true },
+    {
+      key: 'patronato',
+      label: 'Patronato',
+      hint: 'Um item por linha.',
+      kind: 'lines',
+      optional: true,
+      rows: 4,
+    },
+    {
+      key: 'tradicao',
+      label: 'Segundo a tradição (Markdown)',
+      hint: 'Lendas e tradições piedosas, à parte da vida. Deixe vazio se não houver.',
+      kind: 'multiline',
+      optional: true,
+      rows: 5,
+    },
+    {
+      key: 'obras',
+      label: 'Obras',
+      hint: 'Só o título e sobre o que é, em palavras do projeto; nunca o texto da obra.',
+      kind: 'pairs',
+      optional: true,
+    },
+    { key: 'oracao.nome', label: 'Oração associada: nome', optional: true },
+    {
+      key: 'oracao.sobre',
+      label: 'Oração associada: o que é',
+      hint: 'Em palavras do projeto; nunca o texto da oração. Preencha junto com o nome.',
+      kind: 'multiline',
+      optional: true,
+    },
+  ],
+}
+
+// LinesField edits a list of short texts, one per line. It keeps the typed
+// text locally so a trailing line break is not lost while typing.
+function LinesField({ def, data, onData, issues }: { def: FieldDef; data: Data; onData: (next: Data) => void; issues: ContentIssue[] }) {
+  const [text, setText] = useState(() => list(data[def.key]).map(str).join('\n'))
+  return (
+    <TextField
+      label={def.label}
+      hint={def.hint}
+      multiline
+      rows={def.rows}
+      value={text}
+      onChange={(value) => {
+        setText(value)
+        const items = value.split('\n').map((line) => line.trim()).filter(Boolean)
+        onData(setPath(data, def.key, items.length > 0 ? items : undefined))
+      }}
+      issues={issues}
+      className="md:col-span-2"
+    />
+  )
+}
+
+// PairsField edits a list of title and "about" pairs (works of a saint) with
+// add and remove buttons.
+function PairsField({ def, data, onData, issues }: { def: FieldDef; data: Data; onData: (next: Data) => void; issues: ContentIssue[] }) {
+  const rows = list(data[def.key]).map((row) => record(row))
+  function commit(next: Data[]) {
+    onData(setPath(data, def.key, next.length > 0 ? next : undefined))
+  }
+  function edit(index: number, field: 'titulo' | 'sobre', value: string) {
+    commit(rows.map((row, i) => (i === index ? { ...row, [field]: value } : row)))
+  }
+  return (
+    <fieldset className="m-0 min-w-0 space-y-4 border-0 p-0 md:col-span-2">
+      <legend className="type-label block text-foreground">{def.label}</legend>
+      {def.hint ? <p className="type-ui text-muted-foreground">{def.hint}</p> : null}
+      {rows.map((row, index) => (
+        <div key={index} className="space-y-3 border-l-[3px] border-foreground pl-4">
+          <TextField label={`Título da obra ${index + 1}`} value={str(row.titulo)} onChange={(value) => edit(index, 'titulo', value)} />
+          <TextField label={`Sobre a obra ${index + 1}`} value={str(row.sobre)} multiline onChange={(value) => edit(index, 'sobre', value)} />
+          <button type="button" className={buttonQuiet} onClick={() => commit(rows.filter((_, i) => i !== index))}>
+            Remover obra {index + 1}
+          </button>
+        </div>
+      ))}
+      <button type="button" className={buttonSecondary} onClick={() => commit([...rows, { titulo: '', sobre: '' }])}>
+        Adicionar obra
+      </button>
+      <IssueNotes issues={issues} />
+    </fieldset>
+  )
 }
 
 export function FrontEditor({
@@ -99,19 +200,11 @@ export function FrontEditor({
   }
 
   function setField(def: FieldDef, value: string | boolean) {
-    const next = { ...data }
     if (def.kind === 'number') {
-      if (value === '' || Number.isNaN(Number(value))) {
-        delete next[def.key]
-      } else {
-        next[def.key] = Number(value)
-      }
-    } else if (value === '' && def.optional) {
-      delete next[def.key]
+      setData(setPath(data, def.key, value === '' || Number.isNaN(Number(value)) ? undefined : Number(value)))
     } else {
-      next[def.key] = value
+      setData(setPath(data, def.key, value === '' && def.optional ? undefined : value))
     }
-    setData(next)
   }
 
   return (
@@ -128,7 +221,11 @@ export function FrontEditor({
             issues={issuesFor(issues, 'id')}
           />
           {(fieldsByType[type] ?? []).map((def) =>
-            def.kind === 'boolean' ? (
+            def.kind === 'lines' ? (
+              <LinesField key={def.key} def={def} data={data} onData={setData} issues={issuesFor(issues, def.key)} />
+            ) : def.kind === 'pairs' ? (
+              <PairsField key={def.key} def={def} data={data} onData={setData} issues={issuesFor(issues, def.key)} />
+            ) : def.kind === 'boolean' ? (
               <FieldFrame key={def.key} label={def.label} htmlFor={checkId}>
                 <label className="type-ui flex min-h-12 items-center gap-3 text-foreground">
                   <input
@@ -149,7 +246,7 @@ export function FrontEditor({
                 type={def.kind === 'number' ? 'number' : 'text'}
                 multiline={def.kind === 'multiline'}
                 rows={def.rows}
-                value={str(data[def.key])}
+                value={str(getPath(data, def.key))}
                 onChange={(value) => setField(def, value)}
                 issues={issuesFor(issues, def.key)}
                 className={def.kind === 'multiline' ? 'md:col-span-2' : undefined}
