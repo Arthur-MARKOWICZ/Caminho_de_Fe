@@ -202,4 +202,69 @@ class ReferenceTest {
         rule.seen("Ave, Maria,\ncheia de graça")
         rule.missing("EM LATIM")
     }
+
+    // ---- santos
+
+    private fun saint(extra: String = "", body: String = "Vida narrada.") =
+        """{"id":"ag","title":"Santo Agostinho","summary":"s","knownFor":"Bispo e teólogo.","bodyMarkdown":"$body","patronage":[],"works":[],"editorial":$ED,"related":[]$extra}"""
+
+    private fun openSaints() {
+        fake.reply("GET /api/v1/library", OK, LIBRARY)
+        fake.reply("GET /api/v1/saints", OK, """{"saints":[
+            {"id":"cl","title":"Santa Clara","summary":"Fundadora.","nature":"historica"},
+            {"id":"ag","title":"Santo Agostinho","summary":"Bispo.","nature":"historica"}]}""")
+        rule.show(fake)
+        rule.tab("Biblioteca")
+        rule.go("Santos")
+    }
+
+    @Test fun saintsListFiltersByNameIgnoringAccents() {
+        openSaints()
+        rule.seen("Santa Clara")
+        rule.seen("Santo Agostinho")
+        rule.type("Buscar pelo nome", "AGOSTINHO")
+        rule.seen("Santo Agostinho")
+        rule.missing("Santa Clara")
+    }
+
+    @Test fun saintsFilterWithNoMatchSaysSo() {
+        openSaints()
+        rule.type("Buscar pelo nome", "zzz")
+        rule.seen("Nenhum santo encontrado.")
+    }
+
+    @Test fun saintWithEveryOptionalPartShowsThemApart() {
+        fake.reply(
+            "GET /api/v1/saints/ag", OK,
+            saint(""","epoch":"séc. IV–V","tradition":"Conta-se algo.","prayer":{"name":"Oração de teste","about":"Pede paz."}""")
+                .replace(""""patronage":[]""", """"patronage":["Teólogos"]""")
+                .replace(""""works":[]""", """"works":[{"title":"Confissões","about":"Narra o caminho do autor."}]"""),
+        )
+        openSaints()
+        rule.go("Santo Agostinho")
+        rule.seen("Vida narrada.")
+        rule.seen("séc. IV–V")
+        rule.seen("Teólogos")
+        rule.seen("SEGUNDO A TRADIÇÃO")
+        rule.seen("Conta-se algo.")
+        rule.seen("Confissões")
+        rule.seen("Narra o caminho do autor.")
+        rule.seen("Oração de teste")
+        rule.seen("Pede paz.")
+    }
+
+    @Test fun saintWithNoOptionalPartShowsNoEmptyHeading() {
+        fake.reply("GET /api/v1/saints/ag", OK, saint())
+        openSaints()
+        rule.go("Santo Agostinho")
+        rule.seen("Vida narrada.")
+        for (heading in listOf("PATRONO DE", "SEGUNDO A TRADIÇÃO", "OBRAS", "ORAÇÃO ASSOCIADA")) rule.missing(heading)
+    }
+
+    @Test fun unknownSaintIsNotFound() {
+        fake.reply("GET /api/v1/saints/ag", HttpStatusCode.NotFound, "{}")
+        openSaints()
+        rule.go("Santo Agostinho")
+        rule.seen("Santo não encontrado.")
+    }
 }

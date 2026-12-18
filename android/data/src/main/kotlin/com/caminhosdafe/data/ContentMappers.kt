@@ -12,6 +12,8 @@ import com.caminhosdafe.api.models.Library as LibraryDto
 import com.caminhosdafe.api.models.LibraryEntry as LibraryEntryDto
 import com.caminhosdafe.api.models.Prayer as PrayerDto
 import com.caminhosdafe.api.models.PrayerList as PrayerListDto
+import com.caminhosdafe.api.models.Saint as SaintDto
+import com.caminhosdafe.api.models.SaintList as SaintListDto
 import com.caminhosdafe.api.models.Quiz as QuizDto
 import com.caminhosdafe.api.models.QuizAttemptResult as AttemptResultDto
 import com.caminhosdafe.api.models.QuizQuestion as QuizQuestionDto
@@ -50,6 +52,7 @@ private fun RelatedItemDto.toDomain() = RelatedItem(
         RelatedKindDto.library -> ContentKind.Library
         RelatedKindDto.timeline -> ContentKind.Timeline
         RelatedKindDto.prayer -> ContentKind.Prayer
+        RelatedKindDto.saint -> ContentKind.Saint
     },
     id, title, path,
 )
@@ -78,6 +81,7 @@ internal fun SearchResultsDto.toDomain() = SearchResults(
                 SearchKindDto.glossary -> ContentKind.Glossary
                 SearchKindDto.timeline -> ContentKind.Timeline
                 SearchKindDto.prayer -> ContentKind.Prayer
+                SearchKindDto.saint -> ContentKind.Saint
             },
             r.id, r.title, r.snippet, r.path,
         )
@@ -103,6 +107,13 @@ internal fun TimelineEventDto.toDomain() = TimelineEvent(id, title, dateLabel, b
 internal fun PrayerListDto.toDomain() = prayers.map { PrayerItem(it.id, it.title, it.summary, it.nature.toDomain()) }
 
 internal fun PrayerDto.toDomain() = Prayer(id, title, bodyMarkdown, origin, latin, editorial.toDomain(), related.map { it.toDomain() })
+
+internal fun SaintListDto.toDomain() = saints.map { SaintItem(it.id, it.title, it.summary, it.nature.toDomain()) }
+
+internal fun SaintDto.toDomain() = Saint(
+    id, title, knownFor, bodyMarkdown, epoch, tradition, patronage, works.map { SaintWork(it.title, it.about) },
+    prayer?.let { SaintPrayer(it.name, it.about) }, editorial.toDomain(), related.map { it.toDomain() },
+)
 
 internal fun FavoriteKind.toDto() = when (this) {
     FavoriteKind.Lesson -> FavoriteKindDto.lesson

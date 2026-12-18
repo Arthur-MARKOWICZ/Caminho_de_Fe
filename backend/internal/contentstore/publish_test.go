@@ -23,7 +23,7 @@ func TestItemType(t *testing.T) {
 	cases := map[string]string{
 		"catalog.yaml": TypeCatalog, "library/categorias.yaml": TypeLibraryCategories, "lessons/a.md": TypeLesson,
 		"quizzes/a.yaml": TypeQuiz, "glossary/a.md": TypeGlossary, "timeline/a.md": TypeTimeline,
-		"library/x/a.md": TypeLibrary, "prayers/a.md": TypePrayer, "nada.txt": "",
+		"library/x/a.md": TypeLibrary, "prayers/a.md": TypePrayer, "saints/a.md": TypeSaint, "nada.txt": "",
 	}
 	for p, want := range cases {
 		if got := ItemType(p); got != want {

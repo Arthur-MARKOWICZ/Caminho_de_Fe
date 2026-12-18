@@ -41,6 +41,8 @@ Inventário de `web/src/App.tsx`. Uma rota nova da web sem linha aqui é lacuna 
 | `/linha-do-tempo/:eventId` | Acontecimento |
 | `/oracoes` | Orações |
 | `/oracoes/:prayerId` | Oração |
+| `/santos` | Santos (lista com filtro pelo nome) |
+| `/santos/:saintId` | Santo |
 | `/trilhas/:trailId` | Trilha |
 | `/trilhas/:trailId/cursos/:courseId` | Curso |
 | `/trilhas/:trailId/cursos/:courseId/modulos/:moduleId` | Módulo |

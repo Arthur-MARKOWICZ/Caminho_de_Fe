@@ -102,6 +102,9 @@ func TestSPAInjectsRouteMetadata(t *testing.T) {
 		{"/privacidade", 200, []string{`<title>Privacidade · Caminhos da Fé</title>`, `rel="canonical" href="https://exemplo.test/privacidade"`}},
 		{"/oracoes", 200, []string{`<title>Caminhos da Fé</title>`, `canonical" href="https://exemplo.test/oracoes"`}},
 		{"/oracoes/oracao-de-exemplo", 200, []string{`<title>Oração de Exemplo · Caminhos da Fé</title>`, `og:description" content="Oração fictícia que existe só para testar o pacote."`, `canonical" href="https://exemplo.test/oracoes/oracao-de-exemplo"`, `og:type" content="article"`}},
+		{"/santos", 200, []string{`<title>Caminhos da Fé</title>`, `canonical" href="https://exemplo.test/santos"`}},
+		{"/santos/santa-de-exemplo", 200, []string{`<title>Santa de Exemplo · Caminhos da Fé</title>`, `og:description" content="Santa fictícia que existe só para testar o pacote."`, `canonical" href="https://exemplo.test/santos/santa-de-exemplo"`, `og:type" content="article"`}},
+		{"/santos/nao-existe", 404, []string{`<title>Caminhos da Fé</title>`}},
 		{"/oracoes/nao-existe", 404, []string{`<title>Caminhos da Fé</title>`}},
 		{"/linha-do-tempo/nao-existe", 404, nil},
 		{lessonPath + "nao-existe", 404, nil},
@@ -173,6 +176,8 @@ func TestRobotsAndSitemap(t *testing.T) {
 		"<loc>https://exemplo.test/glossario/modulo</loc>",
 		"<loc>https://exemplo.test/oracoes</loc>",
 		"<loc>https://exemplo.test/oracoes/oracao-de-exemplo</loc>",
+		"<loc>https://exemplo.test/santos</loc>",
+		"<loc>https://exemplo.test/santos/santa-de-exemplo</loc>",
 		"<loc>https://exemplo.test/linha-do-tempo/ideia-do-caminhos-da-fe</loc>",
 		"<loc>https://exemplo.test/trilhas/esboco/cursos/primeiros-passos/modulos/bem-vindo/licoes/primeira-licao</loc>",
 	} {
@@ -190,7 +195,7 @@ func TestRobotsAndSitemap(t *testing.T) {
 	}
 }
 
-func TestSPAEscapesPrayerTitleWithMarkupCharacters(t *testing.T) {
+func TestSPAEscapesPrayerAndSaintTitleWithMarkupCharacters(t *testing.T) {
 	dir := t.TempDir()
 	write := func(rel, content string) {
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, rel)), 0o755); err != nil {
@@ -202,6 +207,7 @@ func TestSPAEscapesPrayerTitleWithMarkupCharacters(t *testing.T) {
 	}
 	write("lessons/l1.md", "---\nid: l1\ntitle: L\nnatureza: interpretativa\n---\n\nCorpo.\n")
 	write("catalog.yaml", "trails:\n  - id: t\n    title: T\n    courses:\n      - id: c\n        title: C\n        modules:\n          - id: m\n            title: M\n            lessons:\n              - l1\n")
+	write("saints/y.md", "---\nid: y\ntitle: 'S <b>\"y\"</b> & z'\nresumo: 'R.'\nconhecidoPor: K.\nnatureza: historica\n---\n\nTexto.\n")
 	write("prayers/x.md", "---\nid: x\ntitle: 'A <b>\"x\"</b> & y'\nresumo: 'Resumo <i>com</i> \"aspas\".'\nnatureza: interpretativa\n---\n\nTexto.\n")
 	rt, _, err := contenttest.Open(dir, dbtest.Config(t))
 	if err != nil {
@@ -225,5 +231,9 @@ func TestSPAEscapesPrayerTitleWithMarkupCharacters(t *testing.T) {
 	}
 	if !strings.Contains(body, "<title>A &lt;b&gt;&#34;x&#34;&lt;/b&gt; &amp; y · Caminhos da Fé</title>") {
 		t.Errorf("título escapado ausente:\n%s", body)
+	}
+	body = seoGet(h, "/santos/y").Body.String()
+	if strings.Contains(body, "<b>") || !strings.Contains(body, "<title>S &lt;b&gt;&#34;y&#34;&lt;/b&gt; &amp; z · Caminhos da Fé</title>") {
+		t.Errorf("título de santo não escapado:\n%s", body)
 	}
 }

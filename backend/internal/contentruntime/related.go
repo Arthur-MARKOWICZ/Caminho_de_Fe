@@ -12,7 +12,7 @@ type Related struct {
 	Kind, ID, Title, Path string
 }
 
-// pagePath is the web path of a glossary, library, timeline or prayer item.
+// pagePath is the web path of a glossary, library, timeline, prayer or saint item.
 func pagePath(kind, id string) string {
 	switch kind {
 	case KindGlossary:
@@ -23,6 +23,8 @@ func pagePath(kind, id string) string {
 		return "/linha-do-tempo/" + id
 	case KindPrayer:
 		return "/oracoes/" + id
+	case KindSaint:
+		return "/santos/" + id
 	}
 	return ""
 }
@@ -38,7 +40,7 @@ func parseRelated(raw []string) ([]Related, error) {
 			return nil, fmt.Errorf("relacionados %q is not in the kind:id form", s)
 		}
 		if pagePath(kind, id) == "" {
-			return nil, fmt.Errorf("relacionados %q has invalid kind %q (want glossary, library, timeline or prayer)", s, kind)
+			return nil, fmt.Errorf("relacionados %q has invalid kind %q (want glossary, library, timeline, prayer or saint)", s, kind)
 		}
 		if seen[kind+":"+id] {
 			return nil, fmt.Errorf("relacionados %q is duplicate in the same file", s)
@@ -64,6 +66,9 @@ func resolveRelated(p *Package) error {
 	}
 	for _, e := range p.prayers.list {
 		titles[KindPrayer+":"+e.ID] = e.Title
+	}
+	for _, e := range p.saints.list {
+		titles[KindSaint+":"+e.ID] = e.Title
 	}
 	resolve := func(file string, refs []Related) ([]Related, error) {
 		out := make([]Related, len(refs))
@@ -103,6 +108,13 @@ func resolveRelated(p *Package) error {
 		}
 		p.prayers.list[i] = e
 		p.prayers.byID[e.ID] = e
+	}
+	for i, e := range p.saints.list {
+		if e.Related, err = resolve("saints/"+e.ID+".md", e.Related); err != nil {
+			return err
+		}
+		p.saints.list[i] = e
+		p.saints.byID[e.ID] = e
 	}
 	return nil
 }

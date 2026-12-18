@@ -14,6 +14,7 @@ const kindLabel: Record<SearchResultKind, string> = {
   glossary: 'Glossário',
   timeline: 'Linha do tempo',
   prayer: 'Oração',
+  saint: 'Santo',
 }
 
 export function SearchPage() {

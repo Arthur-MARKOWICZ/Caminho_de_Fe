@@ -105,6 +105,7 @@ type Package struct {
 	glossary []GlossaryTerm
 	timeline timeline
 	prayers  prayers
+	saints   saints
 
 	lessonPaths map[string]string
 	index       []searchDoc
@@ -196,6 +197,9 @@ func Build(fsys fs.FS) (*Package, error) {
 		return nil, err
 	}
 	if p.prayers, err = loadPrayers(fsys); err != nil {
+		return nil, err
+	}
+	if p.saints, err = loadSaints(fsys); err != nil {
 		return nil, err
 	}
 	if err := resolveRelated(p); err != nil {

@@ -5,7 +5,7 @@ import type { Editorial, Reference } from '@/lib/api'
 
 import { parseYaml, stringifyYaml, YamlError, type YamlValue } from './miniYaml'
 
-export type ItemType = 'catalog' | 'lesson' | 'quiz' | 'glossary' | 'timeline' | 'library' | 'library_categories' | 'prayer'
+export type ItemType = 'catalog' | 'lesson' | 'quiz' | 'glossary' | 'timeline' | 'library' | 'library_categories' | 'prayer' | 'saint'
 
 export const typeLabels: Record<ItemType, string> = {
   lesson: 'Lição',
@@ -16,6 +16,7 @@ export const typeLabels: Record<ItemType, string> = {
   catalog: 'Catálogo',
   library_categories: 'Categorias da biblioteca',
   prayer: 'Oração',
+  saint: 'Santo',
 }
 
 export type Data = { [key: string]: YamlValue }
@@ -26,7 +27,7 @@ export type FrontDoc = { kind: 'front'; data: Data; lead: string; body: string }
 export type YamlDoc = { kind: 'yaml'; data: YamlValue; header: string }
 export type Doc = FrontDoc | YamlDoc
 
-const frontTypes: ItemType[] = ['lesson', 'glossary', 'library', 'timeline', 'prayer']
+const frontTypes: ItemType[] = ['lesson', 'glossary', 'library', 'timeline', 'prayer', 'saint']
 
 export const isFrontType = (type: ItemType) => frontTypes.includes(type)
 
@@ -40,6 +41,7 @@ export function typeFromPath(path: string): ItemType | null {
   if (/^timeline\/[^/]+\.md$/.test(path)) return 'timeline'
   if (/^library\/[^/]+\/[^/]+\.md$/.test(path)) return 'library'
   if (/^prayers\/[^/]+\.md$/.test(path)) return 'prayer'
+  if (/^saints\/[^/]+\.md$/.test(path)) return 'saint'
   return null
 }
 
@@ -66,6 +68,8 @@ export function pathFor(type: ItemType, id: string, category = ''): string {
       return `library/${category}/${id}.md`
     case 'prayer':
       return `prayers/${id}.md`
+    case 'saint':
+      return `saints/${id}.md`
     case 'catalog':
       return 'catalog.yaml'
     case 'library_categories':
@@ -115,6 +119,29 @@ export const str = (value: YamlValue | undefined): string => (typeof value === '
 
 export const list = (value: YamlValue | undefined): YamlValue[] => (Array.isArray(value) ? value : [])
 
+// getPath/setPath read and write a value at a dotted key ("oracao.nome") in the
+// front matter; setPath drops the nested map when it becomes empty.
+export function getPath(data: Data, key: string): YamlValue | undefined {
+  const [head, tail] = key.split('.')
+  return tail === undefined ? data[head] : record(data[head])[tail]
+}
+
+export function setPath(data: Data, key: string, value: YamlValue | undefined): Data {
+  const next = { ...data }
+  const [head, tail] = key.split('.')
+  if (tail === undefined) {
+    if (value === undefined) delete next[head]
+    else next[head] = value
+    return next
+  }
+  const inner = { ...record(data[head]) }
+  if (value === undefined) delete inner[tail]
+  else inner[tail] = value
+  if (Object.keys(inner).length === 0) delete next[head]
+  else next[head] = inner
+  return next
+}
+
 export const record = (value: YamlValue | undefined): Data =>
   typeof value === 'object' && value !== null && !Array.isArray(value) ? value : {}
 
@@ -140,6 +167,8 @@ export function templateFor(type: ItemType, path: string, today: string): string
       return front({ id, title: '', categoria: path.split('/')[1] ?? '', resumo: '', ...editorial }, '')
     case 'prayer':
       return front({ id, title: '', resumo: '', ...editorial }, '')
+    case 'saint':
+      return front({ id, title: '', resumo: '', conhecidoPor: '', ...editorial, natureza: 'historica' }, '')
     case 'quiz':
       return serializeDoc({
         kind: 'yaml',

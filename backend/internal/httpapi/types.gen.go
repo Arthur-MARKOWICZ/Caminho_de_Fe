@@ -46,6 +46,7 @@ const (
 	ContentItemTypeLibraryCategories ContentItemType = "library_categories"
 	ContentItemTypePrayer            ContentItemType = "prayer"
 	ContentItemTypeQuiz              ContentItemType = "quiz"
+	ContentItemTypeSaint             ContentItemType = "saint"
 	ContentItemTypeTimeline          ContentItemType = "timeline"
 )
 
@@ -113,6 +114,7 @@ const (
 	RelatedKindGlossary RelatedKind = "glossary"
 	RelatedKindLibrary  RelatedKind = "library"
 	RelatedKindPrayer   RelatedKind = "prayer"
+	RelatedKindSaint    RelatedKind = "saint"
 	RelatedKindTimeline RelatedKind = "timeline"
 )
 
@@ -146,6 +148,7 @@ const (
 	SearchResultKindLesson   SearchResultKind = "lesson"
 	SearchResultKindLibrary  SearchResultKind = "library"
 	SearchResultKindPrayer   SearchResultKind = "prayer"
+	SearchResultKindSaint    SearchResultKind = "saint"
 	SearchResultKindTimeline SearchResultKind = "timeline"
 )
 
@@ -909,6 +912,61 @@ type RestoreContentRequest struct {
 type ReturnContentRequest struct {
 	// Note Motivo da devolução; obrigatório e visível no histórico.
 	Note string `json:"note"`
+}
+
+// Saint defines model for Saint.
+type Saint struct {
+	// BodyMarkdown A vida do santo, só o que as fontes aprovadas sustentam como história.
+	BodyMarkdown string `json:"bodyMarkdown"`
+
+	// Editorial Metadados editoriais de um conteúdo do pacote
+	Editorial Editorial `json:"editorial"`
+
+	// Epoch Época em texto livre; ausente quando o arquivo não a declara.
+	Epoch     *string      `json:"epoch,omitempty"`
+	Id        string       `json:"id"`
+	KnownFor  string       `json:"knownFor"`
+	Patronage []string     `json:"patronage"`
+	Prayer    *SaintPrayer `json:"prayer,omitempty"`
+
+	// Related Conteúdos relacionados, na ordem do frontmatter; vazia quando não há.
+	Related RelatedItems `json:"related"`
+	Summary string       `json:"summary"`
+	Title   string       `json:"title"`
+
+	// Tradition Lendas e tradições piedosas em Markdown, à parte da vida; ausente quando o arquivo não as declara.
+	Tradition *string     `json:"tradition,omitempty"`
+	Works     []SaintWork `json:"works"`
+}
+
+// SaintList defines model for SaintList.
+type SaintList struct {
+	// Saints Santos em ordem alfabética do título, ignorando acento e maiúscula
+	Saints []SaintSummary `json:"saints"`
+}
+
+// SaintPrayer defines model for SaintPrayer.
+type SaintPrayer struct {
+	// About O que é a oração, em palavras do projeto; nunca o texto da oração.
+	About string `json:"about"`
+	Name  string `json:"name"`
+}
+
+// SaintSummary defines model for SaintSummary.
+type SaintSummary struct {
+	Id string `json:"id"`
+
+	// Nature Natureza editorial do conteúdo
+	Nature  EditorialNature `json:"nature"`
+	Summary string          `json:"summary"`
+	Title   string          `json:"title"`
+}
+
+// SaintWork defines model for SaintWork.
+type SaintWork struct {
+	// About Sobre o que é a obra, em palavras do projeto; nunca o texto da obra.
+	About string `json:"about"`
+	Title string `json:"title"`
 }
 
 // SaveContentRequest defines model for SaveContentRequest.

@@ -57,6 +57,8 @@ fun LibraryScreen(repo: AppRepository) {
             Rule(thick = false)
             ListRow(stringResource(R.string.prayers_title), onClick = { open("/oracoes") })
             Rule(thick = false)
+            ListRow(stringResource(R.string.saints_title), onClick = { open("/santos") })
+            Rule(thick = false)
         }
         Loaded(vm, stringResource(R.string.library_loading)) { library ->
             val category = if (library.categories.any { it.id == requested }) requested else ""

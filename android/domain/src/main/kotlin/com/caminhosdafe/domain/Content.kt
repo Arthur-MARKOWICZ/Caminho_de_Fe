@@ -26,7 +26,7 @@ fun formatEditorialDate(date: String): String = date.split('-').let { if (it.siz
 
 /** Tipos de conteúdo que a busca e o "Para aprofundar" apontam; o rótulo é o da web. */
 enum class ContentKind(val label: String) {
-    Lesson("Lição"), Library("Biblioteca"), Glossary("Glossário"), Timeline("Linha do tempo"), Prayer("Oração"),
+    Lesson("Lição"), Library("Biblioteca"), Glossary("Glossário"), Timeline("Linha do tempo"), Prayer("Oração"), Saint("Santo"),
 }
 
 data class RelatedItem(val kind: ContentKind, val id: String, val title: String, val path: String)
@@ -75,6 +75,15 @@ data class TimelineEvent(
 data class PrayerItem(val id: String, val title: String, val summary: String, val nature: Nature)
 data class Prayer(
     val id: String, val title: String, val bodyMarkdown: String, val origin: String?, val latin: String?,
+    val editorial: Editorial, val related: List<RelatedItem>,
+)
+
+data class SaintItem(val id: String, val title: String, val summary: String, val nature: Nature)
+data class SaintWork(val title: String, val about: String)
+data class SaintPrayer(val name: String, val about: String)
+data class Saint(
+    val id: String, val title: String, val knownFor: String, val bodyMarkdown: String, val epoch: String?, val tradition: String?,
+    val patronage: List<String>, val works: List<SaintWork>, val prayer: SaintPrayer?,
     val editorial: Editorial, val related: List<RelatedItem>,
 )
 

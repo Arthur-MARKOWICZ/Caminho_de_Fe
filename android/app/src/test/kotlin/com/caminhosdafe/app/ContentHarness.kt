@@ -39,7 +39,8 @@ fun Rule.go(text: String, substring: Boolean = false) {
 }
 
 fun Rule.tab(label: String) {
-    onAllNodesWithText(label).fetchSemanticsNodes() // garante a árvore
+    // espera a barra de abas existir: em máquina carregada ela compõe depois do primeiro frame
+    waitUntil(4_000) { onAllNodes(hasText(label) and isSelectable()).fetchSemanticsNodes().isNotEmpty() }
     onNode(hasText(label) and isSelectable()).performClick()
 }
 

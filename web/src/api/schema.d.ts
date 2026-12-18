@@ -277,6 +277,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/saints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista os santos em ordem alfabética, sem a vida, a tradição, as obras nem a oração */
+        get: operations["getSaints"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/saints/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtém um santo pelo identificador */
+        get: operations["getSaint"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/glossary": {
         parameters: {
             query?: never;
@@ -1065,6 +1099,43 @@ export interface components {
             editorial: components["schemas"]["Editorial"];
             related: components["schemas"]["RelatedItems"];
         };
+        SaintSummary: {
+            id: string;
+            title: string;
+            summary: string;
+            nature: components["schemas"]["EditorialNature"];
+        };
+        SaintList: {
+            /** @description Santos em ordem alfabética do título, ignorando acento e maiúscula */
+            saints: components["schemas"]["SaintSummary"][];
+        };
+        SaintWork: {
+            title: string;
+            /** @description Sobre o que é a obra, em palavras do projeto; nunca o texto da obra. */
+            about: string;
+        };
+        SaintPrayer: {
+            name: string;
+            /** @description O que é a oração, em palavras do projeto; nunca o texto da oração. */
+            about: string;
+        };
+        Saint: {
+            id: string;
+            title: string;
+            summary: string;
+            knownFor: string;
+            /** @description A vida do santo, só o que as fontes aprovadas sustentam como história. */
+            bodyMarkdown: string;
+            /** @description Época em texto livre; ausente quando o arquivo não a declara. */
+            epoch?: string;
+            /** @description Lendas e tradições piedosas em Markdown, à parte da vida; ausente quando o arquivo não as declara. */
+            tradition?: string;
+            patronage: string[];
+            works: components["schemas"]["SaintWork"][];
+            prayer?: components["schemas"]["SaintPrayer"];
+            editorial: components["schemas"]["Editorial"];
+            related: components["schemas"]["RelatedItems"];
+        };
         GlossaryTerm: {
             id: string;
             term: string;
@@ -1283,7 +1354,7 @@ export interface components {
             name: string;
         };
         /** @enum {string} */
-        SearchResultKind: "lesson" | "library" | "glossary" | "timeline" | "prayer";
+        SearchResultKind: "lesson" | "library" | "glossary" | "timeline" | "prayer" | "saint";
         SearchResult: {
             kind: components["schemas"]["SearchResultKind"];
             id: string;
@@ -1294,7 +1365,7 @@ export interface components {
             path: string;
         };
         /** @enum {string} */
-        RelatedKind: "glossary" | "library" | "timeline" | "prayer";
+        RelatedKind: "glossary" | "library" | "timeline" | "prayer" | "saint";
         RelatedItem: {
             kind: components["schemas"]["RelatedKind"];
             id: string;
@@ -1317,7 +1388,7 @@ export interface components {
          * @description Tipo do documento, deduzido do caminho.
          * @enum {string}
          */
-        ContentItemType: "catalog" | "lesson" | "quiz" | "glossary" | "timeline" | "library" | "library_categories" | "prayer";
+        ContentItemType: "catalog" | "lesson" | "quiz" | "glossary" | "timeline" | "library" | "library_categories" | "prayer" | "saint";
         /**
          * @description Estado editorial do item. `draft` e `in_review` são da versão em andamento; `published` e `unpublished` valem para o item sem versão em andamento.
          * @enum {string}
@@ -2152,6 +2223,62 @@ export interface operations {
                     /**
                      * @example {
                      *       "error": "prayer_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getSaints: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Santos carregados do pacote de conteúdo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaintList"];
+                };
+            };
+        };
+    };
+    getSaint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Santo encontrado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Saint"];
+                };
+            };
+            /** @description Santo não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "saint_not_found"
                      *     }
                      */
                     "application/json": components["schemas"]["Error"];

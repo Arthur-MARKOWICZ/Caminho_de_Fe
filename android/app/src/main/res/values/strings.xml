@@ -227,6 +227,22 @@
     <string name="prayer_origin">Origem</string>
     <string name="back_to_prayers">Voltar às orações</string>
 
+    <string name="saints_title">Santos</string>
+    <string name="saints_loading">Carregando os santos…</string>
+    <string name="saints_empty">Nenhum santo ainda.</string>
+    <string name="saints_none_found">Nenhum santo encontrado.</string>
+    <string name="saints_search_label">Buscar pelo nome</string>
+    <string name="saints_search_hint">Nome do santo</string>
+    <string name="saint_crumb">Santo</string>
+    <string name="saint_loading">Carregando o santo…</string>
+    <string name="saint_not_found">Santo não encontrado.</string>
+    <string name="saint_patronage">Patrono de</string>
+    <string name="saint_life">Vida</string>
+    <string name="saint_tradition">Segundo a tradição</string>
+    <string name="saint_works">Obras</string>
+    <string name="saint_prayer">Oração associada</string>
+    <string name="back_to_saints">Voltar aos santos</string>
+
     <string name="favorites_title">Favoritos</string>
     <string name="favorites_invite">Entre para guardar seus favoritos.</string>
     <string name="favorites_loading">Carregando os favoritos…</string>

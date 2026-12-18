@@ -1,4 +1,4 @@
-// Destinos principais, na ordem do menu (numerados 01–07 no celular).
+// Destinos principais, na ordem do menu (numerados 01–08 no celular).
 export type NavItem = {
   to: string
   label: string
@@ -12,6 +12,7 @@ export const mainNav: NavItem[] = [
   { to: '/glossario', label: 'Glossário' },
   { to: '/linha-do-tempo', label: 'Linha do tempo' },
   { to: '/oracoes', label: 'Orações' },
+  { to: '/santos', label: 'Santos' },
   { to: '/revisar', label: 'Para revisar' },
   { to: '/favoritos', label: 'Favoritos' },
 ]
