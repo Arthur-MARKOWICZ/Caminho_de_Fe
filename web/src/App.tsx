@@ -11,6 +11,8 @@ import { SessionSync } from '@/lib/session'
 
 import { AuthPage } from '@/pages/AuthPage'
 import { CoursePage } from '@/pages/CoursePage'
+import { DevotionPage } from '@/pages/DevotionPage'
+import { DevotionsPage } from '@/pages/DevotionsPage'
 import { FavoritesPage } from '@/pages/FavoritesPage'
 import { GlossaryPage } from '@/pages/GlossaryPage'
 import { HomePage } from '@/pages/HomePage'
@@ -76,6 +78,8 @@ function App() {
               <Route path="oracoes/:prayerId" element={<PrayerPage />} />
               <Route path="santos" element={<SaintsPage />} />
               <Route path="santos/:saintId" element={<SaintPage />} />
+              <Route path="devocoes" element={<DevotionsPage />} />
+              <Route path="devocoes/:devotionId" element={<DevotionPage />} />
               <Route path="trilhas/:trailId">
                 <Route index element={<TrailPage />} />
                 <Route path="cursos/:courseId">

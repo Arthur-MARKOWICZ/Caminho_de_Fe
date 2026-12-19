@@ -42,7 +42,7 @@ describe('mobile menu', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
     expect(toggle.getAttribute('aria-label')).toBe('Fechar menu')
     const links = within(within(menu).getByRole('navigation')).getAllByRole('link')
-    expect(links.map((link) => link.textContent?.slice(0, 2))).toEqual(['01', '02', '03', '04', '05', '06', '07', '08'])
+    expect(links.map((link) => link.textContent?.slice(0, 2))).toEqual(['01', '02', '03', '04', '05', '06', '07', '08', '09'])
     expect(document.activeElement).toBe(links[0])
     expect(document.body.style.overflow).toBe('hidden')
 

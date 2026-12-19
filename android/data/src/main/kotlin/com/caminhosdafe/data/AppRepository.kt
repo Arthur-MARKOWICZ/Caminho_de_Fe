@@ -105,6 +105,10 @@ class AppRepository(
 
     suspend fun saint(id: String): Outcome<Saint> = call(RETRIES, { api.getSaint(id) }) { it.toDomain() }
 
+    suspend fun devotions(): Outcome<List<DevotionItem>> = call(RETRIES, api::getDevotions) { it.toDomain() }
+
+    suspend fun devotion(id: String): Outcome<Devotion> = call(RETRIES, { api.getDevotion(id) }) { it.toDomain() }
+
     suspend fun glossary(): Outcome<List<GlossaryTerm>> = call(RETRIES, api::getGlossary) { it.toDomain() }
 
     suspend fun timeline(): Outcome<List<TimelineItem>> = call(RETRIES, api::getTimeline) { it.toDomain() }

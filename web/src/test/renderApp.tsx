@@ -7,6 +7,8 @@ import App from '@/App'
 import type {
   Account,
   Catalog,
+  Devotion,
+  DevotionList,
   Editorial,
   Favorite,
   Glossary,
@@ -107,6 +109,8 @@ export function renderApp(
     prayerDetails?: Prayer[]
     saints?: SaintList
     saintDetails?: Saint[]
+    devotions?: DevotionList
+    devotionDetails?: Devotion[]
     quizzes?: Quiz[]
     favorites?: Favorite[]
     attemptResult?: QuizAttemptResult
@@ -210,6 +214,14 @@ export function renderApp(
     if (saintMatch) {
       const found = content.saintDetails?.find((item) => item.id === saintMatch[1])
       return found ? json(found) : json({ error: 'saint_not_found' }, 404)
+    }
+    if (url === '/api/v1/devotions') {
+      return json(content.devotions ?? { devotions: [] })
+    }
+    const devotionMatch = url.match(/^\/api\/v1\/devotions\/([^/]+)$/)
+    if (devotionMatch) {
+      const found = content.devotionDetails?.find((item) => item.id === devotionMatch[1])
+      return found ? json(found) : json({ error: 'devotion_not_found' }, 404)
     }
     const attemptsMatch = url.match(/^\/api\/v1\/quizzes\/([^/]+)\/attempts$/)
     if (attemptsMatch) {

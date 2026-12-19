@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -23,8 +24,8 @@ var (
 		"batismo", "confirmacao", "eucaristia", "penitencia-e-reconciliacao",
 		"uncao-dos-enfermos", "ordem", "matrimonio",
 	}
-	mvpSaintIDs = []string{"nossa-senhora", "sao-jose", "sao-francisco-de-assis", "santo-antonio", "santa-teresinha", "santo-agostinho", "sao-tomas-de-aquino", "santa-teresa-d-avila", "sao-joao-paulo-ii", "santa-rita", "sao-bento", "santa-clara"}
-	mvpPrayerIDs          = []string{"pai-nosso", "ave-maria", "gloria", "credo", "salve-rainha", "ato-de-contricao", "anjo-da-guarda"}
+	mvpSaintIDs           = []string{"nossa-senhora", "sao-jose", "sao-francisco-de-assis", "santo-antonio", "santa-teresinha", "santo-agostinho", "sao-tomas-de-aquino", "santa-teresa-d-avila", "sao-joao-paulo-ii", "santa-rita", "sao-bento", "santa-clara"}
+	mvpPrayerIDs          = []string{"pai-nosso", "ave-maria", "gloria", "credo", "salve-rainha", "ato-de-contricao", "anjo-da-guarda", "sinal-da-cruz"}
 	primaryReferenceKinds = map[string]bool{"catecismo": true, "biblia": true, "concilio": true, "magisterio": true}
 )
 
@@ -131,7 +132,49 @@ func checkMVPPackage(pkg *Package) []string {
 		add("pacote tem %d santos, esperado exatamente %d", n, len(mvpSaintIDs))
 	}
 
+	problems = append(problems, checkRosary(pkg)...)
 	problems = append(problems, checkPublished(pkg)...)
+	return problems
+}
+
+// mvpRosaryGroups maps each group of the Rosary to its weekdays.
+var mvpRosaryGroups = map[string][]int{
+	"gozosos": {1, 6}, "luminosos": {4}, "dolorosos": {2, 5}, "gloriosos": {0, 3},
+}
+
+// checkRosary reports what is missing from the devotion "terco".
+func checkRosary(pkg *Package) []string {
+	d, ok := pkg.devotions.byID["terco"]
+	if !ok {
+		return []string{`devoção "terco" ausente do pacote`}
+	}
+	var problems []string
+	add := func(format string, args ...any) { problems = append(problems, fmt.Sprintf(format, args...)) }
+	got := map[string]MysteryGroup{}
+	for _, g := range d.Groups {
+		got[g.ID] = g
+	}
+	for id, days := range mvpRosaryGroups {
+		g, ok := got[id]
+		if !ok {
+			add("devoção terco sem o grupo %q", id)
+			continue
+		}
+		if gotDays := slices.Sorted(slices.Values(g.Weekdays)); !slices.Equal(gotDays, days) {
+			add("grupo %q do terco tem os dias %v, esperado %v", id, gotDays, days)
+		}
+		if len(g.Mysteries) != 5 {
+			add("grupo %q do terco tem %d mistérios, esperado 5", id, len(g.Mysteries))
+		}
+		for _, m := range g.Mysteries {
+			if strings.TrimSpace(m.Reference) == "" {
+				add("mistério %q do grupo %q sem referência bíblica", m.Title, id)
+			}
+		}
+	}
+	if len(d.Editorial.References) == 0 {
+		add("devoção terco sem referências")
+	}
 	return problems
 }
 
@@ -172,6 +215,9 @@ func checkPublished(pkg *Package) []string {
 	}
 	for _, s := range pkg.saints.list {
 		check("santo", s.ID, s.Editorial)
+	}
+	for _, d := range pkg.devotions.list {
+		check("devoção", d.ID, d.Editorial)
 	}
 	return problems
 }
@@ -328,15 +374,16 @@ Termo com editor só whitespace.
 	}
 }
 
+// ato-de-contricao: the Rosary uses the other prayers, so the package still loads.
 func TestMVPCheckDetectsMissingPrayer(t *testing.T) {
 	dir := copyRepositoryContent(t)
-	if err := os.Remove(filepath.Join(dir, "prayers", "salve-rainha.md")); err != nil {
+	if err := os.Remove(filepath.Join(dir, "prayers", "ato-de-contricao.md")); err != nil {
 		t.Fatal(err)
 	}
 	problems := checkMVPPackage(mustBuildPackage(t, dir))
-	assertProblem(t, problems, `oração "salve-rainha" ausente`)
+	assertProblem(t, problems, `oração "ato-de-contricao" ausente`)
 	for _, p := range problems {
-		if strings.Contains(p, "ausente") && !strings.Contains(p, "salve-rainha") {
+		if strings.Contains(p, "ausente") && !strings.Contains(p, "ato-de-contricao") {
 			t.Errorf("oração presente reportada como ausente: %s", p)
 		}
 	}
@@ -574,4 +621,55 @@ func TestPublishedCheckDetectsSaintWithoutEditor(t *testing.T) {
 	dir := copyRepositoryContent(t)
 	clearEditorInFile(t, filepath.Join(dir, "saints", "santo-agostinho.md"))
 	assertProblem(t, checkPublished(mustBuildPackage(t, dir)), `santo "santo-agostinho" sem responsavelEditorial`)
+}
+
+func TestMVPCheckDetectsRosaryWithoutGroup(t *testing.T) {
+	dir := copyRepositoryContent(t)
+	file := filepath.Join(dir, "devotions", "terco.md")
+	raw, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Rename the group so the Rosary no longer has "luminosos".
+	if err := os.WriteFile(file, []byte(strings.Replace(string(raw), "id: luminosos", "id: outro", 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	assertProblem(t, checkMVPPackage(mustBuildPackage(t, dir)), `grupo "luminosos"`)
+}
+
+func TestMVPCheckDetectsMissingRosary(t *testing.T) {
+	dir := copyRepositoryContent(t)
+	if err := os.Remove(filepath.Join(dir, "devotions", "terco.md")); err != nil {
+		t.Fatal(err)
+	}
+	assertProblem(t, checkMVPPackage(mustBuildPackage(t, dir)), `devoção "terco" ausente`)
+}
+
+// The guide has one position per prayer repetition or instruction: the opening,
+// the decade once per mystery, then the closing. Web and Android flatten the
+// same way, so the real Rosary has the same total in every group.
+func TestRepositoryRosaryHasSeventyFourGuidePositions(t *testing.T) {
+	rt := mustLoad(t, repositoryContentDir(t))
+	d, err := rt.GetDevotion("terco")
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := func(steps []DevotionStep) (n int) {
+		for _, s := range steps {
+			if s.Prayer != nil {
+				n += s.Times
+			} else {
+				n++
+			}
+		}
+		return n
+	}
+	if o, c := count(d.Opening), count(d.Closing); o != 7 || c != 2 || count(d.Decade) != 13 {
+		t.Fatalf("opening %d, decade %d, closing %d; want 7, 13, 2", o, count(d.Decade), c)
+	}
+	for _, g := range d.Groups {
+		if total := count(d.Opening) + len(g.Mysteries)*count(d.Decade) + count(d.Closing); total != 74 {
+			t.Errorf("group %s has %d positions, want 74", g.ID, total)
+		}
+	}
 }

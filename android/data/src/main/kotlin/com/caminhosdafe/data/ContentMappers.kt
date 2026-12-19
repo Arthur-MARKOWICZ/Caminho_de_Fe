@@ -12,6 +12,10 @@ import com.caminhosdafe.api.models.Library as LibraryDto
 import com.caminhosdafe.api.models.LibraryEntry as LibraryEntryDto
 import com.caminhosdafe.api.models.Prayer as PrayerDto
 import com.caminhosdafe.api.models.PrayerList as PrayerListDto
+import com.caminhosdafe.api.models.Devotion as DevotionDto
+import com.caminhosdafe.api.models.DevotionList as DevotionListDto
+import com.caminhosdafe.api.models.DevotionStep as DevotionStepDto
+import com.caminhosdafe.api.models.MysteryGroup as MysteryGroupDto
 import com.caminhosdafe.api.models.Saint as SaintDto
 import com.caminhosdafe.api.models.SaintList as SaintListDto
 import com.caminhosdafe.api.models.Quiz as QuizDto
@@ -146,3 +150,14 @@ internal fun ReportProblem.toDto() = when (this) {
     ReportProblem.Typo -> ReportProblemDto.typo
     ReportProblem.Other -> ReportProblemDto.other
 }
+
+internal fun DevotionListDto.toDomain() = devotions.map { DevotionItem(it.id, it.title, it.summary, it.nature.toDomain()) }
+
+private fun DevotionStepDto.toDomain() = DevotionStep(prayer?.let { DevotionPrayer(it.id, it.title, it.bodyMarkdown) }, times, instruction)
+
+private fun MysteryGroupDto.toDomain() = MysteryGroup(id, name, weekdays, mysteries.map { Mystery(it.title, it.reference) })
+
+internal fun DevotionDto.toDomain() = Devotion(
+    id, title, summary, bodyMarkdown, opening.map { it.toDomain() }, decade.map { it.toDomain() }, closing.map { it.toDomain() },
+    groups.map { it.toDomain() }, editorial.toDomain(),
+)

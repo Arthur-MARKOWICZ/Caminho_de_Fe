@@ -91,6 +91,9 @@ class NavigationTest {
         assertEquals(LinkTarget.Native("/santos"), resolveLink("/santos"))
         assertEquals(LinkTarget.Native("/santos/santa-clara"), resolveLink("/santos/santa-clara"))
         assertEquals("Santo", ContentKind.Saint.label)
+        assertEquals(LinkTarget.Native("/devocoes"), resolveLink("/devocoes"))
+        assertEquals(LinkTarget.Native("/devocoes/terco"), resolveLink("/devocoes/terco"))
+        assertEquals("Devoção", ContentKind.Devotion.label)
         assertEquals(LinkTarget.Native("/trilhas/t/cursos/c/modulos/m/licoes/l"), resolveLink("/trilhas/t/cursos/c/modulos/m/licoes/l/"))
     }
 

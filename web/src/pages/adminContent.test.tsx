@@ -525,6 +525,118 @@ describe('saints in the content admin', () => {
   })
 })
 
+describe('devotions in the content admin', () => {
+  const prayers = {
+    prayers: [
+      { id: 'ave-maria', title: 'Ave-Maria', summary: 'R.', nature: 'doutrinaria' as const },
+      { id: 'pai-nosso', title: 'Pai-Nosso', summary: 'R.', nature: 'doutrinaria' as const },
+    ],
+  }
+
+  it('creates a devotion, adds an opening step with pai-nosso, saves a draft and lists it', async () => {
+    const items = [summary('devotions/terco.md', 'devotion', { state: 'draft' })]
+    const api = cmsApi({ items })
+    renderApp('/admin/conteudo/novo', progress, [], { session: admin, handle: api.handle, prayers })
+
+    fireEvent.change(await screen.findByLabelText('Tipo'), { target: { value: 'devotion' } })
+    fireEvent.change(screen.getByLabelText('Identificador (id)'), { target: { value: 'terco' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Criar e abrir o editor' }))
+
+    expect(await screen.findByRole('heading', { name: 'devotions/terco.md' })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Como rezar o Terço' } })
+    fireEvent.change(screen.getByLabelText('Resumo'), { target: { value: 'Guia de teste.' } })
+    await screen.findByRole('option', { name: 'Pai-Nosso' })
+    fireEvent.change(screen.getByLabelText('Oração (Abertura 1)'), { target: { value: 'pai-nosso' } })
+    fireEvent.change(screen.getByLabelText('Vezes (Abertura 1)'), { target: { value: '3' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar passo a abertura' }))
+    fireEvent.change(screen.getByLabelText('Tipo do passo (Abertura 2)'), { target: { value: 'instrucao' } })
+    fireEvent.change(screen.getByLabelText('Instrução (Abertura 2)'), { target: { value: 'Faça silêncio.' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar grupo' }))
+    fireEvent.change(screen.getByLabelText('Id do grupo 1'), { target: { value: 'gozosos' } })
+    fireEvent.change(screen.getByLabelText('Nome do grupo 1'), { target: { value: 'Mistérios Gozosos' } })
+    fireEvent.change(screen.getByLabelText('Dias do grupo 1'), { target: { value: '1, 6' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar mistério ao grupo 1' }))
+    fireEvent.change(screen.getByLabelText('Título do mistério 1 (grupo 1)'), { target: { value: 'A Anunciação' } })
+    fireEvent.change(screen.getByLabelText('Referência do mistério 1 (grupo 1)'), { target: { value: 'Lc 1,26-38' } })
+    fireEvent.change(screen.getByLabelText('Texto em Markdown'), { target: { value: 'Explicação.\n' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }))
+
+    await waitFor(() => expect(api.calls.some((c) => c.method === 'PUT')).toBe(true))
+    const sent = putBody(api.calls)
+    expect(sent.startsWith('---\nid: terco\ntitle: Como rezar o Terço\nresumo: Guia de teste.\n')).toBe(true)
+    expect(sent).toContain('abertura:\n  - oracao: pai-nosso\n    vezes: 3\n  - instrucao: Faça silêncio.\n')
+    expect(sent).toContain('grupos:\n  - id: gozosos\n    nome: Mistérios Gozosos\n    dias:\n      - 1\n      - 6\n')
+    expect(sent).toContain('referencia: Lc 1,26-38')
+    expect(sent.endsWith('Explicação.\n')).toBe(true)
+
+    cleanup()
+    renderApp('/admin/conteudo?tipo=devotion', progress, [], { session: admin, handle: api.handle })
+    const table = await screen.findByRole('table', { name: 'Devoções' })
+    const row = within(table).getByText('devotions/terco.md').closest('tr')!
+    expect(within(row).getByText('Devoção')).toBeTruthy()
+    expect(within(row).getByText('Rascunho')).toBeTruthy()
+    expect(api.calls.at(-1)?.url).toContain('type=devotion')
+  })
+
+  it('keeps what is typed in the weekdays field key by key and saves [1, 6]', async () => {
+    const api = cmsApi({ items: [summary('devotions/terco.md', 'devotion', { state: 'draft' })] })
+    renderApp('/admin/conteudo/novo', progress, [], { session: admin, handle: api.handle, prayers })
+    fireEvent.change(await screen.findByLabelText('Tipo'), { target: { value: 'devotion' } })
+    fireEvent.change(screen.getByLabelText('Identificador (id)'), { target: { value: 'terco' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Criar e abrir o editor' }))
+    await screen.findByRole('heading', { name: 'devotions/terco.md' })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar grupo' }))
+
+    const days = () => screen.getByLabelText('Dias do grupo 1') as HTMLInputElement
+    // One change event per keystroke, as typing "1", ",", " ", "6" does.
+    for (const typed of ['1', '1,', '1, ', '1, 6']) {
+      fireEvent.change(days(), { target: { value: typed } })
+      expect(days().value).toBe(typed)
+    }
+    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'T' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }))
+    await waitFor(() => expect(api.calls.some((c) => c.method === 'PUT')).toBe(true))
+    expect(putBody(api.calls)).toContain('dias:\n      - 1\n      - 6\n')
+  })
+
+  it('shows an unknown prayer as a pendency on the steps and keeps the step editable', async () => {
+    const text = [
+      '---',
+      'id: terco',
+      'title: Terço',
+      'resumo: Guia.',
+      'abertura:',
+      '  - oracao: inexistente',
+      'natureza: interpretativa',
+      'classificacaoTematica: oracoes',
+      'referencias: []',
+      'dataPublicacao: 2026-11-19',
+      'dataUltimaRevisao: 2026-11-19',
+      '---',
+      '',
+      'Explicação.',
+      '',
+    ].join('\n')
+    const api = cmsApi({
+      item: {
+        path: 'devotions/terco.md',
+        type: 'devotion',
+        state: 'draft',
+        latestVersionId: 3,
+        open: version(3, { path: 'devotions/terco.md', state: 'draft', body: text }),
+        issues: [{ path: 'devotions/terco.md', field: 'abertura', code: 'broken_reference', message: 'A referência aponta para algo que não está publicado. Detalhe: frontmatter abertura[0]: prayer "inexistente" not in package' }],
+      },
+    })
+    renderApp(open('devotions/terco.md'), progress, [], { session: admin, handle: api.handle, prayers })
+
+    const region = await screen.findByRole('region', { name: 'Pendências para publicar' })
+    expect(region.textContent).toContain('abertura[0]')
+    expect(region.textContent).toContain('"inexistente"')
+    expect((await screen.findByLabelText('Oração (Abertura 1)') as HTMLSelectElement).value).toBe('inexistente')
+    expect(screen.getByRole('option', { name: 'inexistente (não encontrada)' })).toBeTruthy()
+  })
+})
+
 describe('review, publish and return (6.4)', () => {
   const reviewItem: ContentItem = {
     path: 'lessons/batismo.md',
