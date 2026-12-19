@@ -40,6 +40,7 @@ const (
 // Defines values for ContentItemType.
 const (
 	ContentItemTypeCatalog           ContentItemType = "catalog"
+	ContentItemTypeDevotion          ContentItemType = "devotion"
 	ContentItemTypeGlossary          ContentItemType = "glossary"
 	ContentItemTypeLesson            ContentItemType = "lesson"
 	ContentItemTypeLibrary           ContentItemType = "library"
@@ -488,6 +489,59 @@ type Credentials struct {
 	Password string `json:"password"`
 }
 
+// Devotion defines model for Devotion.
+type Devotion struct {
+	BodyMarkdown string         `json:"bodyMarkdown"`
+	Closing      []DevotionStep `json:"closing"`
+
+	// Decade Passos repetidos uma vez por mistério do grupo escolhido.
+	Decade []DevotionStep `json:"decade"`
+
+	// Editorial Metadados editoriais de um conteúdo do pacote
+	Editorial Editorial `json:"editorial"`
+
+	// Groups Grupos de mistérios na ordem do arquivo; vazio quando a devoção não os declara.
+	Groups  []MysteryGroup `json:"groups"`
+	Id      string         `json:"id"`
+	Opening []DevotionStep `json:"opening"`
+	Summary string         `json:"summary"`
+	Title   string         `json:"title"`
+}
+
+// DevotionList defines model for DevotionList.
+type DevotionList struct {
+	// Devotions Devoções em ordem alfabética do título, ignorando acento e maiúscula
+	Devotions []DevotionSummary `json:"devotions"`
+}
+
+// DevotionPrayer defines model for DevotionPrayer.
+type DevotionPrayer struct {
+	// BodyMarkdown Texto da oração, tomado do conteúdo de orações.
+	BodyMarkdown string `json:"bodyMarkdown"`
+	Id           string `json:"id"`
+	Title        string `json:"title"`
+}
+
+// DevotionStep Um passo traz uma oração ou uma instrução, nunca as duas.
+type DevotionStep struct {
+	// Instruction Instrução em palavras do projeto; ausente em passo de oração.
+	Instruction *string         `json:"instruction,omitempty"`
+	Prayer      *DevotionPrayer `json:"prayer,omitempty"`
+
+	// Times Quantas vezes a oração se repete; 1 quando o arquivo não declara.
+	Times int `json:"times"`
+}
+
+// DevotionSummary defines model for DevotionSummary.
+type DevotionSummary struct {
+	Id string `json:"id"`
+
+	// Nature Natureza editorial do conteúdo
+	Nature  EditorialNature `json:"nature"`
+	Summary string          `json:"summary"`
+	Title   string          `json:"title"`
+}
+
 // Editorial Metadados editoriais de um conteúdo do pacote
 type Editorial struct {
 	// Editor Responsável editorial, ausente quando não informado
@@ -661,6 +715,23 @@ type MetricsTrail struct {
 	// Started Contagem; abaixo de 5 vem como a string "<5".
 	Started MaskedCount `json:"started"`
 	Trail   string      `json:"trail"`
+}
+
+// Mystery defines model for Mystery.
+type Mystery struct {
+	// Reference Referência bíblica; nunca o texto da passagem.
+	Reference string `json:"reference"`
+	Title     string `json:"title"`
+}
+
+// MysteryGroup defines model for MysteryGroup.
+type MysteryGroup struct {
+	Id        string    `json:"id"`
+	Mysteries []Mystery `json:"mysteries"`
+	Name      string    `json:"name"`
+
+	// Weekdays Dias da semana do grupo, de 0 (domingo) a 6 (sábado).
+	Weekdays []int `json:"weekdays"`
 }
 
 // Prayer defines model for Prayer.

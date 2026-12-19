@@ -93,6 +93,22 @@ class ContentDataTest {
         assertEquals(404, (repo(HttpStatusCode.NotFound).saint("x") as Outcome.Failed).status)
     }
 
+    @Test fun devotionsMapEveryFieldAndStepsKeepPrayerOrInstruction() = runTest {
+        val list = (repo(HttpStatusCode.OK, """{"devotions":[{"id":"terco","title":"Terço","summary":"s","nature":"interpretativa"}]}""").devotions() as Outcome.Ok).value
+        assertEquals(DevotionItem("terco", "Terço", "s", Nature.Interpretativa), list.single())
+        val ed = """{"nature":"interpretativa","references":[],"status":"published"}"""
+        val body = """{"id":"terco","title":"Terço","summary":"s","bodyMarkdown":"corpo",
+            "opening":[{"prayer":{"id":"ave-maria","title":"Ave-Maria","bodyMarkdown":"Ave"},"times":3}],
+            "decade":[{"instruction":"Anuncie.","times":1}],"closing":[],
+            "groups":[{"id":"g","name":"Grupo","weekdays":[1,6],"mysteries":[{"title":"M","reference":"Lc 1"}]}],"editorial":$ed}"""
+        val d = (repo(HttpStatusCode.OK, body).devotion("terco") as Outcome.Ok).value
+        assertEquals(DevotionStep(DevotionPrayer("ave-maria", "Ave-Maria", "Ave"), 3, null), d.opening.single())
+        assertEquals(DevotionStep(null, 1, "Anuncie."), d.decade.single())
+        assertEquals(emptyList<DevotionStep>(), d.closing)
+        assertEquals(MysteryGroup("g", "Grupo", listOf(1, 6), listOf(Mystery("M", "Lc 1"))), d.groups.single())
+        assertEquals(404, (repo(HttpStatusCode.NotFound).devotion("x") as Outcome.Failed).status)
+    }
+
     @Test fun saintSearchResultMapsToTheSaintKind() = runTest {
         val hits = (repo(HttpStatusCode.OK, """{"results":[{"kind":"saint","id":"s","title":"S","snippet":"x","path":"/santos/s"}],"total":1}""").search("agostinho") as Outcome.Ok).value
         assertEquals(ContentKind.Saint, hits.results.single().kind)

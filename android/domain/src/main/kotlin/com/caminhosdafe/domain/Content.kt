@@ -26,7 +26,7 @@ fun formatEditorialDate(date: String): String = date.split('-').let { if (it.siz
 
 /** Tipos de conteúdo que a busca e o "Para aprofundar" apontam; o rótulo é o da web. */
 enum class ContentKind(val label: String) {
-    Lesson("Lição"), Library("Biblioteca"), Glossary("Glossário"), Timeline("Linha do tempo"), Prayer("Oração"), Saint("Santo"),
+    Lesson("Lição"), Library("Biblioteca"), Glossary("Glossário"), Timeline("Linha do tempo"), Prayer("Oração"), Saint("Santo"), Devotion("Devoção"),
 }
 
 data class RelatedItem(val kind: ContentKind, val id: String, val title: String, val path: String)

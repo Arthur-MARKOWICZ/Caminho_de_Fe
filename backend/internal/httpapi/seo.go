@@ -49,7 +49,7 @@ func resolveSEO(rt *contentruntime.Runtime, urlPath string) seoMeta {
 	clean := path.Clean("/" + urlPath)
 	seg := strings.Split(strings.Trim(clean, "/"), "/")
 	switch {
-	case clean == "/" || clean == "/biblioteca" || clean == "/glossario" || clean == "/linha-do-tempo" || clean == "/oracoes" || clean == "/santos":
+	case clean == "/" || clean == "/biblioteca" || clean == "/glossario" || clean == "/linha-do-tempo" || clean == "/oracoes" || clean == "/santos" || clean == "/devocoes":
 		m := defaultMeta()
 		m.Path = clean
 		return m
@@ -81,6 +81,12 @@ func resolveSEO(rt *contentruntime.Runtime, urlPath string) seoMeta {
 			return notFoundMeta()
 		}
 		return seoMeta{pageTitle(s.Title), plainText(s.Summary, descriptionMax), clean, "article", http.StatusOK}
+	case len(seg) == 2 && seg[0] == "devocoes":
+		d, err := rt.GetDevotion(seg[1])
+		if err != nil {
+			return notFoundMeta()
+		}
+		return seoMeta{pageTitle(d.Title), plainText(d.Summary, descriptionMax), clean, "article", http.StatusOK}
 	case len(seg) == 2 && seg[0] == "oracoes":
 		p, err := rt.GetPrayer(seg[1])
 		if err != nil {
@@ -219,7 +225,7 @@ func sitemapXML(rt *contentruntime.Runtime, baseURL string) http.HandlerFunc {
 			http.NotFound(w, r)
 			return
 		}
-		paths := []string{"/", "/biblioteca", "/glossario", "/linha-do-tempo", "/oracoes", "/santos", "/privacidade"}
+		paths := []string{"/", "/biblioteca", "/glossario", "/linha-do-tempo", "/oracoes", "/santos", "/devocoes", "/privacidade"}
 		catalog, _ := rt.GetCatalog()
 		lessons := rt.LessonPaths()
 		for _, t := range catalog.Trails {
@@ -248,6 +254,9 @@ func sitemapXML(rt *contentruntime.Runtime, baseURL string) http.HandlerFunc {
 		}
 		for _, s := range rt.ListSaints() {
 			paths = append(paths, "/santos/"+s.ID)
+		}
+		for _, d := range rt.ListDevotions() {
+			paths = append(paths, "/devocoes/"+d.ID)
 		}
 		doc := sitemapDoc{}
 		for _, p := range paths {

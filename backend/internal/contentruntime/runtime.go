@@ -98,14 +98,15 @@ type Progress struct {
 // Package is the parsed and validated content package. It is immutable once
 // built: a reload builds a new Package instead of changing this one.
 type Package struct {
-	lessons  map[string]Lesson
-	quizzes  map[string]Quiz
-	catalog  Catalog
-	library  library
-	glossary []GlossaryTerm
-	timeline timeline
-	prayers  prayers
-	saints   saints
+	lessons   map[string]Lesson
+	quizzes   map[string]Quiz
+	catalog   Catalog
+	library   library
+	glossary  []GlossaryTerm
+	timeline  timeline
+	prayers   prayers
+	saints    saints
+	devotions devotions
 
 	lessonPaths map[string]string
 	index       []searchDoc
@@ -200,6 +201,9 @@ func Build(fsys fs.FS) (*Package, error) {
 		return nil, err
 	}
 	if p.saints, err = loadSaints(fsys); err != nil {
+		return nil, err
+	}
+	if p.devotions, err = loadDevotions(fsys, p.prayers); err != nil {
 		return nil, err
 	}
 	if err := resolveRelated(p); err != nil {

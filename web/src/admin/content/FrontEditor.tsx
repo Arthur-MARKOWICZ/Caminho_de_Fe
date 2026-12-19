@@ -29,6 +29,7 @@ import {
   type FrontDoc,
   type ItemType,
 } from './documents'
+import { DevotionStructure } from './DevotionStructure'
 import { EditorialFields } from './EditorialFields'
 import { buttonQuiet, buttonSecondary, issuesFor, monoClass } from './styles'
 import { FieldFrame, IssueNotes, TextField } from './ui'
@@ -83,6 +84,10 @@ const fieldsByType: Record<string, FieldDef[]> = {
       optional: true,
       rows: 8,
     },
+  ],
+  devotion: [
+    { key: 'title', label: 'Título' },
+    { key: 'resumo', label: 'Resumo', kind: 'multiline' },
   ],
   saint: [
     { key: 'title', label: 'Título' },
@@ -255,6 +260,13 @@ export function FrontEditor({
           )}
         </div>
       </fieldset>
+
+      {type === 'devotion' ? (
+        <fieldset disabled={readOnly} className="m-0 min-w-0 border-0 p-0">
+          <legend className="sr-only">Passos e grupos de mistérios</legend>
+          <DevotionStructure data={data} onData={setData} issues={issues} />
+        </fieldset>
+      ) : null}
 
       <EditorialFields data={data} onData={setData} issues={issues} readOnly={readOnly} />
 

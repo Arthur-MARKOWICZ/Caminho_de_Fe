@@ -34,6 +34,11 @@ export type PrayerSummary = components['schemas']['PrayerSummary']
 export type Saint = components['schemas']['Saint']
 export type SaintList = components['schemas']['SaintList']
 export type SaintSummary = components['schemas']['SaintSummary']
+export type Devotion = components['schemas']['Devotion']
+export type DevotionList = components['schemas']['DevotionList']
+export type DevotionStep = components['schemas']['DevotionStep']
+export type Mystery = components['schemas']['Mystery']
+export type MysteryGroup = components['schemas']['MysteryGroup']
 export type Favorite = components['schemas']['Favorite']
 export type FavoriteKind = components['schemas']['FavoriteKind']
 export type FavoriteList = components['schemas']['FavoriteList']
@@ -311,6 +316,22 @@ export async function fetchSaint(id: string): Promise<Saint> {
     throw new HttpError(response.status, `failed to load saint ${id}: ${response.status}`)
   }
   return (await response.json()) as Saint
+}
+
+export async function fetchDevotions(): Promise<DevotionList> {
+  const response = await apiFetch('/api/v1/devotions')
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to load devotions: ${response.status}`)
+  }
+  return (await response.json()) as DevotionList
+}
+
+export async function fetchDevotion(id: string): Promise<Devotion> {
+  const response = await apiFetch(`/api/v1/devotions/${encodeURIComponent(id)}`)
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to load devotion ${id}: ${response.status}`)
+  }
+  return (await response.json()) as Devotion
 }
 
 export async function fetchFavorites(): Promise<FavoriteList> {

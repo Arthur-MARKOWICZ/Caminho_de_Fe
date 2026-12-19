@@ -267,4 +267,82 @@ class ReferenceTest {
         rule.go("Santo Agostinho")
         rule.seen("Santo não encontrado.")
     }
+
+    // ---- devoções
+
+    private fun devotion(groups: String = GROUPS) = """{"id":"t","title":"Como rezar","summary":"s","bodyMarkdown":"Explicação da devoção.",
+        "opening":[{"prayer":{"id":"pn","title":"Pai-Nosso","bodyMarkdown":"Pai nosso."},"times":1}],
+        "decade":[{"instruction":"Anuncie o mistério.","times":1},{"prayer":{"id":"am","title":"Ave-Maria","bodyMarkdown":"Ave, Maria."},"times":2}],
+        "closing":[{"prayer":{"id":"sr","title":"Salve Rainha","bodyMarkdown":"Salve."},"times":1}],
+        "groups":$groups,"editorial":$ED}"""
+
+    private val GROUPS = """[
+        {"id":"g1","name":"Mistérios Alfa","weekdays":[1,6],"mysteries":[{"title":"Primeiro","reference":"Lc 1"}]},
+        {"id":"g2","name":"Mistérios Beta","weekdays":[2,5],"mysteries":[{"title":"Segundo","reference":"Lc 2"}]}]"""
+
+    private fun openDevotion(day: Int = 2, body: String = devotion()) {
+        fake.reply("GET /api/v1/library", OK, LIBRARY)
+        fake.reply("GET /api/v1/devotions", OK, """{"devotions":[{"id":"t","title":"Como rezar","summary":"Guia.","nature":"interpretativa"}]}""")
+        fake.reply("GET /api/v1/devotions/t", OK, body)
+        rule.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(com.caminhosdafe.app.screens.LocalWeekday provides day) {
+                com.caminhosdafe.app.theme.CaminhosTheme(false) { com.caminhosdafe.app.CaminhosApp(fake.repo) }
+            }
+        }
+        rule.tab("Biblioteca")
+        rule.go("Devoções")
+        rule.go("Como rezar")
+    }
+
+    @Test fun devotionPreselectsTheGroupOfTheDayAndWalksTheSteps() {
+        openDevotion(day = 2) // terça: Beta
+        rule.seen("Explicação da devoção.")
+        rule.seen("Abertura, Pai-Nosso")
+        rule.go("Avançar", substring = true)
+        rule.seen("Dezena 1 de 1, Instrução")
+        rule.seen("Segundo")
+        rule.seen("Lc 2")
+        rule.go("Avançar", substring = true)
+        rule.seen("Dezena 1 de 1, Ave-Maria 1 de 2")
+        rule.go("Voltar")
+        rule.seen("Dezena 1 de 1, Instrução")
+    }
+
+    @Test fun changingTheGroupRestartsAtTheOpening() {
+        openDevotion(day = 2)
+        rule.go("Avançar", substring = true)
+        rule.seen("Dezena 1 de 1, Instrução")
+        rule.go("Mistérios Alfa")
+        rule.seen("Abertura, Pai-Nosso")
+        rule.go("Avançar", substring = true)
+        rule.seen("Primeiro")
+        rule.seen("Lc 1")
+    }
+
+    @Test fun lastStepOffersRestartAndDisablesAdvance() {
+        openDevotion(day = 1)
+        repeat(4) { rule.go("Avançar", substring = true) } // abertura, instrução, 2 Ave-Marias -> encerramento
+        rule.seen("Encerramento, Salve Rainha")
+        rule.go("Recomeçar")
+        rule.seen("Abertura, Pai-Nosso")
+    }
+
+    @Test fun devotionWithoutGroupsHasNoGroupChooserAndNoDecades() {
+        openDevotion(body = devotion("[]"))
+        rule.seen("Abertura, Pai-Nosso")
+        rule.missing("MISTÉRIOS")
+        rule.go("Avançar", substring = true)
+        rule.seen("Encerramento, Salve Rainha")
+    }
+
+    @Test fun unknownDevotionIsNotFound() {
+        fake.reply("GET /api/v1/devotions/t", HttpStatusCode.NotFound, "{}")
+        fake.reply("GET /api/v1/library", OK, LIBRARY)
+        fake.reply("GET /api/v1/devotions", OK, """{"devotions":[{"id":"t","title":"Como rezar","summary":"Guia.","nature":"interpretativa"}]}""")
+        rule.show(fake)
+        rule.tab("Biblioteca")
+        rule.go("Devoções")
+        rule.go("Como rezar")
+        rule.seen("Devoção não encontrada.")
+    }
 }

@@ -227,6 +227,21 @@
     <string name="prayer_origin">Origem</string>
     <string name="back_to_prayers">Voltar às orações</string>
 
+    <string name="devotions_title">Devoções</string>
+    <string name="devotions_loading">Carregando as devoções…</string>
+    <string name="devotions_empty">Nenhuma devoção ainda.</string>
+    <string name="devotion_crumb">Devoção</string>
+    <string name="devotion_loading">Carregando a devoção…</string>
+    <string name="devotion_not_found">Devoção não encontrada.</string>
+    <string name="back_to_devotions">Voltar às devoções</string>
+    <string name="devotion_guide">Rezar passo a passo</string>
+    <string name="devotion_groups">Mistérios</string>
+    <string name="devotion_today">(de hoje)</string>
+    <string name="devotion_step_of">Passo %1$d de %2$d</string>
+    <string name="devotion_next">Avançar</string>
+    <string name="devotion_previous">Voltar</string>
+    <string name="devotion_restart">Recomeçar</string>
+    <string name="devotion_open_prayer">Abrir a página da oração</string>
     <string name="saints_title">Santos</string>
     <string name="saints_loading">Carregando os santos…</string>
     <string name="saints_empty">Nenhum santo ainda.</string>

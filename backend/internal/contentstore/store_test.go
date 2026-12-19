@@ -354,6 +354,8 @@ func TestIsPackagePath(t *testing.T) {
 		"prayers/sub/a.md":            false,
 		"saints/a.md":                 true,
 		"saints/a.yaml":               false,
+		"devotions/a.md":              true,
+		"devotions/a.yaml":            false,
 		"saints/sub/a.md":             false,
 		"library/categorias.yaml":     true,
 		"library/a.md":                true,

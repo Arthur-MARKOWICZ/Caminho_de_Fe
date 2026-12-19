@@ -456,6 +456,42 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: saint_not_found
+  /api/v1/devotions:
+    get:
+      operationId: getDevotions
+      summary: Lista as devoções em ordem alfabética, sem o corpo, os passos nem os grupos
+      responses:
+        "200":
+          description: Devoções carregadas do pacote de conteúdo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DevotionList"
+  /api/v1/devotions/{id}:
+    get:
+      operationId: getDevotion
+      summary: Obtém uma devoção pelo identificador, com as orações dos passos já resolvidas
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Devoção encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Devotion"
+        "404":
+          description: Devoção não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: devotion_not_found
   /api/v1/glossary:
     get:
       operationId: getGlossary
@@ -2640,6 +2676,136 @@ components:
           $ref: "#/components/schemas/Editorial"
         related:
           $ref: "#/components/schemas/RelatedItems"
+    DevotionSummary:
+      type: object
+      required:
+        - id
+        - title
+        - summary
+        - nature
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        nature:
+          $ref: "#/components/schemas/EditorialNature"
+    DevotionList:
+      type: object
+      required:
+        - devotions
+      properties:
+        devotions:
+          type: array
+          description: Devoções em ordem alfabética do título, ignorando acento e maiúscula
+          items:
+            $ref: "#/components/schemas/DevotionSummary"
+    DevotionPrayer:
+      type: object
+      required:
+        - id
+        - title
+        - bodyMarkdown
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        bodyMarkdown:
+          type: string
+          description: Texto da oração, tomado do conteúdo de orações.
+    DevotionStep:
+      type: object
+      description: Um passo traz uma oração ou uma instrução, nunca as duas.
+      required:
+        - times
+      properties:
+        prayer:
+          $ref: "#/components/schemas/DevotionPrayer"
+        times:
+          type: integer
+          minimum: 1
+          description: Quantas vezes a oração se repete; 1 quando o arquivo não declara.
+        instruction:
+          type: string
+          description: Instrução em palavras do projeto; ausente em passo de oração.
+    Mystery:
+      type: object
+      required:
+        - title
+        - reference
+      properties:
+        title:
+          type: string
+        reference:
+          type: string
+          description: Referência bíblica; nunca o texto da passagem.
+    MysteryGroup:
+      type: object
+      required:
+        - id
+        - name
+        - weekdays
+        - mysteries
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        weekdays:
+          type: array
+          description: Dias da semana do grupo, de 0 (domingo) a 6 (sábado).
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
+        mysteries:
+          type: array
+          items:
+            $ref: "#/components/schemas/Mystery"
+    Devotion:
+      type: object
+      required:
+        - id
+        - title
+        - summary
+        - bodyMarkdown
+        - opening
+        - decade
+        - closing
+        - groups
+        - editorial
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        bodyMarkdown:
+          type: string
+        opening:
+          type: array
+          items:
+            $ref: "#/components/schemas/DevotionStep"
+        decade:
+          type: array
+          description: Passos repetidos uma vez por mistério do grupo escolhido.
+          items:
+            $ref: "#/components/schemas/DevotionStep"
+        closing:
+          type: array
+          items:
+            $ref: "#/components/schemas/DevotionStep"
+        groups:
+          type: array
+          description: Grupos de mistérios na ordem do arquivo; vazio quando a devoção não os declara.
+          items:
+            $ref: "#/components/schemas/MysteryGroup"
+        editorial:
+          $ref: "#/components/schemas/Editorial"
     GlossaryTerm:
       type: object
       required:
@@ -3127,7 +3293,7 @@ components:
     ContentItemType:
       type: string
       description: Tipo do documento, deduzido do caminho.
-      enum: [catalog, lesson, quiz, glossary, timeline, library, library_categories, prayer, saint]
+      enum: [catalog, lesson, quiz, glossary, timeline, library, library_categories, prayer, saint, devotion]
     ContentState:
       type: string
       description: Estado editorial do item. `draft` e `in_review` são da versão em andamento; `published` e `unpublished` valem para o item sem versão em andamento.

@@ -5,7 +5,7 @@ import type { Editorial, Reference } from '@/lib/api'
 
 import { parseYaml, stringifyYaml, YamlError, type YamlValue } from './miniYaml'
 
-export type ItemType = 'catalog' | 'lesson' | 'quiz' | 'glossary' | 'timeline' | 'library' | 'library_categories' | 'prayer' | 'saint'
+export type ItemType = 'catalog' | 'lesson' | 'quiz' | 'glossary' | 'timeline' | 'library' | 'library_categories' | 'prayer' | 'saint' | 'devotion'
 
 export const typeLabels: Record<ItemType, string> = {
   lesson: 'Lição',
@@ -17,6 +17,7 @@ export const typeLabels: Record<ItemType, string> = {
   library_categories: 'Categorias da biblioteca',
   prayer: 'Oração',
   saint: 'Santo',
+  devotion: 'Devoção',
 }
 
 export type Data = { [key: string]: YamlValue }
@@ -27,7 +28,7 @@ export type FrontDoc = { kind: 'front'; data: Data; lead: string; body: string }
 export type YamlDoc = { kind: 'yaml'; data: YamlValue; header: string }
 export type Doc = FrontDoc | YamlDoc
 
-const frontTypes: ItemType[] = ['lesson', 'glossary', 'library', 'timeline', 'prayer', 'saint']
+const frontTypes: ItemType[] = ['lesson', 'glossary', 'library', 'timeline', 'prayer', 'saint', 'devotion']
 
 export const isFrontType = (type: ItemType) => frontTypes.includes(type)
 
@@ -42,6 +43,7 @@ export function typeFromPath(path: string): ItemType | null {
   if (/^library\/[^/]+\/[^/]+\.md$/.test(path)) return 'library'
   if (/^prayers\/[^/]+\.md$/.test(path)) return 'prayer'
   if (/^saints\/[^/]+\.md$/.test(path)) return 'saint'
+  if (/^devotions\/[^/]+\.md$/.test(path)) return 'devotion'
   return null
 }
 
@@ -70,6 +72,8 @@ export function pathFor(type: ItemType, id: string, category = ''): string {
       return `prayers/${id}.md`
     case 'saint':
       return `saints/${id}.md`
+    case 'devotion':
+      return `devotions/${id}.md`
     case 'catalog':
       return 'catalog.yaml'
     case 'library_categories':
@@ -169,6 +173,8 @@ export function templateFor(type: ItemType, path: string, today: string): string
       return front({ id, title: '', resumo: '', ...editorial }, '')
     case 'saint':
       return front({ id, title: '', resumo: '', conhecidoPor: '', ...editorial, natureza: 'historica' }, '')
+    case 'devotion':
+      return front({ id, title: '', resumo: '', abertura: [{ oracao: '' }], ...editorial, natureza: 'interpretativa' }, '')
     case 'quiz':
       return serializeDoc({
         kind: 'yaml',

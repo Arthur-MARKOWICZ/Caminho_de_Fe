@@ -311,6 +311,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/devotions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista as devoções em ordem alfabética, sem o corpo, os passos nem os grupos */
+        get: operations["getDevotions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devotions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtém uma devoção pelo identificador, com as orações dos passos já resolvidas */
+        get: operations["getDevotion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/glossary": {
         parameters: {
             query?: never;
@@ -1136,6 +1170,55 @@ export interface components {
             editorial: components["schemas"]["Editorial"];
             related: components["schemas"]["RelatedItems"];
         };
+        DevotionSummary: {
+            id: string;
+            title: string;
+            summary: string;
+            nature: components["schemas"]["EditorialNature"];
+        };
+        DevotionList: {
+            /** @description Devoções em ordem alfabética do título, ignorando acento e maiúscula */
+            devotions: components["schemas"]["DevotionSummary"][];
+        };
+        DevotionPrayer: {
+            id: string;
+            title: string;
+            /** @description Texto da oração, tomado do conteúdo de orações. */
+            bodyMarkdown: string;
+        };
+        /** @description Um passo traz uma oração ou uma instrução, nunca as duas. */
+        DevotionStep: {
+            prayer?: components["schemas"]["DevotionPrayer"];
+            /** @description Quantas vezes a oração se repete; 1 quando o arquivo não declara. */
+            times: number;
+            /** @description Instrução em palavras do projeto; ausente em passo de oração. */
+            instruction?: string;
+        };
+        Mystery: {
+            title: string;
+            /** @description Referência bíblica; nunca o texto da passagem. */
+            reference: string;
+        };
+        MysteryGroup: {
+            id: string;
+            name: string;
+            /** @description Dias da semana do grupo, de 0 (domingo) a 6 (sábado). */
+            weekdays: number[];
+            mysteries: components["schemas"]["Mystery"][];
+        };
+        Devotion: {
+            id: string;
+            title: string;
+            summary: string;
+            bodyMarkdown: string;
+            opening: components["schemas"]["DevotionStep"][];
+            /** @description Passos repetidos uma vez por mistério do grupo escolhido. */
+            decade: components["schemas"]["DevotionStep"][];
+            closing: components["schemas"]["DevotionStep"][];
+            /** @description Grupos de mistérios na ordem do arquivo; vazio quando a devoção não os declara. */
+            groups: components["schemas"]["MysteryGroup"][];
+            editorial: components["schemas"]["Editorial"];
+        };
         GlossaryTerm: {
             id: string;
             term: string;
@@ -1388,7 +1471,7 @@ export interface components {
          * @description Tipo do documento, deduzido do caminho.
          * @enum {string}
          */
-        ContentItemType: "catalog" | "lesson" | "quiz" | "glossary" | "timeline" | "library" | "library_categories" | "prayer" | "saint";
+        ContentItemType: "catalog" | "lesson" | "quiz" | "glossary" | "timeline" | "library" | "library_categories" | "prayer" | "saint" | "devotion";
         /**
          * @description Estado editorial do item. `draft` e `in_review` são da versão em andamento; `published` e `unpublished` valem para o item sem versão em andamento.
          * @enum {string}
@@ -2279,6 +2362,62 @@ export interface operations {
                     /**
                      * @example {
                      *       "error": "saint_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getDevotions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devoções carregadas do pacote de conteúdo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DevotionList"];
+                };
+            };
+        };
+    };
+    getDevotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Devoção encontrada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Devotion"];
+                };
+            };
+            /** @description Devoção não encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "devotion_not_found"
                      *     }
                      */
                     "application/json": components["schemas"]["Error"];

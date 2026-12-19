@@ -614,3 +614,44 @@ func TestContentSaintIsTypedPublishedAndFilteredByType(t *testing.T) {
 	}
 	c.expect(t, c.do("GET", contentBase+"/items?type=nope", "", bearer(c.admin)), http.StatusBadRequest)
 }
+
+const newDevotionPath = "devotions/nova-devocao.md"
+
+func fullDevotion(step string) string {
+	return "---\nid: nova-devocao\ntitle: Nova Devoção\nresumo: Resumo.\nnatureza: interpretativa\nclassificacaoTematica: oracoes\n" +
+		"dataPublicacao: 2026-01-02\ndataUltimaRevisao: 2026-01-03\nreferencias:\n  - tipo: magisterio\n    citacao: Doc 1\n" +
+		"abertura:\n" + step + "---\n\nExplicação.\n"
+}
+
+func TestContentDevotionIsTypedPublishedFilteredAndChecksPrayers(t *testing.T) {
+	c := newContentRig(t)
+	c.save(t, newPrayerPath, fullPrayer("Oração de teste."), nil)
+	c.save(t, newDevotionPath, fullDevotion("  - oracao: nova-oracao\n"), nil)
+	if got := c.state(t, newDevotionPath).Type; got != ContentItemTypeDevotion {
+		t.Fatalf("type = %s", got)
+	}
+	c.expect(t, c.call(t, "POST", "/item/submit", newDevotionPath, nil), http.StatusOK)
+	// The prayer is not published yet: a publish pendency on the devotion.
+	c.expect(t, c.call(t, "POST", "/item/publish", newDevotionPath, nil), http.StatusUnprocessableEntity)
+
+	c.expect(t, c.call(t, "POST", "/item/submit", newPrayerPath, nil), http.StatusOK)
+	c.expect(t, c.call(t, "POST", "/item/publish", newPrayerPath, nil), http.StatusOK)
+	c.expect(t, c.call(t, "POST", "/item/publish", newDevotionPath, nil), http.StatusOK)
+	if rec := c.do("GET", "/api/v1/devotions/nova-devocao", "", nil); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"title":"Nova Devoção"`) {
+		t.Fatalf("after publish: %d %s", rec.Code, rec.Body)
+	}
+
+	rec := c.do("GET", contentBase+"/items?type=devotion", "", bearer(c.admin))
+	c.expect(t, rec, http.StatusOK)
+	list := decode[ContentItemList](t, rec.ResponseRecorder)
+	found := false
+	for _, it := range list.Items {
+		if it.Type != ContentItemTypeDevotion {
+			t.Errorf("non-devotion in devotion list: %+v", it)
+		}
+		found = found || it.Path == newDevotionPath && it.State == ContentStatePublished
+	}
+	if !found {
+		t.Errorf("%s not listed as published: %+v", newDevotionPath, list.Items)
+	}
+}
