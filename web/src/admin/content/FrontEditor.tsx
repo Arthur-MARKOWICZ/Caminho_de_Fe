@@ -1,6 +1,6 @@
 /**
  * FrontEditor — formulário dos documentos em Markdown com frontmatter: lição,
- * glossário, biblioteca, linha do tempo, oração, santo, devoção e virtude. A lição e a oração têm
+ * glossário, biblioteca, linha do tempo, oração, santo, devoção, virtude e pecado capital. A lição e a oração têm
  * pré-visualização feita pelo mesmo componente da página pública
  * (LessonArticle, PrayerArticle).
  *
@@ -97,6 +97,25 @@ const fieldsByType: Record<string, FieldDef[]> = {
   devotion: [
     { key: 'title', label: 'Título' },
     { key: 'resumo', label: 'Resumo', kind: 'multiline' },
+  ],
+  sin: [
+    { key: 'title', label: 'Título' },
+    { key: 'ordem', label: 'Ordem', hint: 'Posição na ordem tradicional (CIC §1866).', kind: 'number' },
+    { key: 'resumo', label: 'Resumo', kind: 'multiline' },
+    { key: 'tentacao', label: 'Nota sobre a tentação', hint: 'Por que sentir a tentação não é pecar.', kind: 'multiline' },
+    { key: 'virtude.nome', label: 'Virtude oposta: nome' },
+    { key: 'virtude.sobre', label: 'Virtude oposta: o que é', kind: 'multiline' },
+    { key: 'cotidiano', label: 'No dia a dia', hint: 'Sugestão prática; um exemplo por linha.', kind: 'lines', rows: 5 },
+    { key: 'passos', label: 'Como combater', hint: 'Sugestão prática; um passo por linha.', kind: 'lines', rows: 5 },
+    { key: 'exame', label: 'Exame de consciência', hint: 'Sugestão prática; uma pergunta por linha.', kind: 'lines', rows: 5 },
+    {
+      key: 'relacionados',
+      label: 'Relacionados',
+      hint: 'Um por linha, como tipo:id (glossary, library, timeline, prayer ou saint).',
+      kind: 'lines',
+      optional: true,
+      rows: 4,
+    },
   ],
   saint: [
     { key: 'title', label: 'Título' },
@@ -300,8 +319,8 @@ export function FrontEditor({
                 rows={def.rows}
                 value={str(getPath(data, def.key))}
                 onChange={(value) => setField(def, value)}
-                // the API names the whole map (`opostos`) when `falta` is missing
-                issues={issuesFor(issues, def.key, def.key === 'opostos.falta' ? 'opostos' : def.key)}
+                // the API names the whole map (`opostos`, `virtude`) when a part of it is missing
+                issues={issuesFor(issues, def.key, def.key === 'opostos.falta' ? 'opostos' : def.key.startsWith('virtude.') ? 'virtude' : def.key)}
                 className={def.kind === 'multiline' ? 'md:col-span-2' : undefined}
               />
             ),

@@ -105,6 +105,10 @@ class AppRepository(
 
     suspend fun saint(id: String): Outcome<Saint> = call(RETRIES, { api.getSaint(id) }) { it.toDomain() }
 
+    suspend fun sins(): Outcome<List<SinItem>> = call(RETRIES, api::getSins) { it.toDomain() }
+
+    suspend fun sin(id: String): Outcome<Sin> = call(RETRIES, { api.getSin(id) }) { it.toDomain() }
+
     suspend fun virtues(): Outcome<List<VirtueItem>> = call(RETRIES, api::getVirtues) { it.toDomain() }
 
     suspend fun virtue(id: String): Outcome<Virtue> = call(RETRIES, { api.getVirtue(id) }) { it.toDomain() }

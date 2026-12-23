@@ -525,6 +525,69 @@ describe('saints in the content admin', () => {
   })
 })
 
+describe('capital sins in the content admin', () => {
+  it('creates inveja with every field, saves a draft and lists it', async () => {
+    const items = [summary('sins/inveja.md', 'sin', { state: 'draft' })]
+    const api = cmsApi({ items })
+    renderApp('/admin/conteudo/novo', progress, [], { session: admin, handle: api.handle })
+
+    fireEvent.change(await screen.findByLabelText('Tipo'), { target: { value: 'sin' } })
+    fireEvent.change(screen.getByLabelText('Identificador (id)'), { target: { value: 'inveja' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Criar e abrir o editor' }))
+
+    expect(await screen.findByRole('heading', { name: 'sins/inveja.md' })).toBeTruthy()
+    const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    fill('Título', 'Inveja')
+    fill('Ordem', '3')
+    fill('Resumo', 'Resumo de teste.')
+    fill('Nota sobre a tentação', 'Sentir não é pecar.')
+    fill('Virtude oposta: nome', 'Caridade')
+    fill('Virtude oposta: o que é', 'Amar o bem do outro.')
+    fill('No dia a dia', 'Exemplo um\nExemplo dois')
+    fill('Como combater', 'Passo um')
+    fill('Exame de consciência', 'Alegrei-me com o mal de alguém?')
+    fill('Relacionados', 'prayer:ato-de-contricao')
+    fill('Texto em Markdown', 'Explicação.\n')
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }))
+
+    await waitFor(() => expect(api.calls.some((c) => c.method === 'PUT')).toBe(true))
+    const sent = putBody(api.calls)
+    expect(sent).toContain('ordem: 3\n')
+    expect(sent).toContain('tentacao: Sentir não é pecar.\n')
+    expect(sent).toContain('virtude:\n  nome: Caridade\n  sobre: Amar o bem do outro.\n')
+    expect(sent).toContain('cotidiano:\n  - Exemplo um\n  - Exemplo dois\n')
+    expect(sent).toContain('passos:\n  - Passo um\n')
+    expect(sent).toContain('relacionados:\n  - prayer:ato-de-contricao\n')
+    expect(sent).toMatch(/exame:\n  - .*Alegrei-me com o mal de alguém\?/)
+    expect(sent).toContain('natureza: doutrinaria\n')
+
+    cleanup()
+    renderApp('/admin/conteudo?tipo=sin', progress, [], { session: admin, handle: api.handle })
+    const table = await screen.findByRole('table', { name: 'Pecados capitais' })
+    const row = within(table).getByText('sins/inveja.md').closest('tr')!
+    expect(within(row).getByText('Pecado capital')).toBeTruthy()
+    expect(within(row).getByText('Rascunho')).toBeTruthy()
+  })
+
+  it('shows a missing examination question as a publish pendency', async () => {
+    const text = '---\nid: inveja\ntitle: Inveja\nordem: 3\nnatureza: doutrinaria\n---\n\nTexto.\n'
+    const api = cmsApi({
+      item: {
+        path: 'sins/inveja.md',
+        type: 'sin',
+        state: 'draft',
+        latestVersionId: 3,
+        open: version(3, { path: 'sins/inveja.md', state: 'draft', body: text }),
+        issues: [{ path: 'sins/inveja.md', field: 'exame', code: 'required', message: 'Inclua ao menos uma pergunta de exame.' }],
+      },
+    })
+    renderApp(open('sins/inveja.md'), progress, [], { session: admin, handle: api.handle })
+
+    const pendencies = await screen.findByRole('region', { name: 'Pendências para publicar' })
+    expect(pendencies.textContent).toContain('Inclua ao menos uma pergunta de exame.')
+  })
+})
+
 describe('devotions in the content admin', () => {
   const prayers = {
     prayers: [

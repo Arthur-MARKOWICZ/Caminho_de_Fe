@@ -258,6 +258,20 @@
     <string name="saint_prayer">Oração associada</string>
     <string name="back_to_saints">Voltar aos santos</string>
 
+    <string name="sins_title">Pecados capitais</string>
+    <string name="sins_loading">Carregando os pecados capitais…</string>
+    <string name="sins_empty">Nenhum pecado capital ainda.</string>
+    <string name="sin_crumb">Pecado capital</string>
+    <string name="sin_loading">Carregando o pecado capital…</string>
+    <string name="sin_not_found">Pecado capital não encontrado.</string>
+    <string name="sin_temptation">Tentação não é pecado</string>
+    <string name="sin_virtue">Virtude oposta</string>
+    <string name="sin_suggestions">Sugestões práticas</string>
+    <string name="sin_suggestions_note">São ajudas para a vida diária, não doutrina.</string>
+    <string name="sin_daily_life">No dia a dia</string>
+    <string name="sin_steps">Como combater</string>
+    <string name="sin_examination">Exame de consciência</string>
+    <string name="back_to_sins">Voltar aos pecados capitais</string>
     <string name="virtues_title">Virtudes</string>
     <string name="virtues_loading">Carregando as virtudes…</string>
     <string name="virtues_empty">Nenhuma virtude ainda.</string>

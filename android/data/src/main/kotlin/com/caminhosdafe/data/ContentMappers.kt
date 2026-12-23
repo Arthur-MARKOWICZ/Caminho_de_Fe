@@ -18,9 +18,14 @@ import com.caminhosdafe.api.models.DevotionStep as DevotionStepDto
 import com.caminhosdafe.api.models.MysteryGroup as MysteryGroupDto
 import com.caminhosdafe.api.models.Saint as SaintDto
 import com.caminhosdafe.api.models.SaintList as SaintListDto
+import com.caminhosdafe.api.models.Sin as SinDto
+import com.caminhosdafe.api.models.SinList as SinListDto
 import com.caminhosdafe.api.models.Virtue as VirtueDto
 import com.caminhosdafe.api.models.VirtueGroup as VirtueGroupDto
 import com.caminhosdafe.api.models.VirtueList as VirtueListDto
+import com.caminhosdafe.domain.Sin
+import com.caminhosdafe.domain.SinItem
+import com.caminhosdafe.domain.SinVirtue
 import com.caminhosdafe.domain.Virtue
 import com.caminhosdafe.domain.VirtueGroup
 import com.caminhosdafe.domain.VirtueItem
@@ -93,6 +98,7 @@ internal fun SearchResultsDto.toDomain() = SearchResults(
                 SearchKindDto.timeline -> ContentKind.Timeline
                 SearchKindDto.prayer -> ContentKind.Prayer
                 SearchKindDto.saint -> ContentKind.Saint
+                SearchKindDto.sin -> ContentKind.Sin
             },
             r.id, r.title, r.snippet, r.path,
         )
@@ -124,6 +130,13 @@ internal fun SaintListDto.toDomain() = saints.map { SaintItem(it.id, it.title, i
 internal fun SaintDto.toDomain() = Saint(
     id, title, knownFor, bodyMarkdown, epoch, tradition, patronage, works.map { SaintWork(it.title, it.about) },
     prayer?.let { SaintPrayer(it.name, it.about) }, editorial.toDomain(), related.map { it.toDomain() },
+)
+
+internal fun SinListDto.toDomain() = sins.map { SinItem(it.id, it.title, it.summary, it.nature.toDomain()) }
+
+internal fun SinDto.toDomain() = Sin(
+    id, title, summary, bodyMarkdown, temptation, SinVirtue(virtue.name, virtue.about), dailyLife, steps, examination,
+    editorial.toDomain(), related.map { it.toDomain() },
 )
 
 private fun VirtueGroupDto.toDomain() = when (this) {

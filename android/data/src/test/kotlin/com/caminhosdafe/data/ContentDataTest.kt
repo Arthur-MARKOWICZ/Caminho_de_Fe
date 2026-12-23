@@ -137,6 +137,23 @@ class ContentDataTest {
         assertEquals(ContentKind.Saint, hits.results.single().kind)
     }
 
+    @Test fun sinsMapEveryFieldAndSearchKind() = runTest {
+        val list = (repo(HttpStatusCode.OK, """{"sins":[{"id":"ira","title":"Ira","summary":"s","nature":"doutrinaria"}]}""").sins() as Outcome.Ok).value
+        assertEquals(SinItem("ira", "Ira", "s", Nature.Doutrinaria), list.single())
+        val body = """{"id":"ira","title":"Ira","summary":"s","bodyMarkdown":"corpo","temptation":"t","virtue":{"name":"Mansidão","about":"sobre"},"dailyLife":["d"],"steps":["p"],"examination":["e"],"editorial":{"nature":"doutrinaria","references":[],"status":"published"},"related":[{"kind":"prayer","id":"a","title":"A","path":"/oracoes/a"}]}"""
+        val sin = (repo(HttpStatusCode.OK, body).sin("ira") as Outcome.Ok).value
+        assertEquals("corpo", sin.bodyMarkdown)
+        assertEquals("t", sin.temptation)
+        assertEquals(SinVirtue("Mansidão", "sobre"), sin.virtue)
+        assertEquals(listOf("d"), sin.dailyLife)
+        assertEquals(listOf("p"), sin.steps)
+        assertEquals(listOf("e"), sin.examination)
+        assertEquals(ContentKind.Prayer, sin.related.single().kind)
+        assertEquals(404, (repo(HttpStatusCode.NotFound).sin("x") as Outcome.Failed).status)
+        val hits = (repo(HttpStatusCode.OK, """{"results":[{"kind":"sin","id":"ira","title":"Ira","snippet":"x","path":"/pecados-capitais/ira"}],"total":1}""").search("ira") as Outcome.Ok).value
+        assertEquals(ContentKind.Sin, hits.results.single().kind)
+    }
+
     @Test fun failuresKeepTheStatus() = runTest {
         for (code in listOf(HttpStatusCode.Unauthorized, HttpStatusCode.NotFound, HttpStatusCode.TooManyRequests, HttpStatusCode.InternalServerError)) {
             assertEquals(code.value, (repo(code).lesson("a") as Outcome.Failed).status)

@@ -43,6 +43,8 @@ import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.caminhosdafe.app.screens.AccountScreen
 import com.caminhosdafe.app.screens.DevotionScreen
+import com.caminhosdafe.app.screens.SinScreen
+import com.caminhosdafe.app.screens.SinsScreen
 import com.caminhosdafe.app.screens.VirtueScreen
 import com.caminhosdafe.app.screens.VirtuesScreen
 import com.caminhosdafe.app.screens.DevotionsScreen
@@ -179,6 +181,8 @@ private fun NavGraphBuilder.contentRoutes(p: String, repo: AppRepository, nav: N
     composable("$p/oracoes/{prayerId}") { PrayerScreen(repo, it.arg("prayerId")) }
     composable("$p/santos") { SaintsScreen(repo) }
     composable("$p/santos/{saintId}") { SaintScreen(repo, it.arg("saintId")) }
+    composable("$p/pecados-capitais") { SinsScreen(repo) }
+    composable("$p/pecados-capitais/{sinId}") { SinScreen(repo, it.arg("sinId")) }
     composable("$p/virtudes") { VirtuesScreen(repo) }
     composable("$p/virtudes/{virtueId}") { VirtueScreen(repo, it.arg("virtueId")) }
     composable("$p/devocoes") { DevotionsScreen(repo) }

@@ -43,6 +43,8 @@ Inventário de `web/src/App.tsx`. Uma rota nova da web sem linha aqui é lacuna 
 | `/oracoes/:prayerId` | Oração |
 | `/santos` | Santos (lista com filtro pelo nome) |
 | `/santos/:saintId` | Santo |
+| `/pecados-capitais` | Pecados capitais (ordem tradicional), na Biblioteca |
+| `/pecados-capitais/:sinId` | Pecado capital: ensino e, à parte, sugestões práticas (nada é marcado nem guardado) |
 | `/devocoes` | Devoções (lista) |
 | `/devocoes/:devotionId` | Devoção com o guia passo a passo (grupo do dia pelo aparelho; mostra título e referência de cada mistério; nada é guardado) |
 | `/virtudes` | Virtudes (cardeais e teologais) |

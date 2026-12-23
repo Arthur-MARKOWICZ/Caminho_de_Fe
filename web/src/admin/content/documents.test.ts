@@ -45,6 +45,8 @@ describe('documents', () => {
     expect(typeFromPath('saints/sub/a.md')).toBeNull()
     expect(typeFromPath('devotions/terco.md')).toBe('devotion')
     expect(typeFromPath('virtues/prudencia.md')).toBe('virtue')
+    expect(typeFromPath('sins/inveja.md')).toBe('sin')
+    expect(typeFromPath('sins/sub/a.md')).toBeNull()
     expect(typeFromPath('library/categorias.yaml')).toBe('library_categories')
     expect(typeFromPath('catalog.yaml')).toBe('catalog')
     expect(typeFromPath('lessons/x.txt')).toBeNull()
@@ -74,6 +76,7 @@ describe('documents', () => {
       ['library', 'library/simbolos/nova.md'],
       ['prayer', 'prayers/nova.md'],
       ['saint', 'saints/nova.md'],
+      ['sin', 'sins/nova.md'],
       ['devotion', 'devotions/nova.md'],
     ] as const) {
       const text = templateFor(type, path, '2026-11-29')

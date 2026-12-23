@@ -87,7 +87,7 @@ fun VirtueScreen(repo: AppRepository, virtueId: String) {
 }
 
 @Composable
-private fun Label(text: String) = Text(text.uppercase(), Modifier.semantics { heading() }, style = MaterialTheme.typography.labelSmall)
+internal fun Label(text: String) = Text(text.uppercase(), Modifier.semantics { heading() }, style = MaterialTheme.typography.labelSmall)
 
 @Composable
 private fun Titled(title: String, text: String) = Column {

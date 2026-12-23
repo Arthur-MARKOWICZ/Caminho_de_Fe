@@ -481,10 +481,14 @@ func TestMVPCheckDetectsMissingGift(t *testing.T) {
 	}
 }
 
-// ato-de-contricao: the Rosary uses the other prayers, so the package still loads.
+// ato-de-contricao: the Rosary uses the other prayers, so the package still loads
+// once the capital sins, which point to it, are gone.
 func TestMVPCheckDetectsMissingPrayer(t *testing.T) {
 	dir := copyRepositoryContent(t)
 	if err := os.Remove(filepath.Join(dir, "prayers", "ato-de-contricao.md")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(filepath.Join(dir, "sins")); err != nil {
 		t.Fatal(err)
 	}
 	problems := checkMVPPackage(mustBuildPackage(t, dir))
