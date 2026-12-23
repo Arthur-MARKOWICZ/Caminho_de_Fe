@@ -44,6 +44,7 @@ describe('documents', () => {
     expect(typeFromPath('saints/santa-clara.md')).toBe('saint')
     expect(typeFromPath('saints/sub/a.md')).toBeNull()
     expect(typeFromPath('devotions/terco.md')).toBe('devotion')
+    expect(typeFromPath('virtues/prudencia.md')).toBe('virtue')
     expect(typeFromPath('library/categorias.yaml')).toBe('library_categories')
     expect(typeFromPath('catalog.yaml')).toBe('catalog')
     expect(typeFromPath('lessons/x.txt')).toBeNull()

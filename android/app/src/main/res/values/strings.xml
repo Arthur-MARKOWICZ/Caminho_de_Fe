@@ -258,6 +258,22 @@
     <string name="saint_prayer">Oração associada</string>
     <string name="back_to_saints">Voltar aos santos</string>
 
+    <string name="virtues_title">Virtudes</string>
+    <string name="virtues_loading">Carregando as virtudes…</string>
+    <string name="virtues_empty">Nenhuma virtude ainda.</string>
+    <string name="virtues_cardinal">Cardeais</string>
+    <string name="virtues_theological">Teologais</string>
+    <string name="virtue_crumb">Virtude</string>
+    <string name="virtue_loading">Carregando a virtude…</string>
+    <string name="virtue_not_found">Virtude não encontrada.</string>
+    <string name="virtue_practices">Sugestões práticas</string>
+    <string name="virtue_opposites">O que se opõe</string>
+    <string name="virtue_lack">Por falta</string>
+    <string name="virtue_excess">Por excesso</string>
+    <string name="virtue_purpose">Propósito da semana</string>
+    <string name="virtue_examination">Exame de consciência</string>
+    <string name="back_to_virtues">Voltar às virtudes</string>
+
     <string name="favorites_title">Favoritos</string>
     <string name="favorites_invite">Entre para guardar seus favoritos.</string>
     <string name="favorites_loading">Carregando os favoritos…</string>

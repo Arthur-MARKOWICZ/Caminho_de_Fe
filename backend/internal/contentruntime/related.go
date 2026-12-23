@@ -116,5 +116,12 @@ func resolveRelated(p *Package) error {
 		p.saints.list[i] = e
 		p.saints.byID[e.ID] = e
 	}
+	for i, e := range p.virtues.list {
+		if e.Related, err = resolve("virtues/"+e.ID+".md", e.Related); err != nil {
+			return err
+		}
+		p.virtues.list[i] = e
+		p.virtues.byID[e.ID] = e
+	}
 	return nil
 }

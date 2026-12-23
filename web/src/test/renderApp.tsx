@@ -19,6 +19,8 @@ import type {
   PrayerList,
   Saint,
   SaintList,
+  Virtue,
+  VirtueList,
   Progress,
   Quiz,
   QuizAttemptResult,
@@ -109,6 +111,8 @@ export function renderApp(
     prayerDetails?: Prayer[]
     saints?: SaintList
     saintDetails?: Saint[]
+    virtues?: VirtueList
+    virtueDetails?: Virtue[]
     devotions?: DevotionList
     devotionDetails?: Devotion[]
     quizzes?: Quiz[]
@@ -214,6 +218,14 @@ export function renderApp(
     if (saintMatch) {
       const found = content.saintDetails?.find((item) => item.id === saintMatch[1])
       return found ? json(found) : json({ error: 'saint_not_found' }, 404)
+    }
+    if (url === '/api/v1/virtues') {
+      return json(content.virtues ?? { virtues: [] })
+    }
+    const virtueMatch = url.match(/^\/api\/v1\/virtues\/([^/]+)$/)
+    if (virtueMatch) {
+      const found = content.virtueDetails?.find((item) => item.id === virtueMatch[1])
+      return found ? json(found) : json({ error: 'virtue_not_found' }, 404)
     }
     if (url === '/api/v1/devotions') {
       return json(content.devotions ?? { devotions: [] })

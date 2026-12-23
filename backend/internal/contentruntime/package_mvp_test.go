@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strings"
@@ -133,6 +134,7 @@ func checkMVPPackage(pkg *Package) []string {
 	}
 
 	problems = append(problems, checkRosary(pkg)...)
+	problems = append(problems, checkVirtues(pkg)...)
 	problems = append(problems, checkPublished(pkg)...)
 	return problems
 }
@@ -218,6 +220,9 @@ func checkPublished(pkg *Package) []string {
 	}
 	for _, d := range pkg.devotions.list {
 		check("devoção", d.ID, d.Editorial)
+	}
+	for _, v := range pkg.virtues.list {
+		check("virtude", v.ID, v.Editorial)
 	}
 	return problems
 }
@@ -672,4 +677,118 @@ func TestRepositoryRosaryHasSeventyFourGuidePositions(t *testing.T) {
 			t.Errorf("group %s has %d positions, want 74", g.ID, total)
 		}
 	}
+}
+
+var mvpVirtueIDs = []string{"prudencia", "justica", "fortaleza", "temperanca", "fe", "esperanca", "caridade"}
+
+// mvpPracticeAreas: each entry is the words one practice area of a virtue must
+// contain (lower case).
+var mvpPracticeAreas = [][]string{{"família"}, {"trabalho"}, {"amiz"}, {"tempo", "dinheiro"}, {"internet"}}
+
+var lessonLinkRe = regexp.MustCompile(`\]\(/trilhas/([^/)]+)/cursos/([^/)]+)/modulos/([^/)]+)/licoes/([^/)#?]+)`)
+
+// checkVirtues reports what is missing from the seven virtues of the package.
+func checkVirtues(pkg *Package) []string {
+	var problems []string
+	add := func(format string, args ...any) { problems = append(problems, fmt.Sprintf(format, args...)) }
+
+	lessonPaths := map[string]bool{}
+	for _, t := range pkg.catalog.Trails {
+		for _, c := range t.Courses {
+			for _, m := range c.Modules {
+				for _, l := range m.Lessons {
+					lessonPaths[strings.Join([]string{t.ID, c.ID, m.ID, l.ID}, "/")] = true
+				}
+			}
+		}
+	}
+
+	var order []string
+	for _, v := range pkg.virtues.list {
+		order = append(order, v.ID)
+	}
+	if !slices.Equal(order, mvpVirtueIDs) {
+		add("virtudes do pacote são %v, esperado %v", order, mvpVirtueIDs)
+	}
+
+	for i, id := range mvpVirtueIDs {
+		v, ok := pkg.virtues.byID[id]
+		if !ok {
+			add("virtude %q ausente do pacote", id)
+			continue
+		}
+		group := "cardeal"
+		if i >= 4 {
+			group = "teologal"
+		}
+		if v.Group != group {
+			add("virtude %q no grupo %q, esperado %q", id, v.Group, group)
+		}
+		refs := map[string]bool{}
+		for _, r := range v.Editorial.References {
+			if r.Kind != "magisterio" || strings.Contains(r.Citation, "CIC") || strings.Contains(r.Citation, "Catecismo") {
+				refs[r.Kind] = true
+			}
+		}
+		if !refs["biblia"] {
+			add("virtude %q sem referência biblia", id)
+		}
+		if !refs["magisterio"] {
+			add("virtude %q sem referência magisterio ao Catecismo", id)
+		}
+		for _, words := range mvpPracticeAreas {
+			if !slices.ContainsFunc(v.Practices, func(p VirtuePractice) bool {
+				area := strings.ToLower(p.Area)
+				return !slices.ContainsFunc(words, func(w string) bool { return !strings.Contains(area, w) })
+			}) {
+				add("virtude %q sem prática para %v", id, words)
+			}
+		}
+		for _, kind := range []string{KindSaint, KindPrayer} {
+			if !slices.ContainsFunc(v.Related, func(r Related) bool { return r.Kind == kind }) {
+				add("virtude %q sem relacionado %s", id, kind)
+			}
+		}
+		sacrament := false
+		for _, m := range lessonLinkRe.FindAllStringSubmatch(v.BodyMarkdown, -1) {
+			path := strings.Join(m[1:], "/")
+			if !lessonPaths[path] {
+				add("virtude %q liga para lição inexistente %q", id, path)
+			} else if m[1] == "sacramentos" {
+				sacrament = true
+			}
+		}
+		if !sacrament {
+			add("virtude %q sem link para lição de sacramento", id)
+		}
+	}
+	return problems
+}
+
+func TestMVPCheckDetectsMissingVirtue(t *testing.T) {
+	dir := copyRepositoryContent(t)
+	if err := os.Remove(filepath.Join(dir, "virtues", "temperanca.md")); err != nil {
+		t.Fatal(err)
+	}
+	assertProblem(t, checkMVPPackage(mustBuildPackage(t, dir)), `virtude "temperanca" ausente`)
+}
+
+func TestPublishedCheckDetectsDraftVirtue(t *testing.T) {
+	dir := copyRepositoryContent(t)
+	rewritePrayerFront(t, filepath.Join(dir, "virtues", "justica.md"), func(line string) bool { return strings.HasPrefix(line, "referencias:") })
+	assertProblem(t, checkPublished(mustBuildPackage(t, dir)), `virtude "justica" está draft`)
+}
+
+func TestMVPCheckDetectsBrokenVirtueLessonLink(t *testing.T) {
+	dir := copyRepositoryContent(t)
+	file := filepath.Join(dir, "virtues", "fe.md")
+	raw, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	broken := strings.Replace(string(raw), "/licoes/", "/licoes/nao-existe-", 1)
+	if err := os.WriteFile(file, []byte(broken), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	assertProblem(t, checkMVPPackage(mustBuildPackage(t, dir)), `virtude "fe" liga para lição inexistente`)
 }

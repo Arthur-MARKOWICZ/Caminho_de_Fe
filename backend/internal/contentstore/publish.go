@@ -18,6 +18,7 @@ const (
 	TypePrayer            = "prayer"
 	TypeSaint             = "saint"
 	TypeDevotion          = "devotion"
+	TypeVirtue            = "virtue"
 	TypeLibraryCategories = "library_categories"
 )
 
@@ -45,6 +46,8 @@ func ItemType(p string) string {
 		return TypeSaint
 	case dir == "devotions":
 		return TypeDevotion
+	case dir == "virtues":
+		return TypeVirtue
 	case dir == "library" || strings.HasPrefix(dir, "library/"):
 		return TypeLibrary
 	}

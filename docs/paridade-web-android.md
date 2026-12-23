@@ -45,6 +45,8 @@ Inventário de `web/src/App.tsx`. Uma rota nova da web sem linha aqui é lacuna 
 | `/santos/:saintId` | Santo |
 | `/devocoes` | Devoções (lista) |
 | `/devocoes/:devotionId` | Devoção com o guia passo a passo (grupo do dia pelo aparelho; mostra título e referência de cada mistério; nada é guardado) |
+| `/virtudes` | Virtudes (cardeais e teologais) |
+| `/virtudes/:virtueId` | Virtude: ensino e, à parte, sugestões práticas (nada é marcado nem guardado) |
 | `/trilhas/:trailId` | Trilha |
 | `/trilhas/:trailId/cursos/:courseId` | Curso |
 | `/trilhas/:trailId/cursos/:courseId/modulos/:moduleId` | Módulo |

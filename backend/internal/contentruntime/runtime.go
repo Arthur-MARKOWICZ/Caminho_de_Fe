@@ -107,6 +107,7 @@ type Package struct {
 	prayers   prayers
 	saints    saints
 	devotions devotions
+	virtues   virtues
 
 	lessonPaths map[string]string
 	index       []searchDoc
@@ -204,6 +205,9 @@ func Build(fsys fs.FS) (*Package, error) {
 		return nil, err
 	}
 	if p.devotions, err = loadDevotions(fsys, p.prayers); err != nil {
+		return nil, err
+	}
+	if p.virtues, err = loadVirtues(fsys); err != nil {
 		return nil, err
 	}
 	if err := resolveRelated(p); err != nil {

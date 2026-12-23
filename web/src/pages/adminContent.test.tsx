@@ -637,6 +637,61 @@ describe('devotions in the content admin', () => {
   })
 })
 
+describe('virtues in the content admin', () => {
+  it('creates prudencia with every field, saves a draft and lists it', async () => {
+    const items = [summary('virtues/prudencia.md', 'virtue', { state: 'draft' })]
+    const api = cmsApi({ items })
+    renderApp('/admin/conteudo/novo', progress, [], { session: admin, handle: api.handle })
+
+    fireEvent.change(await screen.findByLabelText('Tipo'), { target: { value: 'virtue' } })
+    fireEvent.change(screen.getByLabelText('Identificador (id)'), { target: { value: 'prudencia' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Criar e abrir o editor' }))
+
+    expect(await screen.findByRole('heading', { name: 'virtues/prudencia.md' })).toBeTruthy()
+    const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    fill('Título', 'Prudência')
+    fill('Resumo', 'Resumo de teste.')
+    fill('Grupo', 'cardeal')
+    fill('Ordem', '1')
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar prática' }))
+    fill('Área da prática 1', 'Família')
+    fill('Exemplo da prática 1', 'Ouvir antes de decidir.')
+    fill('Oposto por falta', 'Precipitação.')
+    fill('Oposto por excesso', 'Indecisão.')
+    fill('Propósito da semana', 'Parar antes de responder.')
+    fill('Exame de consciência', 'Decidi com pressa?\nPedi conselho?')
+    fill('Relacionados', 'saint:sao-jose')
+    fill('Texto em Markdown', 'Ensino.\n')
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar rascunho' }))
+
+    await waitFor(() => expect(api.calls.some((c) => c.method === 'PUT')).toBe(true))
+    const sent = putBody(api.calls)
+    for (const part of [
+      'id: prudencia\n',
+      'title: Prudência\n',
+      'resumo: Resumo de teste.\n',
+      'grupo: cardeal\n',
+      'ordem: 1\n',
+      'praticas:\n  - area: Família\n    exemplo: Ouvir antes de decidir.\n',
+      'opostos:\n  falta: Precipitação.\n  excesso: Indecisão.\n',
+      'proposito: Parar antes de responder.\n',
+      'exame:\n  - Decidi com pressa?\n  - Pedi conselho?\n',
+    ]) {
+      expect(sent).toContain(part)
+    }
+    expect(sent).toMatch(/relacionados:\n  - ['"]?saint:sao-jose/)
+    expect(sent.endsWith('Ensino.\n')).toBe(true)
+
+    cleanup()
+    renderApp('/admin/conteudo?tipo=virtue', progress, [], { session: admin, handle: api.handle })
+    const table = await screen.findByRole('table', { name: 'Virtudes' })
+    const row = within(table).getByText('virtues/prudencia.md').closest('tr')!
+    expect(within(row).getByText('Virtude')).toBeTruthy()
+    expect(within(row).getByText('Rascunho')).toBeTruthy()
+    expect(api.calls.at(-1)?.url).toContain('type=virtue')
+  })
+})
+
 describe('review, publish and return (6.4)', () => {
   const reviewItem: ContentItem = {
     path: 'lessons/batismo.md',

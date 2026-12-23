@@ -31,6 +31,8 @@ import { ReviewPage } from '@/pages/ReviewPage'
 import { TimelineEventPage } from '@/pages/TimelineEventPage'
 import { TimelinePage } from '@/pages/TimelinePage'
 import { TrailPage } from '@/pages/TrailPage'
+import { VirtuePage } from '@/pages/VirtuePage'
+import { VirtuesPage } from '@/pages/VirtuesPage'
 
 // A área administrativa fica fora do pacote inicial: só carrega em /admin/*.
 const AdminArea = lazy(() => import('@/admin/AdminArea'))
@@ -80,6 +82,8 @@ function App() {
               <Route path="santos/:saintId" element={<SaintPage />} />
               <Route path="devocoes" element={<DevotionsPage />} />
               <Route path="devocoes/:devotionId" element={<DevotionPage />} />
+              <Route path="virtudes" element={<VirtuesPage />} />
+              <Route path="virtudes/:virtueId" element={<VirtuePage />} />
               <Route path="trilhas/:trailId">
                 <Route index element={<TrailPage />} />
                 <Route path="cursos/:courseId">

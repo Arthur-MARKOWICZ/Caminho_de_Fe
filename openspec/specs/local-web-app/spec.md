@@ -596,3 +596,15 @@ The web app SHALL use the same drawing as the Android launcher icon for the tab 
 - **WHEN** a client requests `/`
 - **THEN** the HTML declares `favicon.svg`, a 32 px PNG and a 180 px touch icon
 - **AND** each file exists and is served
+
+### Requirement: Virtues pages
+The web app SHALL offer `/virtudes`, listing virtues under "Cardeais" and "Teologais" with loading, error and empty states, and `/virtudes/:virtueId`, with a header link "Virtudes". The detail SHALL show the teaching first, then a section labelled "Sugestões práticas" (practices, opposites, purpose of the week, examination questions), the related items and the editorial block. It MUST NOT offer marking, favorite, "Reportar um problema", XP or progress.
+
+#### Scenario: Doctrine and suggestions are distinguishable
+- **GIVEN** the learner on `/virtudes/prudencia`
+- **WHEN** the page renders
+- **THEN** the practical content appears under its own "Sugestões práticas" heading
+
+#### Scenario: Unknown virtue
+- **WHEN** the learner opens `/virtudes/inexistente`
+- **THEN** a not-found message with a link to the list is shown

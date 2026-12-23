@@ -456,6 +456,42 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: saint_not_found
+  /api/v1/virtues:
+    get:
+      operationId: getVirtues
+      summary: Lista as virtudes na ordem do conteúdo, sem o texto nem as sugestões práticas
+      responses:
+        "200":
+          description: Virtudes carregadas do pacote de conteúdo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VirtueList"
+  /api/v1/virtues/{id}:
+    get:
+      operationId: getVirtue
+      summary: Obtém uma virtude pelo identificador
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Virtude encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Virtue"
+        "404":
+          description: Virtude não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: virtue_not_found
   /api/v1/devotions:
     get:
       operationId: getDevotions
@@ -2676,6 +2712,81 @@ components:
           $ref: "#/components/schemas/Editorial"
         related:
           $ref: "#/components/schemas/RelatedItems"
+    VirtueGroup:
+      type: string
+      enum: [cardeal, teologal]
+    VirtueSummary:
+      type: object
+      required: [id, title, summary, group, nature]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        group:
+          $ref: "#/components/schemas/VirtueGroup"
+        nature:
+          $ref: "#/components/schemas/EditorialNature"
+    VirtueList:
+      type: object
+      required: [virtues]
+      properties:
+        virtues:
+          type: array
+          description: Virtudes por ordem, depois por título
+          items:
+            $ref: "#/components/schemas/VirtueSummary"
+    VirtuePractice:
+      type: object
+      required: [area, example]
+      properties:
+        area:
+          type: string
+        example:
+          type: string
+    VirtueOpposites:
+      type: object
+      required: [lack]
+      properties:
+        lack:
+          type: string
+        excess:
+          type: string
+          description: Ausente quando o arquivo não o declara.
+    Virtue:
+      type: object
+      required: [id, title, summary, group, bodyMarkdown, practices, purpose, examination, editorial, related]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        group:
+          $ref: "#/components/schemas/VirtueGroup"
+        bodyMarkdown:
+          type: string
+          description: O que a Igreja ensina sobre a virtude; as sugestões práticas vêm em campos à parte.
+        practices:
+          type: array
+          items:
+            $ref: "#/components/schemas/VirtuePractice"
+        opposites:
+          $ref: "#/components/schemas/VirtueOpposites"
+        purpose:
+          type: string
+          description: Propósito da semana, só texto; nada é marcado nem guardado.
+        examination:
+          type: array
+          items:
+            type: string
+        editorial:
+          $ref: "#/components/schemas/Editorial"
+        related:
+          $ref: "#/components/schemas/RelatedItems"
     DevotionSummary:
       type: object
       required:
@@ -3293,7 +3404,7 @@ components:
     ContentItemType:
       type: string
       description: Tipo do documento, deduzido do caminho.
-      enum: [catalog, lesson, quiz, glossary, timeline, library, library_categories, prayer, saint, devotion]
+      enum: [catalog, lesson, quiz, glossary, timeline, library, library_categories, prayer, saint, devotion, virtue]
     ContentState:
       type: string
       description: Estado editorial do item. `draft` e `in_review` são da versão em andamento; `published` e `unpublished` valem para o item sem versão em andamento.
