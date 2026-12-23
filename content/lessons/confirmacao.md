@@ -10,8 +10,10 @@ referencias:
     url: https://www.vatican.va/archive/cathechism_po/index_new/p2s2cap1_1210-1419_po.html
   - tipo: biblia
     citacao: At 8,14-17
+relacionados:
+  - library:dons-e-virtudes
 dataPublicacao: 2026-11-19
-dataUltimaRevisao: 2026-12-01
+dataUltimaRevisao: 2026-12-22
 responsavelEditorial: Arthur Markowicz
 ---
 
