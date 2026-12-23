@@ -345,6 +345,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista os pecados capitais na ordem tradicional, sem a explicação nem as sugestões */
+        get: operations["getSins"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sins/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtém um pecado capital pelo identificador */
+        get: operations["getSin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/devotions": {
         parameters: {
             query?: never;
@@ -1241,6 +1275,38 @@ export interface components {
             editorial: components["schemas"]["Editorial"];
             related: components["schemas"]["RelatedItems"];
         };
+        SinSummary: {
+            id: string;
+            title: string;
+            summary: string;
+            nature: components["schemas"]["EditorialNature"];
+        };
+        SinList: {
+            /** @description Pecados capitais na ordem tradicional (CIC §1866) */
+            sins: components["schemas"]["SinSummary"][];
+        };
+        SinVirtue: {
+            name: string;
+            about: string;
+        };
+        Sin: {
+            id: string;
+            title: string;
+            summary: string;
+            /** @description Por que sentir a tentação não é pecar. */
+            temptation: string;
+            virtue: components["schemas"]["SinVirtue"];
+            /** @description Exemplos do dia a dia; sugestão prática, não doutrina. */
+            dailyLife: string[];
+            /** @description Passos para combater; sugestão prática, não doutrina. */
+            steps: string[];
+            /** @description Perguntas de exame de consciência; sugestão prática, não doutrina. */
+            examination: string[];
+            /** @description O que é o pecado, em Markdown. */
+            bodyMarkdown: string;
+            editorial: components["schemas"]["Editorial"];
+            related: components["schemas"]["RelatedItems"];
+        };
         DevotionSummary: {
             id: string;
             title: string;
@@ -1508,7 +1574,7 @@ export interface components {
             name: string;
         };
         /** @enum {string} */
-        SearchResultKind: "lesson" | "library" | "glossary" | "timeline" | "prayer" | "saint";
+        SearchResultKind: "lesson" | "library" | "glossary" | "timeline" | "prayer" | "saint" | "sin";
         SearchResult: {
             kind: components["schemas"]["SearchResultKind"];
             id: string;
@@ -1542,7 +1608,7 @@ export interface components {
          * @description Tipo do documento, deduzido do caminho.
          * @enum {string}
          */
-        ContentItemType: "catalog" | "lesson" | "quiz" | "glossary" | "timeline" | "library" | "library_categories" | "prayer" | "saint" | "devotion" | "virtue";
+        ContentItemType: "catalog" | "lesson" | "quiz" | "glossary" | "timeline" | "library" | "library_categories" | "prayer" | "saint" | "devotion" | "virtue" | "sin";
         /**
          * @description Estado editorial do item. `draft` e `in_review` são da versão em andamento; `published` e `unpublished` valem para o item sem versão em andamento.
          * @enum {string}
@@ -2489,6 +2555,62 @@ export interface operations {
                     /**
                      * @example {
                      *       "error": "virtue_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getSins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pecados capitais carregados do pacote de conteúdo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SinList"];
+                };
+            };
+        };
+    };
+    getSin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pecado capital encontrado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sin"];
+                };
+            };
+            /** @description Pecado capital não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "sin_not_found"
                      *     }
                      */
                     "application/json": components["schemas"]["Error"];

@@ -5,7 +5,7 @@ import type { Editorial, Reference } from '@/lib/api'
 
 import { parseYaml, stringifyYaml, YamlError, type YamlValue } from './miniYaml'
 
-export type ItemType = 'catalog' | 'lesson' | 'quiz' | 'glossary' | 'timeline' | 'library' | 'library_categories' | 'prayer' | 'saint' | 'devotion' | 'virtue'
+export type ItemType = 'catalog' | 'lesson' | 'quiz' | 'glossary' | 'timeline' | 'library' | 'library_categories' | 'prayer' | 'saint' | 'devotion' | 'virtue' | 'sin'
 
 export const typeLabels: Record<ItemType, string> = {
   lesson: 'Lição',
@@ -19,6 +19,7 @@ export const typeLabels: Record<ItemType, string> = {
   saint: 'Santo',
   devotion: 'Devoção',
   virtue: 'Virtude',
+  sin: 'Pecado capital',
 }
 
 export type Data = { [key: string]: YamlValue }
@@ -29,7 +30,7 @@ export type FrontDoc = { kind: 'front'; data: Data; lead: string; body: string }
 export type YamlDoc = { kind: 'yaml'; data: YamlValue; header: string }
 export type Doc = FrontDoc | YamlDoc
 
-const frontTypes: ItemType[] = ['lesson', 'glossary', 'library', 'timeline', 'prayer', 'saint', 'devotion', 'virtue']
+const frontTypes: ItemType[] = ['lesson', 'glossary', 'library', 'timeline', 'prayer', 'saint', 'devotion', 'virtue', 'sin']
 
 export const isFrontType = (type: ItemType) => frontTypes.includes(type)
 
@@ -46,6 +47,7 @@ export function typeFromPath(path: string): ItemType | null {
   if (/^saints\/[^/]+\.md$/.test(path)) return 'saint'
   if (/^devotions\/[^/]+\.md$/.test(path)) return 'devotion'
   if (/^virtues\/[^/]+\.md$/.test(path)) return 'virtue'
+  if (/^sins\/[^/]+\.md$/.test(path)) return 'sin'
   return null
 }
 
@@ -78,6 +80,8 @@ export function pathFor(type: ItemType, id: string, category = ''): string {
       return `devotions/${id}.md`
     case 'virtue':
       return `virtues/${id}.md`
+    case 'sin':
+      return `sins/${id}.md`
     case 'catalog':
       return 'catalog.yaml'
     case 'library_categories':
@@ -181,6 +185,8 @@ export function templateFor(type: ItemType, path: string, today: string): string
       return front({ id, title: '', resumo: '', abertura: [{ oracao: '' }], ...editorial, natureza: 'interpretativa' }, '')
     case 'virtue':
       return front({ id, title: '', resumo: '', grupo: 'cardeal', ordem: 1, ...editorial }, '')
+    case 'sin':
+      return front({ id, title: '', ordem: 0, resumo: '', tentacao: '', ...editorial }, '')
     case 'quiz':
       return serializeDoc({
         kind: 'yaml',

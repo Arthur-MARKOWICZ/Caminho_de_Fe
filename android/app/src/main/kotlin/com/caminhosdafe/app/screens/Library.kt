@@ -59,6 +59,8 @@ fun LibraryScreen(repo: AppRepository) {
             Rule(thick = false)
             ListRow(stringResource(R.string.saints_title), onClick = { open("/santos") })
             Rule(thick = false)
+            ListRow(stringResource(R.string.sins_title), onClick = { open("/pecados-capitais") })
+            Rule(thick = false)
             ListRow(stringResource(R.string.devotions_title), onClick = { open("/devocoes") })
             Rule(thick = false)
             ListRow(stringResource(R.string.virtues_title), onClick = { open("/virtudes") })

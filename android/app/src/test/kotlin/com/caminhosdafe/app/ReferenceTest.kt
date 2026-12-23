@@ -394,4 +394,48 @@ class ReferenceTest {
         rule.go("Prudência")
         rule.seen("Virtude não encontrada.")
     }
+
+    // ---- pecados capitais
+
+    private val sinJson = """{"id":"ira","title":"Ira","summary":"s","bodyMarkdown":"Explicação da ira.","temptation":"Sentir raiva não é pecar.",
+        "virtue":{"name":"Mansidão","about":"Dominar a raiva."},"dailyLife":["Responder gritando."],"steps":["Esperar antes de falar."],
+        "examination":["Ofendi alguém?"],"editorial":$ED,"related":[{"kind":"prayer","id":"ato-de-contricao","title":"Ato de Contrição","path":"/oracoes/ato-de-contricao"}]}"""
+
+    private fun openSins() {
+        fake.reply("GET /api/v1/library", OK, LIBRARY)
+        fake.reply("GET /api/v1/sins", OK, """{"sins":[
+            {"id":"so","title":"Soberba","summary":"Primeiro.","nature":"doutrinaria"},
+            {"id":"ira","title":"Ira","summary":"Quarto.","nature":"doutrinaria"}]}""")
+        rule.show(fake)
+        rule.tab("Biblioteca")
+        rule.go("Pecados capitais")
+    }
+
+    @Test fun sinOpensFromBibliotecaWithEveryPart() {
+        fake.reply("GET /api/v1/sins/ira", OK, sinJson)
+        openSins()
+        rule.seen("Soberba")
+        rule.go("Ira")
+        rule.seen("Explicação da ira.")
+        for (text in listOf(
+            "Sentir raiva não é pecar.", "Mansidão", "Dominar a raiva.", "SUGESTÕES PRÁTICAS", "NO DIA A DIA", "Responder gritando.",
+            "COMO COMBATER", "Esperar antes de falar.", "EXAME DE CONSCIÊNCIA", "Ofendi alguém?", "Ato de Contrição",
+        )) rule.seen(text, substring = true)
+    }
+
+    @Test fun unknownSinIsNotFound() {
+        fake.reply("GET /api/v1/sins/ira", HttpStatusCode.NotFound, "{}")
+        openSins()
+        rule.go("Ira")
+        rule.seen("Pecado capital não encontrado.")
+    }
+
+    @Test fun searchResultOpensTheSin() {
+        fake.reply("GET /api/v1/search", OK, """{"results":[{"kind":"sin","id":"ira","title":"Ira","snippet":"s","path":"/pecados-capitais/ira"}],"total":1}""")
+        fake.reply("GET /api/v1/sins/ira", OK, sinJson)
+        search("raiva")
+        rule.seen("Pecado capital")
+        rule.go("Ira")
+        rule.seen("Explicação da ira.")
+    }
 }

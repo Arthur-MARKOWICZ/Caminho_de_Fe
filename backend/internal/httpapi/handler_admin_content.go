@@ -329,7 +329,7 @@ func (c contentAdmin) listItems(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	state, typ := q.Get("state"), q.Get("type")
 	if state != "" && !validContentState(state) || typ != "" && !validContentType(typ) {
-		writeJSON(w, http.StatusBadRequest, ContentError{Error: "invalid_query", Message: ptr("state deve ser draft, in_review, published ou unpublished; type deve ser catalog, lesson, quiz, glossary, timeline, library, library_categories, prayer, saint, devotion ou virtue.")})
+		writeJSON(w, http.StatusBadRequest, ContentError{Error: "invalid_query", Message: ptr("state deve ser draft, in_review, published ou unpublished; type deve ser catalog, lesson, quiz, glossary, timeline, library, library_categories, prayer, saint, devotion, virtue ou sin.")})
 		return
 	}
 	items, err := c.store.ListItems(r.Context())
@@ -371,7 +371,7 @@ func validContentType(s string) bool {
 	switch s {
 	case contentstore.TypeCatalog, contentstore.TypeLesson, contentstore.TypeQuiz, contentstore.TypeGlossary,
 		contentstore.TypeTimeline, contentstore.TypeLibrary, contentstore.TypeLibraryCategories, contentstore.TypePrayer, contentstore.TypeSaint, contentstore.TypeDevotion,
-		contentstore.TypeVirtue:
+		contentstore.TypeVirtue, contentstore.TypeSin:
 		return true
 	}
 	return false

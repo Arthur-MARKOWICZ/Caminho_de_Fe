@@ -56,6 +56,7 @@ func TestListPrayersIsAlphabeticalIgnoringAccentsWithoutTexts(t *testing.T) {
 	delete(m, "prayers/ave-de-teste.md")
 	delete(m, "devotions/devocao-de-exemplo.md") // its steps name the deleted prayers
 	delete(m, "devotions/devocao-simples.md")
+	delete(m, "sins/pecado-de-exemplo.md") // its related items name them too
 	for id, title := range map[string]string{"ave-maria": "Ave-Maria", "ato": "Ato de Contrição", "anjo": "Anjo da Guarda"} {
 		m["prayers/"+id+".md"] = &fstest.MapFile{Data: []byte(prayerFile(id, title, "Resumo.", "Texto."))}
 	}

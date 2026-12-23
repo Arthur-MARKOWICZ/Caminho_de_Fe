@@ -492,6 +492,42 @@ paths:
                 $ref: "#/components/schemas/Error"
               example:
                 error: virtue_not_found
+  /api/v1/sins:
+    get:
+      operationId: getSins
+      summary: Lista os pecados capitais na ordem tradicional, sem a explicação nem as sugestões
+      responses:
+        "200":
+          description: Pecados capitais carregados do pacote de conteúdo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SinList"
+  /api/v1/sins/{id}:
+    get:
+      operationId: getSin
+      summary: Obtém um pecado capital pelo identificador
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Pecado capital encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sin"
+        "404":
+          description: Pecado capital não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: sin_not_found
   /api/v1/devotions:
     get:
       operationId: getDevotions
@@ -2787,6 +2823,72 @@ components:
           $ref: "#/components/schemas/Editorial"
         related:
           $ref: "#/components/schemas/RelatedItems"
+    SinSummary:
+      type: object
+      required: [id, title, summary, nature]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        nature:
+          $ref: "#/components/schemas/EditorialNature"
+    SinList:
+      type: object
+      required: [sins]
+      properties:
+        sins:
+          type: array
+          description: Pecados capitais na ordem tradicional (CIC §1866)
+          items:
+            $ref: "#/components/schemas/SinSummary"
+    SinVirtue:
+      type: object
+      required: [name, about]
+      properties:
+        name:
+          type: string
+        about:
+          type: string
+    Sin:
+      type: object
+      required: [id, title, summary, temptation, virtue, dailyLife, steps, examination, bodyMarkdown, editorial, related]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        temptation:
+          type: string
+          description: Por que sentir a tentação não é pecar.
+        virtue:
+          $ref: "#/components/schemas/SinVirtue"
+        dailyLife:
+          type: array
+          description: Exemplos do dia a dia; sugestão prática, não doutrina.
+          items:
+            type: string
+        steps:
+          type: array
+          description: Passos para combater; sugestão prática, não doutrina.
+          items:
+            type: string
+        examination:
+          type: array
+          description: Perguntas de exame de consciência; sugestão prática, não doutrina.
+          items:
+            type: string
+        bodyMarkdown:
+          type: string
+          description: O que é o pecado, em Markdown.
+        editorial:
+          $ref: "#/components/schemas/Editorial"
+        related:
+          $ref: "#/components/schemas/RelatedItems"
     DevotionSummary:
       type: object
       required:
@@ -3344,7 +3446,7 @@ components:
           type: string
     SearchResultKind:
       type: string
-      enum: [lesson, library, glossary, timeline, prayer, saint]
+      enum: [lesson, library, glossary, timeline, prayer, saint, sin]
     SearchResult:
       type: object
       required: [kind, id, title, snippet, path]
@@ -3404,7 +3506,7 @@ components:
     ContentItemType:
       type: string
       description: Tipo do documento, deduzido do caminho.
-      enum: [catalog, lesson, quiz, glossary, timeline, library, library_categories, prayer, saint, devotion, virtue]
+      enum: [catalog, lesson, quiz, glossary, timeline, library, library_categories, prayer, saint, devotion, virtue, sin]
     ContentState:
       type: string
       description: Estado editorial do item. `draft` e `in_review` são da versão em andamento; `published` e `unpublished` valem para o item sem versão em andamento.

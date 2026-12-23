@@ -132,6 +132,9 @@ func parseDocument(docPath string, raw []byte) (ed Editorial, has bool, err erro
 	case dir == "virtues":
 		v, err := parseVirtueFile(fsys, docPath)
 		return v.Editorial, true, err
+	case dir == "sins":
+		s, err := parseSinFile(fsys, docPath)
+		return s.Editorial, true, err
 	case dir == "devotions":
 		d, err := parseDevotionFile(fsys, docPath)
 		return d.Editorial, true, err
@@ -146,8 +149,8 @@ func parseDocument(docPath string, raw []byte) (ed Editorial, has bool, err erro
 }
 
 var (
-	packagePathRe = regexp.MustCompile(`(?:(?:lessons|quizzes|glossary|timeline|library|prayers|saints|devotions|virtues)/[\w./-]+\.(?:md|yaml)|catalog\.yaml)`)
-	sentinelRe    = regexp.MustCompile(`^(?:invalid (?:quiz|catalog|library|glossary|timeline|prayer|saint|devotion|virtue|editorial metadata): )+`)
+	packagePathRe = regexp.MustCompile(`(?:(?:lessons|quizzes|glossary|timeline|library|prayers|saints|devotions|virtues|sins)/[\w./-]+\.(?:md|yaml)|catalog\.yaml)`)
+	sentinelRe    = regexp.MustCompile(`^(?:invalid (?:quiz|catalog|library|glossary|timeline|prayer|saint|devotion|virtue|sin|editorial metadata): )+`)
 	frontFieldRe  = regexp.MustCompile(`frontmatter (\w+)`)
 	refFieldRe    = regexp.MustCompile(`referencias\[(\d+)\](?:: (tipo|citacao|url))?`)
 	questionRe    = regexp.MustCompile(`question (\d+) `)

@@ -27,6 +27,8 @@ import { QuizPage } from '@/pages/QuizPage'
 import { SaintPage } from '@/pages/SaintPage'
 import { SaintsPage } from '@/pages/SaintsPage'
 import { SearchPage } from '@/pages/SearchPage'
+import { SinPage } from '@/pages/SinPage'
+import { SinsPage } from '@/pages/SinsPage'
 import { ReviewPage } from '@/pages/ReviewPage'
 import { TimelineEventPage } from '@/pages/TimelineEventPage'
 import { TimelinePage } from '@/pages/TimelinePage'
@@ -80,6 +82,8 @@ function App() {
               <Route path="oracoes/:prayerId" element={<PrayerPage />} />
               <Route path="santos" element={<SaintsPage />} />
               <Route path="santos/:saintId" element={<SaintPage />} />
+              <Route path="pecados-capitais" element={<SinsPage />} />
+              <Route path="pecados-capitais/:sinId" element={<SinPage />} />
               <Route path="devocoes" element={<DevotionsPage />} />
               <Route path="devocoes/:devotionId" element={<DevotionPage />} />
               <Route path="virtudes" element={<VirtuesPage />} />

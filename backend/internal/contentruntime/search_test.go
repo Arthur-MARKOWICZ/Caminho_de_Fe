@@ -32,7 +32,7 @@ func TestBuildIndexesEveryKind(t *testing.T) {
 	want := map[string]int{
 		KindLesson: len(pkg.lessons), KindLibrary: len(pkg.library.entries),
 		KindGlossary: len(pkg.glossary), KindTimeline: len(pkg.timeline.events),
-		KindPrayer: len(pkg.prayers.list),
+		KindPrayer: len(pkg.prayers.list), KindSin: len(pkg.sins.list),
 	}
 	for k, n := range want {
 		if n == 0 || count[k] != n {
@@ -186,6 +186,41 @@ func TestSearchSaintComesAfterPrayerOnTie(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got.Total != 4 || got.Results[0].Kind != KindLibrary || got.Results[1].Kind != KindPrayer || got.Results[2].Kind != KindSaint || got.Results[3].Kind != KindLesson {
+		t.Fatalf("results = %+v", got.Results)
+	}
+}
+
+func TestSearchFindsSinByName(t *testing.T) {
+	got, err := fixtureRuntime(t).Search("vicio de exemplo")
+	if err != nil || got.Total != 1 {
+		t.Fatalf("results = %+v, %v", got, err)
+	}
+	if h := got.Results[0]; h.Kind != KindSin || h.ID != "pecado-de-exemplo" || h.Path != "/pecados-capitais/pecado-de-exemplo" {
+		t.Errorf("hit = %+v", h)
+	}
+}
+
+func TestSearchSinComesAfterSaintOnTie(t *testing.T) {
+	src := searchSource()
+	src["saints/espirito-santo.md"] = &fstest.MapFile{Data: []byte(saintFile("espirito-santo", "Espírito Santo", "r", "k", "Texto."))}
+	src["sins/a.md"] = &fstest.MapFile{Data: []byte(sinFile("a", "Espírito", "1"))}
+	pkg, err := Build(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := &Runtime{}
+	r.pkg.Store(pkg)
+	got, err := r.Search("espirito")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var kinds []string
+	for _, h := range got.Results {
+		if h.Kind == KindSaint || h.Kind == KindSin {
+			kinds = append(kinds, h.Kind)
+		}
+	}
+	if strings.Join(kinds, ",") != KindSaint+","+KindSin {
 		t.Fatalf("results = %+v", got.Results)
 	}
 }

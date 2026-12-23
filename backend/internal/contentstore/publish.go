@@ -19,6 +19,7 @@ const (
 	TypeSaint             = "saint"
 	TypeDevotion          = "devotion"
 	TypeVirtue            = "virtue"
+	TypeSin               = "sin"
 	TypeLibraryCategories = "library_categories"
 )
 
@@ -44,6 +45,8 @@ func ItemType(p string) string {
 		return TypePrayer
 	case dir == "saints":
 		return TypeSaint
+	case dir == "sins":
+		return TypeSin
 	case dir == "devotions":
 		return TypeDevotion
 	case dir == "virtues":

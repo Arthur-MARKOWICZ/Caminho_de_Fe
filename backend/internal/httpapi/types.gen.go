@@ -48,6 +48,7 @@ const (
 	ContentItemTypePrayer            ContentItemType = "prayer"
 	ContentItemTypeQuiz              ContentItemType = "quiz"
 	ContentItemTypeSaint             ContentItemType = "saint"
+	ContentItemTypeSin               ContentItemType = "sin"
 	ContentItemTypeTimeline          ContentItemType = "timeline"
 	ContentItemTypeVirtue            ContentItemType = "virtue"
 )
@@ -151,6 +152,7 @@ const (
 	SearchResultKindLibrary  SearchResultKind = "library"
 	SearchResultKindPrayer   SearchResultKind = "prayer"
 	SearchResultKindSaint    SearchResultKind = "saint"
+	SearchResultKindSin      SearchResultKind = "sin"
 	SearchResultKindTimeline SearchResultKind = "timeline"
 )
 
@@ -1085,6 +1087,56 @@ type SearchResults struct {
 
 	// Total Quantos itens casaram, mesmo os que passam do limite de 50.
 	Total int `json:"total"`
+}
+
+// Sin defines model for Sin.
+type Sin struct {
+	// BodyMarkdown O que é o pecado, em Markdown.
+	BodyMarkdown string `json:"bodyMarkdown"`
+
+	// DailyLife Exemplos do dia a dia; sugestão prática, não doutrina.
+	DailyLife []string `json:"dailyLife"`
+
+	// Editorial Metadados editoriais de um conteúdo do pacote
+	Editorial Editorial `json:"editorial"`
+
+	// Examination Perguntas de exame de consciência; sugestão prática, não doutrina.
+	Examination []string `json:"examination"`
+	Id          string   `json:"id"`
+
+	// Related Conteúdos relacionados, na ordem do frontmatter; vazia quando não há.
+	Related RelatedItems `json:"related"`
+
+	// Steps Passos para combater; sugestão prática, não doutrina.
+	Steps   []string `json:"steps"`
+	Summary string   `json:"summary"`
+
+	// Temptation Por que sentir a tentação não é pecar.
+	Temptation string    `json:"temptation"`
+	Title      string    `json:"title"`
+	Virtue     SinVirtue `json:"virtue"`
+}
+
+// SinList defines model for SinList.
+type SinList struct {
+	// Sins Pecados capitais na ordem tradicional (CIC §1866)
+	Sins []SinSummary `json:"sins"`
+}
+
+// SinSummary defines model for SinSummary.
+type SinSummary struct {
+	Id string `json:"id"`
+
+	// Nature Natureza editorial do conteúdo
+	Nature  EditorialNature `json:"nature"`
+	Summary string          `json:"summary"`
+	Title   string          `json:"title"`
+}
+
+// SinVirtue defines model for SinVirtue.
+type SinVirtue struct {
+	About string `json:"about"`
+	Name  string `json:"name"`
 }
 
 // Timeline defines model for Timeline.

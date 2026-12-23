@@ -699,3 +699,40 @@ func TestContentDevotionIsTypedPublishedFilteredAndChecksPrayers(t *testing.T) {
 		t.Errorf("%s not listed as published: %+v", newDevotionPath, list.Items)
 	}
 }
+
+func TestContentSinBadFileIsRefusedNamingItsPath(t *testing.T) {
+	c := newContentRig(t)
+	const path = "sins/novo-pecado.md"
+	bad := strings.Replace(sinDoc("novo-pecado", "Novo Pecado", "1", ""), "exame:\n  - Pergunta?", "exame: []", 1)
+	c.save(t, path, bad, nil)
+	rec := c.call(t, "POST", "/item/submit", path, nil)
+	c.expect(t, rec, http.StatusUnprocessableEntity)
+	if e := c.errBody(t, rec); e.Issues == nil || (*e.Issues)[0].Path == nil || *(*e.Issues)[0].Path != path {
+		t.Fatalf("error = %+v", e)
+	}
+}
+
+func TestContentSinIsTypedPublishedAndFilteredByType(t *testing.T) {
+	c := newContentRig(t)
+	const path = "sins/novo-pecado.md"
+	c.save(t, path, sinDoc("novo-pecado", "Novo Pecado", "8", "classificacaoTematica: pecados\ndataPublicacao: 2026-01-02\ndataUltimaRevisao: 2026-01-03\n"), nil)
+	if got := c.state(t, path).Type; got != ContentItemTypeSin {
+		t.Fatalf("type = %s", got)
+	}
+	c.expect(t, c.call(t, "POST", "/item/submit", path, nil), http.StatusOK)
+	c.expect(t, c.call(t, "POST", "/item/publish", path, nil), http.StatusOK)
+	if got := c.do("GET", "/api/v1/sins/novo-pecado", "", nil); got.Code != http.StatusOK {
+		t.Fatalf("after publish: %d %s", got.Code, got.Body)
+	}
+	rec := c.do("GET", contentBase+"/items?type=sin", "", bearer(c.admin))
+	c.expect(t, rec, http.StatusOK)
+	list := decode[ContentItemList](t, rec.ResponseRecorder)
+	if len(list.Items) == 0 {
+		t.Fatal("sin list is empty")
+	}
+	for _, it := range list.Items {
+		if it.Type != ContentItemTypeSin {
+			t.Errorf("non-sin in sin list: %+v", it)
+		}
+	}
+}

@@ -37,6 +37,8 @@ export type SaintSummary = components['schemas']['SaintSummary']
 export type Virtue = components['schemas']['Virtue']
 export type VirtueList = components['schemas']['VirtueList']
 export type VirtueSummary = components['schemas']['VirtueSummary']
+export type Sin = components['schemas']['Sin']
+export type SinList = components['schemas']['SinList']
 export type Devotion = components['schemas']['Devotion']
 export type DevotionList = components['schemas']['DevotionList']
 export type DevotionStep = components['schemas']['DevotionStep']
@@ -335,6 +337,22 @@ export async function fetchVirtue(id: string): Promise<Virtue> {
     throw new HttpError(response.status, `failed to load virtue ${id}: ${response.status}`)
   }
   return (await response.json()) as Virtue
+}
+
+export async function fetchSins(): Promise<SinList> {
+  const response = await apiFetch('/api/v1/sins')
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to load sins: ${response.status}`)
+  }
+  return (await response.json()) as SinList
+}
+
+export async function fetchSin(id: string): Promise<Sin> {
+  const response = await apiFetch(`/api/v1/sins/${encodeURIComponent(id)}`)
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to load sin ${id}: ${response.status}`)
+  }
+  return (await response.json()) as Sin
 }
 
 export async function fetchDevotions(): Promise<DevotionList> {

@@ -26,9 +26,10 @@ const (
 	KindTimeline = "timeline"
 	KindPrayer   = "prayer"
 	KindSaint    = "saint"
+	KindSin      = "sin"
 )
 
-var kindRank = map[string]int{KindLesson: 0, KindLibrary: 1, KindGlossary: 2, KindTimeline: 3, KindPrayer: 4, KindSaint: 5}
+var kindRank = map[string]int{KindLesson: 0, KindLibrary: 1, KindGlossary: 2, KindTimeline: 3, KindPrayer: 4, KindSaint: 5, KindSin: 6}
 
 // SearchResult is one hit; Snippet is plain text in the original spelling.
 type SearchResult struct {
@@ -150,6 +151,10 @@ func buildIndex(p *Package) []searchDoc {
 	}
 	for _, e := range p.saints.list {
 		add(KindSaint, e.ID, e.Title, e.Summary, e.BodyMarkdown, pagePath(KindSaint, e.ID))
+	}
+	// Not in pagePath: a capital sin is not a target of relacionados.
+	for _, e := range p.sins.list {
+		add(KindSin, e.ID, e.Title, e.Summary, e.BodyMarkdown, "/pecados-capitais/"+e.ID)
 	}
 	return docs
 }

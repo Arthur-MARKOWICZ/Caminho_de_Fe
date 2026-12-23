@@ -28,6 +28,7 @@ const tabs: Tab[] = [
   { key: 'saint', label: 'Santos', type: 'saint' },
   { key: 'devotion', label: 'Devoções', type: 'devotion' },
   { key: 'virtue', label: 'Virtudes', type: 'virtue' },
+  { key: 'sin', label: 'Pecados capitais', type: 'sin' },
   { key: 'catalog', label: 'Catálogo', type: 'catalog' },
   { key: 'library_categories', label: 'Categorias', type: 'library_categories' },
 ]
