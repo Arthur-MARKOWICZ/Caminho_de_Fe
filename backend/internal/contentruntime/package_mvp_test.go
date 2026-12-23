@@ -26,6 +26,8 @@ var (
 		"uncao-dos-enfermos", "ordem", "matrimonio",
 	}
 	mvpSaintIDs           = []string{"nossa-senhora", "sao-jose", "sao-francisco-de-assis", "santo-antonio", "santa-teresinha", "santo-agostinho", "sao-tomas-de-aquino", "santa-teresa-d-avila", "sao-joao-paulo-ii", "santa-rita", "sao-bento", "santa-clara"}
+	mvpGiftIDs            = []string{"dom-sabedoria", "dom-entendimento", "dom-conselho", "dom-fortaleza", "dom-ciencia", "dom-piedade", "dom-temor-de-deus"}
+	mvpFruitIDs           = []string{"fruto-caridade", "fruto-alegria", "fruto-paz", "fruto-paciencia", "fruto-bondade", "fruto-longanimidade", "fruto-benignidade", "fruto-mansidao", "fruto-fidelidade", "fruto-modestia", "fruto-continencia", "fruto-castidade"}
 	mvpPrayerIDs          = []string{"pai-nosso", "ave-maria", "gloria", "credo", "salve-rainha", "ato-de-contricao", "anjo-da-guarda", "sinal-da-cruz"}
 	primaryReferenceKinds = map[string]bool{"catecismo": true, "biblia": true, "concilio": true, "magisterio": true}
 )
@@ -133,9 +135,85 @@ func checkMVPPackage(pkg *Package) []string {
 		add("pacote tem %d santos, esperado exatamente %d", n, len(mvpSaintIDs))
 	}
 
+	problems = append(problems, checkGiftsAndFruits(pkg)...)
 	problems = append(problems, checkRosary(pkg)...)
 	problems = append(problems, checkVirtues(pkg)...)
 	problems = append(problems, checkPublished(pkg)...)
+	return problems
+}
+
+// checkGiftsAndFruits reports what is missing from the categories "dons" and
+// "frutos". Publication and editor are checked by checkPublished.
+func checkGiftsAndFruits(pkg *Package) []string {
+	var problems []string
+	add := func(format string, args ...any) { problems = append(problems, fmt.Sprintf(format, args...)) }
+	entries := map[string]LibraryEntry{}
+	count := map[string]int{}
+	for _, e := range pkg.library.entries {
+		entries[e.ID] = e
+		count[e.CategoryID]++
+	}
+	hasRelated := func(list []Related, kind, id string) bool {
+		return slices.ContainsFunc(list, func(r Related) bool { return r.Kind == kind && r.ID == id })
+	}
+	// require returns the entry after the checks common to gifts and fruits.
+	require := func(id, category string) (LibraryEntry, bool) {
+		e, ok := entries[id]
+		if !ok {
+			add("entrada %q ausente do pacote", id)
+			return e, false
+		}
+		if e.CategoryID != category {
+			add("entrada %q está na categoria %q, esperado %q", id, e.CategoryID, category)
+		}
+		if len(e.Editorial.References) == 0 {
+			add("entrada %q sem referências", id)
+		}
+		return e, true
+	}
+	requireText := func(e LibraryEntry, text string) {
+		if !strings.Contains(e.BodyMarkdown, text) {
+			add("entrada %q sem %q no texto", e.ID, text)
+		}
+	}
+	requireKind := func(e LibraryEntry, kind string) {
+		if !slices.ContainsFunc(e.Editorial.References, func(r Reference) bool { return r.Kind == kind }) {
+			add("entrada %q sem referência do tipo %q", e.ID, kind)
+		}
+	}
+
+	for _, id := range mvpGiftIDs {
+		e, ok := require(id, "dons")
+		if !ok {
+			continue
+		}
+		requireKind(e, "biblia")
+		requireKind(e, "catecismo")
+		requireText(e, "## Na Bíblia e no Catecismo")
+		requireText(e, "## Sugestões para o dia a dia")
+		requireText(e, "## Sugestão de oração")
+		if !hasRelated(e.Related, KindGlossary, "crisma") {
+			add("entrada %q sem relacionado glossary:crisma", id)
+		}
+	}
+	for _, id := range mvpFruitIDs {
+		if e, ok := require(id, "frutos"); ok {
+			requireText(e, "## Sugest")
+		}
+	}
+	if e, ok := require("dons-e-virtudes", "dons"); ok {
+		requireKind(e, "catecismo")
+		requireText(e, "virtude")
+		requireText(e, "§1803")
+	}
+	for category, want := range map[string]int{"dons": len(mvpGiftIDs) + 1, "frutos": len(mvpFruitIDs)} {
+		if n := count[category]; n != want {
+			add("categoria %q tem %d entradas, esperado %d", category, n, want)
+		}
+	}
+	if l, ok := pkg.lessons["confirmacao"]; !ok || !hasRelated(l.Related, KindLibrary, "dons-e-virtudes") {
+		add(`lição "confirmacao" sem relacionado library:dons-e-virtudes`)
+	}
 	return problems
 }
 
@@ -375,6 +453,30 @@ Termo com editor só whitespace.
 	for _, p := range problems {
 		if strings.Contains(p, `"em-branco" está`) {
 			t.Errorf("termo publicado reportado como draft: %s", p)
+		}
+	}
+}
+
+func TestMVPCheckDetectsMissingGift(t *testing.T) {
+	dir := copyRepositoryContent(t)
+	if err := os.Remove(filepath.Join(dir, "library", "dons", "dom-conselho.md")); err != nil {
+		t.Fatal(err)
+	}
+	// Sem isto o Build falha no link do resumo antes de chegar ao check.
+	overview := filepath.Join(dir, "library", "dons", "dons-e-virtudes.md")
+	raw, err := os.ReadFile(overview)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw = []byte(strings.Replace(string(raw), "  - library:dom-conselho\n", "", 1))
+	if err := os.WriteFile(overview, raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	problems := checkMVPPackage(mustBuildPackage(t, dir))
+	assertProblem(t, problems, `entrada "dom-conselho" ausente`)
+	for _, p := range problems {
+		if strings.Contains(p, "ausente") && !strings.Contains(p, "dom-conselho") {
+			t.Errorf("item presente reportado como ausente: %s", p)
 		}
 	}
 }
