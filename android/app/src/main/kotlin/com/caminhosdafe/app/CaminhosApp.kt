@@ -43,6 +43,8 @@ import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.caminhosdafe.app.screens.AccountScreen
 import com.caminhosdafe.app.screens.DevotionScreen
+import com.caminhosdafe.app.screens.VirtueScreen
+import com.caminhosdafe.app.screens.VirtuesScreen
 import com.caminhosdafe.app.screens.DevotionsScreen
 import com.caminhosdafe.app.screens.AuthMode
 import com.caminhosdafe.app.screens.AuthScreen
@@ -177,6 +179,8 @@ private fun NavGraphBuilder.contentRoutes(p: String, repo: AppRepository, nav: N
     composable("$p/oracoes/{prayerId}") { PrayerScreen(repo, it.arg("prayerId")) }
     composable("$p/santos") { SaintsScreen(repo) }
     composable("$p/santos/{saintId}") { SaintScreen(repo, it.arg("saintId")) }
+    composable("$p/virtudes") { VirtuesScreen(repo) }
+    composable("$p/virtudes/{virtueId}") { VirtueScreen(repo, it.arg("virtueId")) }
     composable("$p/devocoes") { DevotionsScreen(repo) }
     composable("$p/devocoes/{devotionId}") { DevotionScreen(repo, it.arg("devotionId")) }
     composable("$p/entrar") { AuthScreen(AuthMode.SignIn, repo, onDone = { nav.popBackStack() }, onOther = { nav.swapAuth("$p/entrar", "$p/criar-conta") }) }

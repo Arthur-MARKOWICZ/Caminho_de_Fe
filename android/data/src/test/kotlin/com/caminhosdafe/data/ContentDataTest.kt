@@ -109,6 +109,29 @@ class ContentDataTest {
         assertEquals(404, (repo(HttpStatusCode.NotFound).devotion("x") as Outcome.Failed).status)
     }
 
+    @Test fun virtuesMapEveryFieldAndOptionalOppositesToAbsent() = runTest {
+        val list = (repo(HttpStatusCode.OK, """{"virtues":[{"id":"fe","title":"Fé","summary":"s","group":"teologal","nature":"doutrinaria"}]}""").virtues() as Outcome.Ok).value
+        assertEquals(VirtueItem("fe", "Fé", "s", VirtueGroup.Theological, Nature.Doutrinaria), list.single())
+        val ed = """{"nature":"doutrinaria","references":[],"status":"published"}"""
+        fun body(extra: String) = """{"id":"p","title":"P","summary":"s","group":"cardeal","bodyMarkdown":"ensino",
+            "practices":[{"area":"Família","example":"um"},{"area":"Internet","example":"dois"}],"purpose":"prop",
+            "examination":["a?","b?"],"editorial":$ed,"related":[{"kind":"saint","id":"b","title":"B","path":"/santos/b"}]$extra}"""
+        val full = (repo(HttpStatusCode.OK, body(""","opposites":{"lack":"falta","excess":"excesso"}""")).virtue("p") as Outcome.Ok).value
+        assertEquals(VirtueGroup.Cardinal, full.group)
+        assertEquals("ensino", full.bodyMarkdown)
+        assertEquals("s", full.summary)
+        assertEquals(listOf(VirtuePractice("Família", "um"), VirtuePractice("Internet", "dois")), full.practices)
+        assertEquals("falta", full.lack)
+        assertEquals("excesso", full.excess)
+        assertEquals("prop", full.purpose)
+        assertEquals(listOf("a?", "b?"), full.examination)
+        assertEquals(ContentKind.Saint, full.related.single().kind)
+        val bare = (repo(HttpStatusCode.OK, body("")).virtue("p") as Outcome.Ok).value
+        assertNull(bare.lack)
+        assertNull(bare.excess)
+        assertEquals(404, (repo(HttpStatusCode.NotFound).virtue("x") as Outcome.Failed).status)
+    }
+
     @Test fun saintSearchResultMapsToTheSaintKind() = runTest {
         val hits = (repo(HttpStatusCode.OK, """{"results":[{"kind":"saint","id":"s","title":"S","snippet":"x","path":"/santos/s"}],"total":1}""").search("agostinho") as Outcome.Ok).value
         assertEquals(ContentKind.Saint, hits.results.single().kind)

@@ -1,6 +1,6 @@
 /**
  * FrontEditor — formulário dos documentos em Markdown com frontmatter: lição,
- * glossário, biblioteca, linha do tempo, oração e santo. A lição e a oração têm
+ * glossário, biblioteca, linha do tempo, oração, santo, devoção e virtude. A lição e a oração têm
  * pré-visualização feita pelo mesmo componente da página pública
  * (LessonArticle, PrayerArticle).
  *
@@ -41,6 +41,15 @@ type FieldDef = {
   kind?: 'text' | 'multiline' | 'number' | 'boolean' | 'lines' | 'pairs'
   optional?: boolean
   rows?: number
+  pair?: PairDef
+}
+
+// PairDef names the two keys of each row of a 'pairs' field and its labels.
+type PairDef = {
+  keys: [string, string]
+  labels: [(n: number) => string, (n: number) => string]
+  add: string
+  remove: string
 }
 
 const fieldsByType: Record<string, FieldDef[]> = {
@@ -116,6 +125,12 @@ const fieldsByType: Record<string, FieldDef[]> = {
       hint: 'Só o título e sobre o que é, em palavras do projeto; nunca o texto da obra.',
       kind: 'pairs',
       optional: true,
+      pair: {
+        keys: ['titulo', 'sobre'],
+        labels: [(n) => `Título da obra ${n}`, (n) => `Sobre a obra ${n}`],
+        add: 'Adicionar obra',
+        remove: 'Remover obra',
+      },
     },
     { key: 'oracao.nome', label: 'Oração associada: nome', optional: true },
     {
@@ -124,6 +139,36 @@ const fieldsByType: Record<string, FieldDef[]> = {
       hint: 'Em palavras do projeto; nunca o texto da oração. Preencha junto com o nome.',
       kind: 'multiline',
       optional: true,
+    },
+  ],
+  virtue: [
+    { key: 'title', label: 'Título' },
+    { key: 'resumo', label: 'Resumo', kind: 'multiline' },
+    { key: 'grupo', label: 'Grupo', hint: 'cardeal ou teologal.' },
+    { key: 'ordem', label: 'Ordem', kind: 'number' },
+    {
+      key: 'praticas',
+      label: 'Práticas',
+      hint: 'Sugestões do dia a dia, à parte do ensino da Igreja.',
+      kind: 'pairs',
+      pair: {
+        keys: ['area', 'exemplo'],
+        labels: [(n) => `Área da prática ${n}`, (n) => `Exemplo da prática ${n}`],
+        add: 'Adicionar prática',
+        remove: 'Remover prática',
+      },
+    },
+    { key: 'opostos.falta', label: 'Oposto por falta', kind: 'multiline', optional: true },
+    { key: 'opostos.excesso', label: 'Oposto por excesso', kind: 'multiline', optional: true },
+    { key: 'proposito', label: 'Propósito da semana', kind: 'multiline' },
+    { key: 'exame', label: 'Exame de consciência', hint: 'Uma pergunta por linha.', kind: 'lines', rows: 6 },
+    {
+      key: 'relacionados',
+      label: 'Relacionados',
+      hint: 'Um por linha, como tipo:id (glossary, library, timeline, prayer ou saint).',
+      kind: 'lines',
+      optional: true,
+      rows: 4,
     },
   ],
 }
@@ -150,14 +195,16 @@ function LinesField({ def, data, onData, issues }: { def: FieldDef; data: Data; 
   )
 }
 
-// PairsField edits a list of title and "about" pairs (works of a saint) with
-// add and remove buttons.
+// PairsField edits a list of two-text rows (works of a saint, practices of a
+// virtue) with add and remove buttons.
 function PairsField({ def, data, onData, issues }: { def: FieldDef; data: Data; onData: (next: Data) => void; issues: ContentIssue[] }) {
   const rows = list(data[def.key]).map((row) => record(row))
   function commit(next: Data[]) {
     onData(setPath(data, def.key, next.length > 0 ? next : undefined))
   }
-  function edit(index: number, field: 'titulo' | 'sobre', value: string) {
+  const { keys, labels, add, remove } = def.pair!
+  const [first, second] = keys
+  function edit(index: number, field: string, value: string) {
     commit(rows.map((row, i) => (i === index ? { ...row, [field]: value } : row)))
   }
   return (
@@ -166,15 +213,15 @@ function PairsField({ def, data, onData, issues }: { def: FieldDef; data: Data; 
       {def.hint ? <p className="type-ui text-muted-foreground">{def.hint}</p> : null}
       {rows.map((row, index) => (
         <div key={index} className="space-y-3 border-l-[3px] border-foreground pl-4">
-          <TextField label={`Título da obra ${index + 1}`} value={str(row.titulo)} onChange={(value) => edit(index, 'titulo', value)} />
-          <TextField label={`Sobre a obra ${index + 1}`} value={str(row.sobre)} multiline onChange={(value) => edit(index, 'sobre', value)} />
+          <TextField label={labels[0](index + 1)} value={str(row[first])} onChange={(value) => edit(index, first, value)} />
+          <TextField label={labels[1](index + 1)} value={str(row[second])} multiline onChange={(value) => edit(index, second, value)} />
           <button type="button" className={buttonQuiet} onClick={() => commit(rows.filter((_, i) => i !== index))}>
-            Remover obra {index + 1}
+            {remove} {index + 1}
           </button>
         </div>
       ))}
-      <button type="button" className={buttonSecondary} onClick={() => commit([...rows, { titulo: '', sobre: '' }])}>
-        Adicionar obra
+      <button type="button" className={buttonSecondary} onClick={() => commit([...rows, { [first]: '', [second]: '' }])}>
+        {add}
       </button>
       <IssueNotes issues={issues} />
     </fieldset>
@@ -253,7 +300,8 @@ export function FrontEditor({
                 rows={def.rows}
                 value={str(getPath(data, def.key))}
                 onChange={(value) => setField(def, value)}
-                issues={issuesFor(issues, def.key)}
+                // the API names the whole map (`opostos`) when `falta` is missing
+                issues={issuesFor(issues, def.key, def.key === 'opostos.falta' ? 'opostos' : def.key)}
                 className={def.kind === 'multiline' ? 'md:col-span-2' : undefined}
               />
             ),

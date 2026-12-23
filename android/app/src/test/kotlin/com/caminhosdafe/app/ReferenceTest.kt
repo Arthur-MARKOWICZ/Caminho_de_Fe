@@ -345,4 +345,53 @@ class ReferenceTest {
         rule.go("Como rezar")
         rule.seen("Devoção não encontrada.")
     }
+
+    // ---- virtudes
+
+    private fun virtue(opposites: String) =
+        """{"id":"prudencia","title":"Prudência","summary":"Resumo no detalhe.","group":"cardeal","bodyMarkdown":"Ensino da Igreja.",
+        "practices":[{"area":"Família","example":"Ouvir antes de decidir."}],"opposites":$opposites,
+        "purpose":"Parar antes de responder.","examination":["Decidi com pressa?"],"editorial":$ED,
+        "related":[${related("saint", "jose", "São José", "/santos/jose")},${related("prayer", "pn", "Pai-Nosso", "/oracoes/pn")}]}"""
+
+    private fun openVirtues() {
+        fake.reply("GET /api/v1/library", OK, LIBRARY)
+        fake.reply("GET /api/v1/virtues", OK, """{"virtues":[
+            {"id":"prudencia","title":"Prudência","summary":"Decidir bem.","group":"cardeal","nature":"doutrinaria"},
+            {"id":"fe","title":"Fé","summary":"Crer.","group":"teologal","nature":"doutrinaria"}]}""")
+        rule.show(fake)
+        rule.tab("Biblioteca")
+        rule.go("Virtudes")
+    }
+
+    @Test fun virtuesListIsGroupedAndTheDetailShowsEverySection() {
+        fake.reply("GET /api/v1/virtues/prudencia", OK, virtue("""{"lack":"Precipitação.","excess":"Indecisão."}"""))
+        openVirtues()
+        rule.seen("CARDEAIS")
+        rule.seen("TEOLOGAIS")
+        rule.seen("Fé")
+        rule.go("Prudência")
+        for (text in listOf(
+            "Resumo no detalhe.", "Ensino da Igreja.", "SUGESTÕES PRÁTICAS", "Família", "Ouvir antes de decidir.", "Precipitação.", "Indecisão.",
+            "Parar antes de responder.", "Decidi com pressa?", "São José", "Pai-Nosso",
+        )) rule.seen(text, substring = true)
+    }
+
+    @Test fun virtueRelatedSaintOpensTheSaintScreen() {
+        fake.reply("GET /api/v1/virtues/prudencia", OK, virtue("null"))
+        fake.reply("GET /api/v1/saints/jose", OK, saint(body = "Vida de José."))
+        openVirtues()
+        rule.go("Prudência")
+        rule.seen("SUGESTÕES PRÁTICAS")
+        rule.missing("Precipitação.", substring = true)
+        rule.go("São José")
+        rule.seen("Vida de José.")
+    }
+
+    @Test fun unknownVirtueIsNotFound() {
+        fake.reply("GET /api/v1/virtues/prudencia", HttpStatusCode.NotFound, "{}")
+        openVirtues()
+        rule.go("Prudência")
+        rule.seen("Virtude não encontrada.")
+    }
 }

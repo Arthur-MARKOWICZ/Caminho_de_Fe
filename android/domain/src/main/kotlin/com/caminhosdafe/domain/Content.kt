@@ -26,7 +26,7 @@ fun formatEditorialDate(date: String): String = date.split('-').let { if (it.siz
 
 /** Tipos de conteúdo que a busca e o "Para aprofundar" apontam; o rótulo é o da web. */
 enum class ContentKind(val label: String) {
-    Lesson("Lição"), Library("Biblioteca"), Glossary("Glossário"), Timeline("Linha do tempo"), Prayer("Oração"), Saint("Santo"), Devotion("Devoção"),
+    Lesson("Lição"), Library("Biblioteca"), Glossary("Glossário"), Timeline("Linha do tempo"), Prayer("Oração"), Saint("Santo"), Devotion("Devoção"), Virtue("Virtude"),
 }
 
 data class RelatedItem(val kind: ContentKind, val id: String, val title: String, val path: String)
@@ -84,6 +84,15 @@ data class SaintPrayer(val name: String, val about: String)
 data class Saint(
     val id: String, val title: String, val knownFor: String, val bodyMarkdown: String, val epoch: String?, val tradition: String?,
     val patronage: List<String>, val works: List<SaintWork>, val prayer: SaintPrayer?,
+    val editorial: Editorial, val related: List<RelatedItem>,
+)
+
+enum class VirtueGroup { Cardinal, Theological }
+data class VirtueItem(val id: String, val title: String, val summary: String, val group: VirtueGroup, val nature: Nature)
+data class VirtuePractice(val area: String, val example: String)
+data class Virtue(
+    val id: String, val title: String, val summary: String, val group: VirtueGroup, val bodyMarkdown: String, val practices: List<VirtuePractice>,
+    val lack: String?, val excess: String?, val purpose: String, val examination: List<String>,
     val editorial: Editorial, val related: List<RelatedItem>,
 )
 

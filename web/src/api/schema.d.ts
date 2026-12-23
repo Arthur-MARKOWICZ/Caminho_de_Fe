@@ -311,6 +311,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/virtues": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista as virtudes na ordem do conteúdo, sem o texto nem as sugestões práticas */
+        get: operations["getVirtues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/virtues/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtém uma virtude pelo identificador */
+        get: operations["getVirtue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/devotions": {
         parameters: {
             query?: never;
@@ -1170,6 +1204,43 @@ export interface components {
             editorial: components["schemas"]["Editorial"];
             related: components["schemas"]["RelatedItems"];
         };
+        /** @enum {string} */
+        VirtueGroup: "cardeal" | "teologal";
+        VirtueSummary: {
+            id: string;
+            title: string;
+            summary: string;
+            group: components["schemas"]["VirtueGroup"];
+            nature: components["schemas"]["EditorialNature"];
+        };
+        VirtueList: {
+            /** @description Virtudes por ordem, depois por título */
+            virtues: components["schemas"]["VirtueSummary"][];
+        };
+        VirtuePractice: {
+            area: string;
+            example: string;
+        };
+        VirtueOpposites: {
+            lack: string;
+            /** @description Ausente quando o arquivo não o declara. */
+            excess?: string;
+        };
+        Virtue: {
+            id: string;
+            title: string;
+            summary: string;
+            group: components["schemas"]["VirtueGroup"];
+            /** @description O que a Igreja ensina sobre a virtude; as sugestões práticas vêm em campos à parte. */
+            bodyMarkdown: string;
+            practices: components["schemas"]["VirtuePractice"][];
+            opposites?: components["schemas"]["VirtueOpposites"];
+            /** @description Propósito da semana, só texto; nada é marcado nem guardado. */
+            purpose: string;
+            examination: string[];
+            editorial: components["schemas"]["Editorial"];
+            related: components["schemas"]["RelatedItems"];
+        };
         DevotionSummary: {
             id: string;
             title: string;
@@ -1471,7 +1542,7 @@ export interface components {
          * @description Tipo do documento, deduzido do caminho.
          * @enum {string}
          */
-        ContentItemType: "catalog" | "lesson" | "quiz" | "glossary" | "timeline" | "library" | "library_categories" | "prayer" | "saint" | "devotion";
+        ContentItemType: "catalog" | "lesson" | "quiz" | "glossary" | "timeline" | "library" | "library_categories" | "prayer" | "saint" | "devotion" | "virtue";
         /**
          * @description Estado editorial do item. `draft` e `in_review` são da versão em andamento; `published` e `unpublished` valem para o item sem versão em andamento.
          * @enum {string}
@@ -2362,6 +2433,62 @@ export interface operations {
                     /**
                      * @example {
                      *       "error": "saint_not_found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getVirtues: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Virtudes carregadas do pacote de conteúdo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VirtueList"];
+                };
+            };
+        };
+    };
+    getVirtue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Virtude encontrada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Virtue"];
+                };
+            };
+            /** @description Virtude não encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": "virtue_not_found"
                      *     }
                      */
                     "application/json": components["schemas"]["Error"];

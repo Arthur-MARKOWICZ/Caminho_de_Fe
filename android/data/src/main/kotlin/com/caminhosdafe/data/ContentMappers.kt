@@ -18,6 +18,13 @@ import com.caminhosdafe.api.models.DevotionStep as DevotionStepDto
 import com.caminhosdafe.api.models.MysteryGroup as MysteryGroupDto
 import com.caminhosdafe.api.models.Saint as SaintDto
 import com.caminhosdafe.api.models.SaintList as SaintListDto
+import com.caminhosdafe.api.models.Virtue as VirtueDto
+import com.caminhosdafe.api.models.VirtueGroup as VirtueGroupDto
+import com.caminhosdafe.api.models.VirtueList as VirtueListDto
+import com.caminhosdafe.domain.Virtue
+import com.caminhosdafe.domain.VirtueGroup
+import com.caminhosdafe.domain.VirtueItem
+import com.caminhosdafe.domain.VirtuePractice
 import com.caminhosdafe.api.models.Quiz as QuizDto
 import com.caminhosdafe.api.models.QuizAttemptResult as AttemptResultDto
 import com.caminhosdafe.api.models.QuizQuestion as QuizQuestionDto
@@ -117,6 +124,18 @@ internal fun SaintListDto.toDomain() = saints.map { SaintItem(it.id, it.title, i
 internal fun SaintDto.toDomain() = Saint(
     id, title, knownFor, bodyMarkdown, epoch, tradition, patronage, works.map { SaintWork(it.title, it.about) },
     prayer?.let { SaintPrayer(it.name, it.about) }, editorial.toDomain(), related.map { it.toDomain() },
+)
+
+private fun VirtueGroupDto.toDomain() = when (this) {
+    VirtueGroupDto.cardeal -> VirtueGroup.Cardinal
+    VirtueGroupDto.teologal -> VirtueGroup.Theological
+}
+
+internal fun VirtueListDto.toDomain() = virtues.map { VirtueItem(it.id, it.title, it.summary, it.group.toDomain(), it.nature.toDomain()) }
+
+internal fun VirtueDto.toDomain() = Virtue(
+    id, title, summary, group.toDomain(), bodyMarkdown, practices.map { VirtuePractice(it.area, it.example) },
+    opposites?.lack, opposites?.excess, purpose, examination, editorial.toDomain(), related.map { it.toDomain() },
 )
 
 internal fun FavoriteKind.toDto() = when (this) {

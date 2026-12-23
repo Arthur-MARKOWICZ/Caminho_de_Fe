@@ -4,7 +4,7 @@
  * Sem props. Renderiza o botão "☰ Menu" (visível só abaixo de 768px) com
  * `aria-expanded`, `aria-controls="menu-principal"` e rótulo
  * "Abrir menu"/"Fechar menu". Aberto, cobre a tela sobre o Fundo com os
- * destinos de `mainNav` numerados 01–09 em Title (≥48px), o atual com
+ * destinos de `mainNav` numerados 01–10 em Title (≥48px), o atual com
  * numeral em sinal e `aria-current="page"`, e o "◑" no fim. "Para revisar"
  * mostra a contagem de `reviewLessonSet` quando houver.
  *

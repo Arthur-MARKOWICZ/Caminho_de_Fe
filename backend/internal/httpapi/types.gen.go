@@ -49,6 +49,7 @@ const (
 	ContentItemTypeQuiz              ContentItemType = "quiz"
 	ContentItemTypeSaint             ContentItemType = "saint"
 	ContentItemTypeTimeline          ContentItemType = "timeline"
+	ContentItemTypeVirtue            ContentItemType = "virtue"
 )
 
 // Defines values for ContentState.
@@ -151,6 +152,12 @@ const (
 	SearchResultKindPrayer   SearchResultKind = "prayer"
 	SearchResultKindSaint    SearchResultKind = "saint"
 	SearchResultKindTimeline SearchResultKind = "timeline"
+)
+
+// Defines values for VirtueGroup.
+const (
+	Cardeal  VirtueGroup = "cardeal"
+	Teologal VirtueGroup = "teologal"
 )
 
 // Account defines model for Account.
@@ -1134,6 +1141,61 @@ type UnpublishResult struct {
 	// State Estado editorial do item. `draft` e `in_review` são da versão em andamento; `published` e `unpublished` valem para o item sem versão em andamento.
 	State    ContentState     `json:"state"`
 	Warnings []ContentWarning `json:"warnings"`
+}
+
+// Virtue defines model for Virtue.
+type Virtue struct {
+	// BodyMarkdown O que a Igreja ensina sobre a virtude; as sugestões práticas vêm em campos à parte.
+	BodyMarkdown string `json:"bodyMarkdown"`
+
+	// Editorial Metadados editoriais de um conteúdo do pacote
+	Editorial   Editorial        `json:"editorial"`
+	Examination []string         `json:"examination"`
+	Group       VirtueGroup      `json:"group"`
+	Id          string           `json:"id"`
+	Opposites   *VirtueOpposites `json:"opposites,omitempty"`
+	Practices   []VirtuePractice `json:"practices"`
+
+	// Purpose Propósito da semana, só texto; nada é marcado nem guardado.
+	Purpose string `json:"purpose"`
+
+	// Related Conteúdos relacionados, na ordem do frontmatter; vazia quando não há.
+	Related RelatedItems `json:"related"`
+	Summary string       `json:"summary"`
+	Title   string       `json:"title"`
+}
+
+// VirtueGroup defines model for VirtueGroup.
+type VirtueGroup string
+
+// VirtueList defines model for VirtueList.
+type VirtueList struct {
+	// Virtues Virtudes por ordem, depois por título
+	Virtues []VirtueSummary `json:"virtues"`
+}
+
+// VirtueOpposites defines model for VirtueOpposites.
+type VirtueOpposites struct {
+	// Excess Ausente quando o arquivo não o declara.
+	Excess *string `json:"excess,omitempty"`
+	Lack   string  `json:"lack"`
+}
+
+// VirtuePractice defines model for VirtuePractice.
+type VirtuePractice struct {
+	Area    string `json:"area"`
+	Example string `json:"example"`
+}
+
+// VirtueSummary defines model for VirtueSummary.
+type VirtueSummary struct {
+	Group VirtueGroup `json:"group"`
+	Id    string      `json:"id"`
+
+	// Nature Natureza editorial do conteúdo
+	Nature  EditorialNature `json:"nature"`
+	Summary string          `json:"summary"`
+	Title   string          `json:"title"`
 }
 
 // XPProgress defines model for XPProgress.

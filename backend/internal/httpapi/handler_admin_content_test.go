@@ -615,6 +615,50 @@ func TestContentSaintIsTypedPublishedAndFilteredByType(t *testing.T) {
 	c.expect(t, c.do("GET", contentBase+"/items?type=nope", "", bearer(c.admin)), http.StatusBadRequest)
 }
 
+const newVirtuePath = "virtues/nova-virtude.md"
+
+func fullVirtue(summary string) string {
+	return "---\nid: nova-virtude\ntitle: Nova Virtude\nresumo: " + summary + "\ngrupo: cardeal\nordem: 1\n" +
+		"praticas:\n  - area: Família\n    exemplo: Um exemplo.\nproposito: Propósito.\nexame:\n  - Pergunta?\n" +
+		"natureza: interpretativa\nclassificacaoTematica: virtudes\ndataPublicacao: 2026-01-02\ndataUltimaRevisao: 2026-01-03\n" +
+		"referencias:\n  - tipo: magisterio\n    citacao: CIC 1803\n---\n\nEnsino.\n"
+}
+
+func TestContentVirtueIsTypedPublishedFilteredAndRefusedWhenBad(t *testing.T) {
+	c := newContentRig(t)
+	c.save(t, newVirtuePath, fullVirtue("Virtude de teste."), nil)
+	if got := c.state(t, newVirtuePath).Type; got != ContentItemTypeVirtue {
+		t.Fatalf("type = %s", got)
+	}
+	c.expect(t, c.call(t, "POST", "/item/submit", newVirtuePath, nil), http.StatusOK)
+	c.expect(t, c.call(t, "POST", "/item/publish", newVirtuePath, nil), http.StatusOK)
+	if rec := c.do("GET", "/api/v1/virtues/nova-virtude", "", nil); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"title":"Nova Virtude"`) {
+		t.Fatalf("after publish: %d %s", rec.Code, rec.Body)
+	}
+
+	rec := c.do("GET", contentBase+"/items?type=virtue", "", bearer(c.admin))
+	c.expect(t, rec, http.StatusOK)
+	list := decode[ContentItemList](t, rec.ResponseRecorder)
+	found := false
+	for _, it := range list.Items {
+		if it.Type != ContentItemTypeVirtue {
+			t.Errorf("non-virtue in virtue list: %+v", it)
+		}
+		found = found || it.Path == newVirtuePath && it.State == ContentStatePublished
+	}
+	if !found {
+		t.Errorf("%s not listed as published: %+v", newVirtuePath, list.Items)
+	}
+
+	const badPath = "virtues/outra.md"
+	c.save(t, badPath, strings.Replace(fullVirtue(`""`), "id: nova-virtude", "id: outra", 1), nil)
+	rec = c.call(t, "POST", "/item/submit", badPath, nil)
+	c.expect(t, rec, http.StatusUnprocessableEntity)
+	if e := c.errBody(t, rec); e.Issues == nil || (*e.Issues)[0].Path == nil || *(*e.Issues)[0].Path != badPath {
+		t.Fatalf("error = %+v", e)
+	}
+}
+
 const newDevotionPath = "devotions/nova-devocao.md"
 
 func fullDevotion(step string) string {

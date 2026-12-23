@@ -82,6 +82,8 @@ func NewRouterWith(rt *contentruntime.Runtime, a *auth.Auth, webDir string, opts
 		r.Get("/saints/{id}", getSaint(rt))
 		r.Get("/devotions", getDevotions(rt))
 		r.Get("/devotions/{id}", getDevotion(rt))
+		r.Get("/virtues", getVirtues(rt))
+		r.Get("/virtues/{id}", getVirtue(rt))
 		r.Get("/timeline", getTimeline(rt))
 		r.Get("/timeline/{id}", getTimelineEvent(rt))
 

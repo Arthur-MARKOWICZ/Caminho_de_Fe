@@ -34,6 +34,9 @@ export type PrayerSummary = components['schemas']['PrayerSummary']
 export type Saint = components['schemas']['Saint']
 export type SaintList = components['schemas']['SaintList']
 export type SaintSummary = components['schemas']['SaintSummary']
+export type Virtue = components['schemas']['Virtue']
+export type VirtueList = components['schemas']['VirtueList']
+export type VirtueSummary = components['schemas']['VirtueSummary']
 export type Devotion = components['schemas']['Devotion']
 export type DevotionList = components['schemas']['DevotionList']
 export type DevotionStep = components['schemas']['DevotionStep']
@@ -316,6 +319,22 @@ export async function fetchSaint(id: string): Promise<Saint> {
     throw new HttpError(response.status, `failed to load saint ${id}: ${response.status}`)
   }
   return (await response.json()) as Saint
+}
+
+export async function fetchVirtues(): Promise<VirtueList> {
+  const response = await apiFetch('/api/v1/virtues')
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to load virtues: ${response.status}`)
+  }
+  return (await response.json()) as VirtueList
+}
+
+export async function fetchVirtue(id: string): Promise<Virtue> {
+  const response = await apiFetch(`/api/v1/virtues/${encodeURIComponent(id)}`)
+  if (!response.ok) {
+    throw new HttpError(response.status, `failed to load virtue ${id}: ${response.status}`)
+  }
+  return (await response.json()) as Virtue
 }
 
 export async function fetchDevotions(): Promise<DevotionList> {
